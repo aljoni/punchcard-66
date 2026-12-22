@@ -147,13 +147,15 @@ contains
     i=iand(h,size(seen)-1)
     do while(seen(i)/=0)
        if(seen(i)==h) then
+          if(rack%n==0) return
           if(all(states(:,owner(i))==bits(:rack%n))) return
        endif
        i=iand(i+1,size(seen)-1)
     enddo
     seen(i)=h
     used=used+1; peak_nodes=used
-    owner(i)=used; states(:,used)=bits(:rack%n)
+    owner(i)=used
+    if(rack%n>0) states(:,used)=bits(:rack%n)
     nodes(used)=branch(regs,parent,mask,n,priority())
     queued=queued+1; j=queued
     do while(j>1)

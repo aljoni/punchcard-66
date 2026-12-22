@@ -8,11 +8,12 @@ module recordings
        'MACHINE VERIFIED','CREATOR VERIFIED','REPLAY VERIFIED']
   character(max_ticks) :: captured
   character(:),allocatable :: film
-  integer(8),save :: saved_bits(chips),saved_history(chips,900)
+  integer(8),allocatable,save :: saved_bits(:),saved_history(:,:)
   integer :: return_regs(nreg),return_tape(nreg,900),return_state(6),end_hold
 contains
   subroutine begin_tape
     call reset
+    call allocate_tape
     error_time=0; head=0; available=0; rewinding=0; replay=0
     elapsed=0; death_count=0
   end subroutine
@@ -100,8 +101,9 @@ contains
     type(input_run) r
     if(.not.allocated(r%keys)) return
     return_regs=regs; return_tape=tape
-    saved_bits=bits
-    if(rack%n>0) saved_history(:rack%n,:)=history_bits(:rack%n,:)
+    if(rack%n>0) then
+       saved_bits=bits; saved_history=history_bits
+    endif
     return_state=[head,available,elapsed,rewinding,error_time,death_count]
     computer_film=.false.; failed_film=.false.; step_film=.false.
     if(present(computer)) computer_film=computer
@@ -117,7 +119,7 @@ contains
   subroutine leave_film
     watching=.false.; computer_film=.false.; failed_film=.false.; regs=return_regs; tape=return_tape
     if(rack%n>0) then
-       history_bits(:rack%n,:)=saved_history(:rack%n,:)
+       history_bits=saved_history
        call restore_board(saved_bits)
     endif
     head=return_state(1); available=return_state(2); elapsed=return_state(3)

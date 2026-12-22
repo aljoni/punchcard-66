@@ -18,12 +18,13 @@ program punchcard
   logical :: smoke,desk_smoke
   integer :: key,pending,frames,queued,packets,steps
   character(40) :: arg
+  call configure_budget
   call get_command_argument(1,arg)
   if(arg=='--version') then
      include 'version.inc'
      stop
   endif
-  desk_smoke=arg=='--designer-smoke'
+  desk_smoke=arg=='--designer-smoke'.or.arg=='--logic-smoke'
   smoke=desk_smoke.or.arg=='--smoke'.or.arg=='--smoke-portable'
   if(arg=='--smoke-portable'.or.arg=='--check-upgrade') then
      call discover(files)
@@ -38,6 +39,7 @@ program punchcard
         call preview_file
         if(.not.load_ok) error stop 'missing custom bay'
         if(verification(reader%bays(1))/=creator_bay) error stop 'custom creator proof'
+        if(exists(join(root,'old.p66run'))) call check_legacy
         print '(a)','PASS upgrade, all campaign records, sound setting and custom bay'
         stop
      endif
@@ -167,6 +169,17 @@ contains
     enddo
     error stop 1
   end subroutine
+  subroutine check_legacy
+    character(80) err
+    logical bak
+    call read_slot(2,reader,err,bak)
+    if(err/=''.or.reader%n/=2.or..not.reader%collection.or.grid_on) error stop 'legacy campaign or grid'
+    call unpack(load_text(join(root,'old.p66bay'),max_file),reader,.false.,err)
+    if(err/='') error stop 'legacy bay'
+    call unpack(load_text(join(root,'old.p66run'),max_file),reader,.false.,err)
+    if(err/='') error stop 'legacy recording'
+    print '(a)','PASS v1.1.0 saved campaign, bay, replay and grid'
+  end subroutine
   subroutine exercise_desk
     select case(steps)
     case(8)
@@ -198,6 +211,32 @@ contains
        call exercise_pointer(renderer,418,60)
        if(tool/=1) error stop 'palette selection'
        print '(a)','PASS designer window, pointer, selection and playtest'
+       if(arg=='--designer-smoke') then
+          quit=.true.; return
+       endif
+       call check(SDL_SetWindowSize(window,915,661),'logic pointer scale')
+       call action(1201)
+    case(195)
+       call exercise_pointer(renderer,456,54)
+    case(201)
+       if(group_no/=2) error stop 'logic drawer'
+       call exercise_pointer(renderer,465,138)
+    case(210)
+       if(part_no/=g_not) error stop 'inverter'
+       call exercise_pointer(renderer,110,124)
+    case(219)
+       call exercise_pointer(renderer,189,32)
+    case(226)
+       call exercise_pointer(renderer,114,124)
+    case(232)
+       call exercise_pointer(renderer,105,124)
+    case(240)
+       if(board%wiring%m/=1) error stop 'feedback lead'
+       call exercise_pointer(renderer,455,232)
+    case(255)
+       if(.not.live) error stop 'workbench did not run'
+       if(bits(1)/=mod(ticks,2)) error stop 'oscillator'
+       print '(a)','PASS scaled Workbench placement, wiring and oscillator'
        quit=.true.
     end select
   end subroutine

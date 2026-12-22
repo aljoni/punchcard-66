@@ -86,25 +86,13 @@ contains
        call stamp(59,y,num(volts(n)),1,milk)
        a=volts(n)
        do i=0,min(available-1,103)
-          t=modulo(head-i-1,900)+1; b=0
-          do k=1,rack%n
-             if(rack%c(k)%k>=g_door) cycle
-             if(drives_net(k,n,history_bits(k,t))) b=1
-          enddo
+          t=modulo(head-i-1,rewind_slots)+1; b=probe_trace(j,t)
           call line(x,y+6-6*a,x,y+6-6*b,lead_colour(j)); call box(x-4,y+6-6*b,5,1,lead_colour(j))
           a=b; x=x-4
        enddo
     enddo
     call box(493,220,1,44,peach)
   end subroutine
-  logical function drives_net(i,n,state)
-    integer i,n,j
-    integer(8) state
-    drives_net=.false.
-    do j=1,outputs(rack%c(i))
-       if(wiring_map%net(8*i-4+j)==n.and.btest(state,j-1)) drives_net=.true.
-    enddo
-  end function
   subroutine logic_dial(x,w,id,t)
     integer x,w,id
     character(*) t
@@ -195,7 +183,8 @@ contains
     call keycap(scroll_left,46,26,16,'<',slate); call keycap(scroll_right,64,26,16,'>',slate)
     call keycap(scroll_up,82,26,19,'UP',slate); call keycap(scroll_down,103,26,19,'DN',slate)
     if(live) then
-       call stamp(254,8,'LIVE  /  CLICK SWITCHES   P PAUSE   Z BACK',1,ink)
+       call stamp(254,8,'LIVE   CLICK SWITCHES    P PAUSE',1,ink)
+       call keycap(statistics,455,4,49,'STATS',brown)
        call stamp(132,30,'CLICK PIN TO TRACE  /  GOLD OUT   BLUE IN',1,mint)
        call live_console
        msg='P PAUSE  . STEP  Z REWIND  R RESET  M SOUND  F5 EDIT'
@@ -231,7 +220,9 @@ contains
           call keycap(solve_now,399,245,50,'SOLVE',gold)
           call keycap(view_run,451,245,54,'WATCH',blue)
        else
-          call dial(6,399,245,105,'WIDTH '//num(board%width))
+          call keycap(stretch_x,399,245,52,'X '//num(patch_width(board%wiring,board%width)),blue,&
+               'DOUBLE CIRCUIT WIDTH / SHIFT HALVES')
+          call keycap(stretch_y,453,245,52,'Y '//num(board%wiring%rows),blue,'DOUBLE ROWS / SHIFT HALVES')
        endif
        i=findloc(chosen,.true.,dim=1)
        if(i>0.and.i<=rack%n) then
@@ -251,15 +242,24 @@ contains
             msg=legend(p%k)
           end associate
        else
-          call stamp(9,248,'CHIPS '//num(rack%n)//' / '//num(chips)//'     WIRES '//num(rack%m)//' / '//num(leads),1,frost)
+          call stamp(9,248,'CHIPS '//num(rack%n)//'    WIRES '//num(rack%m),1,frost)
           if(.not.board%wiring%bench) call stamp(238,248,status_of(sheet),1,mint)
        endif
        if(part_no==-1) msg='DRAG GOLD TO BLUE. USE THE SAME GATE FOR FEEDBACK. RIGHT CLICK TO CUT.'
        if(pointing.and.n/=0.and.part_no==0) call inspect_device(n,msg)
        if(fault(board)/='') msg=fault(board)
     endif
+    if(.not.live) call keycap(statistics,456,267,49,'STATS',slate,'VIEW RESOURCE USE AND WORKSPACE POSITION')
+    if(diagnostic) then
+       call panel_box(11,49,254,49,frost,ink,blue)
+       call stamp(17,55,num(rack%n)//' DEVICES   '//num(rack%m)//' LEADS',1,milk)
+       call stamp(17,65,'AT '//num(gx+1)//' / '//num(gy+1)//'    '//num(60*runs(lab_speed)/divs(lab_speed))//' HZ TARGET',1,ice)
+       call stamp(17,75,'TAPE '//num(8*words_used*min(900,tape_budget/max(8,words_used*8))/1024)//' KIB',1,gold)
+       call stamp(17,85,'PARTS '//num(owned_bytes(rack)/1024)//' KIB   UNDO '//num(level_undo),1,peach)
+    endif
+    if(rack%n>16384.and..not.live.and..not.diagnostic) msg='LARGE PROJECT / CHECK STATS. SAVE BEFORE EXPANDING.'
+    if(memory_error) msg='INSUFFICIENT MEMORY / SAVE YOUR WORK AND RESTART'
     if(tooltip/='') msg=tooltip
-    call stamp(9,273,short(msg,75),1,milk)
-    call stamp(462,273,two(gx+1)//'/'//two(gy+1),1,sky)
+    call stamp(9,273,short(msg,73),1,milk)
   end subroutine
 end module

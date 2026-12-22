@@ -8,7 +8,7 @@ program logic_test
   type(patch) r,q
   type(input_run) route
   integer :: assertions=0,seed=1731,successes=0
-  integer(8),save :: trace(chips,0:900)
+  integer(8),save :: trace(64,0:900)
   character(90) err
   character(256) arg
   character(:),allocatable :: data
@@ -28,6 +28,14 @@ program logic_test
      print *, 'PASS imported oscillator and counter'
      stop
   endif
+  call unpack(load_text('tests/v110/slot-01.p66.txt',max_file),clone,.true.,err)
+  call require(err==''.and.verification(clone%bays(1))==creator_bay,'legacy proof')
+  call unpack(load_text('tests/v110/slot-02.p66.txt',max_file),clone,.true.,err)
+  call require(err==''.and.clone%n==2.and.clone%collection,'legacy campaign')
+  call unpack(load_text('tests/v110/old.p66run.txt',max_file),clone,.false.,err)
+  call require(err=='','legacy run')
+  call unpack(load_text('tests/v110/old.p66bay.txt',max_file),clone,.false.,err)
+  call require(err=='','legacy bay')
   call truth_tables
   call networks
   call sequential
@@ -261,6 +269,14 @@ contains
   end subroutine
   subroutine tools_test
     call action(lab_menu); call action(1201)
+    do i=1,5
+       call action(stretch_x); call action(stretch_y)
+    enddo
+    call require(board%wiring%cols==1024.and.board%wiring%rows==448,'expanded workspace')
+    panx=900; pany=400; call clamp_camera; call action(1103); call place_at(10,8)
+    call require(board%wiring%c(1)%x==910.and.board%wiring%c(1)%y==406,'panned placement')
+    call paint
+    call action(1201)
     call action(1152); call action(1103); call place_at(5,8)
     call pull(5,8,5,8,6)
     call require(board%wiring%m==1,'self patch by mouse')
@@ -453,7 +469,7 @@ contains
   subroutine stress
     integer n,counts(3),j,mem
     integer(8) tick0,tick1,hz,delta
-    counts=[32,128,chips]
+    counts=[32,128,384]
     do j=1,3
        n=counts(j)
        call blank_job; call begin_panel; call setup_board
@@ -483,7 +499,7 @@ contains
             call paint
          enddo
          call system_clock(tick1)
-         mem=(n*8+4*nreg)*900
+         mem=words_used*8*rewind_slots+4*nreg*900
          print '(a,2i6,2f11.3,i10)','BENCH chips wires us/tick ms/frame tape bytes ',n,w%m,&
             real(delta)*1.e6/hz/3600,real(tick1-tick0)*1000/hz/30,mem
          call action(sim_edit)

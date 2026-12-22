@@ -149,3 +149,18 @@ build/solver: $(GAME) $(INC) tests/solver.f90 build/demo.inc
 build/logic: $(GAME) $(INC) tests/logic.f90 build/demo.inc
 	mkdir -p build/logic-modules
 	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/logic-modules -Ibuild -Jbuild/logic-modules $(GAME) tests/logic.f90 -o $@ $(SDL_LIBS)
+
+.PHONY: scale logic-art
+build/scale: $(GAME) $(INC) tests/scale.f90 build/demo.inc
+	mkdir -p build/scale-modules
+	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/scale-modules -Ibuild -Jbuild/scale-modules $(GAME) tests/scale.f90 -o $@ $(SDL_LIBS)
+scale: build/scale
+	./build/scale
+logic-art: build/logic
+	./build/logic --capture
+	@set -e; for f in front design run list; do \
+	  ffmpeg -loglevel error -y -f rawvideo -pixel_format bgr0 -video_size 512x288 -i build/$$f.raw \
+	    -vf scale=1024:576:flags=neighbor -frames:v 1 docs/$$f.png; done
+	@set -e; for f in count logic; do \
+	  ffmpeg -v error -y -f rawvideo -pixel_format bgr0 -video_size 512x288 -framerate 15 -i build/$$f.bgr0 \
+	    -vf "split[p][q];[p]palettegen=max_colors=192[pal];[q][pal]paletteuse=dither=none:diff_mode=rectangle" -loop 0 docs/$$f.gif; done

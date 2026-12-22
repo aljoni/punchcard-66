@@ -14,14 +14,16 @@ module patching
        31,32,33,34,35,36,37,43,0,0,0,0,38,39,40,41,42,0,0,0,0,0,0,0],[12,6])
   integer :: lab_origin=studio_home
   integer :: group_no=1,part_no=g_key,channel=1,bend=0,anchor=0,pin_no=1
-  integer :: test_pin=0,terminal=5,probes(4)=0,trace_slot=1,latched=0
+  integer :: test_pin=0,terminal=5,trace_slot=1,latched=0
   integer :: lab_speed=3,lab_frame=0,works_origin=title
   integer,parameter :: divs(5)=[60,6,1,1,1],runs(5)=[1,1,1,2,4]
+  logical :: diagnostic=.false.
+  integer,parameter :: statistics=1017,stretch_x=1018,stretch_y=1019
   logical :: live=.false.,halt=.false.,single=.false.,analysing=.false.,official=.false.
   type(patch) :: clip
 contains
   subroutine begin_panel
-    live=.false.; halt=.false.; single=.false.; anchor=0; latched=0; test_pin=0
+    diagnostic=.false.; live=.false.; halt=.false.; single=.false.; anchor=0; latched=0; test_pin=0
     probes=0; trace_slot=1; analysing=.false.; group_no=1; part_no=g_key; layer=2
     channel=1; bend=0; lab_speed=3
   end subroutine
@@ -31,6 +33,7 @@ contains
   subroutine switch_layer
     patching_mode=.not.patching_mode
     tool=0; drag=0; anchor=0; part_no=g_key
+    call clamp_camera
     if(patching_mode) then
        layer=2
        call tell('PLACE A SWITCH AND LAMP. WIRE FROM GOLD TO BLUE.')
@@ -43,8 +46,12 @@ contains
        call tell(msg); return
     endif
     call install_layout(board); call begin_tape
+    if(memory_error) then
+       call tell('LOW MEMORY / SAVE BEFORE RUNNING'); return
+    endif
     live=.true.; single=.false.; halt=.false.; patching_mode=.true.
     latched=0; lab_frame=0; toast_ticks=0; anchor=0; part_no=0
+    if(rewind_slots<900) call tell('LARGE DELAYS / REWIND LIMITED TO '//num(rewind_slots)//' TICKS')
     if(test_pin==0.and.rack%n>0) then
        test_pin=1; terminal=merge(5,1,outputs(rack%c(1))>0)
     endif
@@ -55,6 +62,7 @@ contains
     if(i==0.or..not.analysing) return
     u=8*(i-1)+j
     if(any(probes==u)) return
+    probe_trace(trace_slot,:)=0
     probes(trace_slot)=u; trace_slot=mod(trace_slot,4)+1
   end subroutine
   ! Convert a pointer in a rotated cell to a numbered pin. Whole edge
@@ -108,7 +116,9 @@ contains
     r%c(i:r%n-1)=r%c(i+1:r%n); r%n=r%n-1
   end subroutine
   subroutine patch_edit(id)
-    integer id,i,j,x,y,w,h
+    integer id,i,j,x,y,w,h,a,b,n
+    integer,allocatable :: idx(:)
+    logical ok
     if(live) return
     associate(r=>board%wiring)
       if(id==24.or.id==25) then
@@ -117,13 +127,18 @@ contains
       if(id/=24.and..not.any(chosen(:r%n))) return
       if(any(id==[22,23,25])) then
          clip=patch()
+         if(.not.reserve(clip,r%n,r%m,.true.)) return
          do i=1,r%n
             if(.not.chosen(i)) cycle
             clip%n=clip%n+1; clip%c(clip%n)=r%c(i)
          enddo
+         call sorted_ids(clip,idx,.false.,ok)
+         if(.not.ok) then
+            call tell('NOT ENOUGH SPACE FOR THE CLIPBOARD'); return
+         endif
          do j=1,r%m
             associate(wire=>r%l(j))
-              if(index_id(clip,wire%src)==0.or.index_id(clip,wire%dst)==0) cycle
+              if(index_id(clip,wire%src,idx)==0.or.index_id(clip,wire%dst,idx)==0) cycle
               clip%m=clip%m+1; clip%l(clip%m)=wire
             end associate
          enddo
@@ -145,9 +160,20 @@ contains
             endif
          endif
       else
-         do i=r%n,1,-1
-            if(chosen(i)) call pull_chip(r,i)
+         call sorted_ids(r,idx,.false.,ok)
+         if(.not.ok) return
+         n=0
+         do j=1,r%m
+            a=index_id(r,r%l(j)%src,idx); b=index_id(r,r%l(j)%dst,idx)
+            if(chosen(a).or.chosen(b)) cycle
+            n=n+1; r%l(n)=r%l(j)
          enddo
+         r%m=n; n=0
+         do i=1,r%n
+            if(chosen(i)) cycle
+            n=n+1; r%c(n)=r%c(i)
+         enddo
+         r%n=n
          chosen=.false.
       endif
       part_no=0; call forget_probes; call commit_edit(.true.)
@@ -157,15 +183,19 @@ contains
   end subroutine
   logical function insert_copy(dx,dy)
     integer dx,dy,i,j,base
+    integer,allocatable :: idx(:)
+    logical ok
     insert_copy=.false.
     associate(r=>board%wiring)
-      if(r%n+clip%n>chips.or.r%m+clip%m>leads.or.r%serial+clip%n>99999999) return
+      if(r%serial+clip%n>99999999) return
+      if(.not.reserve(r,r%n+clip%n,r%m+clip%m)) return
       do i=1,clip%n
          associate(p=>clip%c(i))
-           if(p%x+dx<0.or.p%x+dx>=board%width.or.p%y+dy<2.or.p%y+dy>15) return
-           if(cell(r,p%x+dx,p%y+dy)>0) return
+           if(p%x+dx<0.or.p%x+dx>=patch_width(r,board%width).or.p%y+dy<2.or.p%y+dy>r%rows+1) return
          end associate
       enddo
+      call sorted_ids(clip,idx,.false.,ok)
+      if(.not.ok) return
       chosen=.false.; base=r%n
       do i=1,clip%n
          r%n=r%n+1; r%c(r%n)=clip%c(i); chosen(r%n)=.true.
@@ -173,9 +203,13 @@ contains
            p%id=r%serial; r%serial=r%serial+1; p%x=p%x+dx; p%y=p%y+dy
          end associate
       enddo
+      if(.not.safe_patch(r,board%width)) then
+         r%n=base; r%serial=r%serial-clip%n
+         return
+      endif
       do j=1,clip%m
          associate(w=>clip%l(j))
-           call connect(r,base+index_id(clip,w%src),base+index_id(clip,w%dst),w%ip,w%ch,w%op,w%bend)
+           call connect(r,base+index_id(clip,w%src,idx),base+index_id(clip,w%dst,idx),w%ip,w%ch,w%op,w%bend)
          end associate
       enddo
       insert_copy=.true.
@@ -223,7 +257,9 @@ contains
            return
          end associate
       enddo
-      if(r%m>=leads) call tell('CABLE RACK FULL')
+      if(.not.reserve(r,r%n,r%m+1)) then
+         call tell('WIRE BUDGET REACHED / SAVE BEFORE RESIZING'); return
+      endif
       call connect(r,anchor,i,q,channel,pin_no,bend)
     end associate
   end subroutine
@@ -290,9 +326,9 @@ contains
             chosen(i)=.not.shift.or..not.chosen(i)
             drag=8
          endif
-         before%picked=chosen; return
+         before%picked=chosen(:r%n); return
       endif
-      if(r%n>=chips.or.r%serial>=99999999) then
+      if(.not.reserve(r,r%n+1,r%m).or.r%serial>=99999999) then
          call tell('RACK FULL / REMOVE A PART FIRST'); return
       endif
       call put_chip(r,part_no,gx,gy)
@@ -305,7 +341,7 @@ contains
     integer dx,dy,i
     associate(r=>board%wiring)
       if(drag==7) then
-         chosen=before%picked
+         chosen(:r%n)=before%picked
          do i=1,r%n
             associate(p=>r%c(i))
               if(p%x>=min(ax,gx).and.p%x<=max(ax,gx).and.p%y>=min(ay,gy).and.p%y<=max(ay,gy)) chosen(i)=.true.

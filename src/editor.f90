@@ -9,7 +9,7 @@ module editor
      type(layout) :: b
      type(input_run) :: human,machine,mine
      integer :: best,found
-     logical :: picked(chips)=.false.
+     logical,allocatable :: picked(:)
      logical :: marks(capacity)=.false.
   end type
   type(snapshot),save :: history(0:undo_limit),before
@@ -19,22 +19,29 @@ module editor
   integer :: drag=0,ax=0,ay=0,lastx=0,lasty=0,mx=-1,my=-1,pan_from=0,pan_top=0
   integer :: tutorial=0,guide_page=1,hover_x=0,hover_y=0
   logical :: marks(capacity)=.false.,grid_on=.true.,diagram=.false.,bad_drop=.false.,pointing=.false.
-  logical :: from_here=.false.,patching_mode=.false.,chosen(chips)=.false.
+  logical :: from_here=.false.,patching_mode=.false.
+  logical,allocatable :: chosen(:)
 contains
   subroutine save_state(state)
     type(snapshot) state
-    state%b=board; state%marks=marks; state%picked=chosen
+    state%b=board; state%marks=marks; state%picked=chosen(:board%wiring%n)
     state%human=sheet%solution; state%machine=sheet%computer; state%mine=sheet%personal
     state%best=sheet%best; state%found=sheet%found
   end subroutine
   subroutine restore(state)
     type(snapshot) state
-    board=state%b; marks=state%marks; chosen=state%picked
+    board=state%b; marks=state%marks; chosen=.false.
+    chosen(:board%wiring%n)=state%picked
   end subroutine
   subroutine clamp_camera
-    panx=max(0,min(panx,board%width-384/zoom))
-    pany=max(2,min(pany,16-168/zoom))
-    gx=min(board%width-1,max(0,gx)); gy=min(15,max(2,gy))
+    integer width,height
+    width=board%width; height=14
+    if(patching_mode) then
+       width=patch_width(board%wiring,width); height=board%wiring%rows
+    endif
+    panx=max(0,min(panx,width-384/zoom))
+    pany=max(2,min(pany,height+2-168/zoom))
+    gx=min(width-1,max(0,gx)); gy=min(height+1,max(2,gy))
   end subroutine
   subroutine reveal
     panx=min(gx,max(gx+1-384/zoom,panx))
@@ -48,9 +55,45 @@ contains
     panx=gx-(gx-panx)*z/zoom; pany=gy-(gy-pany)*z/zoom
     call clamp_camera
   end subroutine
+  subroutine release_history
+    integer i
+    do i=0,last_undo
+       history(i)%b%wiring=patch()
+       if(allocated(history(i)%picked)) deallocate(history(i)%picked)
+    enddo
+  end subroutine
+  integer function owned_bytes(r)
+    type(patch) r
+    owned_bytes=0
+    if(allocated(r%c)) owned_bytes=36*size(r%c)
+    if(allocated(r%l)) owned_bytes=owned_bytes+24*size(r%l)
+  end function
+  subroutine prune_undo
+    integer i,total,k
+    total=0
+    do i=level_undo,0,-1
+       total=total+owned_bytes(history(i)%b%wiring)
+       if(i>=level_undo-1.or.total<=96*1048576) cycle
+       k=i+1
+       call shift_history(k)
+       exit
+    enddo
+  end subroutine
+  subroutine shift_history(k)
+    integer k,i
+    do i=k,level_undo
+       history(i-k)=history(i)
+    enddo
+    do i=level_undo-k+1,level_undo
+       history(i)%b%wiring=patch()
+    enddo
+    level_undo=level_undo-k; last_undo=level_undo
+  end subroutine
   subroutine setup_board
     call new_checks
     sheet=>job%bays(1); board=>sheet%plan
+    if(.not.allocated(chosen)) allocate(chosen(chip_limit))
+    call release_history
     chosen=.false.; patching_mode=board%wiring%bench.or.board%wiring%n>0
     marks=.false.; level_undo=0; last_undo=0; drag=0; zoom=12; panx=0; pany=2
     gx=2; gy=14; tool=1; tutorial=0; bad_drop=.false.; pointing=.false.
@@ -63,18 +106,23 @@ contains
   end subroutine
   subroutine commit_edit(physical)
     logical physical
+    integer j
     if(.not.safe_layout(board)) then
        call restore(before)
        call tell('PART LIMIT OR PATH OUT OF RANGE')
        return
     endif
+    do j=level_undo+1,last_undo
+       history(j)%b%wiring=patch()
+    enddo
     history(level_undo)=before
     if(level_undo==undo_limit) then
-       history(:undo_limit-1)=history(1:); level_undo=level_undo-1
+       call shift_history(1)
     endif
     level_undo=level_undo+1; last_undo=level_undo
     if(physical.and..not.same_game(before%b,board)) call invalidate
     call save_state(history(level_undo))
+    call prune_undo
     call changed
     editor_sound=9
   end subroutine

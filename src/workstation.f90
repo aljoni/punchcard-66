@@ -74,7 +74,8 @@ contains
        iy=merge(top+(j*16+8)/z,(j*224+112)/h,editing)
        do i=0,w-1
           ix=merge(base+(i*16+8)/z,(i*screenw+screenw/2)/w,editing)
-          pic(x+i,y+j)=image(ix,iy)
+          pic(x+i,y+j)=deep
+          if(ix>=0.and.iy>=0.and.ix<screenw.and.iy<224) pic(x+i,y+j)=image(ix,iy)
        enddo
     enddo
     call frame(x-1,y-1,w+2,h+2,steelc)

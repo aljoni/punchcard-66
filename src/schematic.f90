@@ -7,7 +7,36 @@ module schematic
        '+','-','CT','1','0','S','B','P','U','C','SK','V','PC','IR','PR','DR','BR','PL','M','TP','LS','!!','L','CL',&
        '7','BI','HZ','EX','+']
   character(11),parameter :: layers(0:2)=[character(11)::'HIDDEN','ACTIVE','ENGINEERING']
+  ! Long shared trunks are rasterised once per visible scanline. Each
+  ! entry stores the furthest endpoint and its paint code at that start.
+  integer,allocatable,save :: spans(:,:,:)
+  logical :: batched=.false.
 contains
+  subroutine merged_spans
+    integer a,b,t,d,i,j,x,y,h,c,last,axis,stop_x,stop_y
+    logical high
+    do axis=1,2
+       stop_x=merge(511,287,axis==1); stop_y=merge(287,511,axis==1)
+       do j=0,stop_y
+          last=-1; d=0
+          do i=0,stop_x
+             t=spans(i,j,axis)
+             if(t>0.and.ishft(t,-5)>=last) then
+                last=ishft(t,-5); d=iand(t,31)
+             endif
+             if(i>last) cycle
+             x=merge(i,j,axis==1); y=merge(j,i,axis==1)
+             h=iand(d,3)+1
+             high=btest(d,2)
+             c=lead_colour(h)
+             if(.not.high) c=mix(ink,c,145)
+             if(btest(d,3)) c=merge(lemon,paper,high)
+             if(h==1.or.mod(i,6+h)<6) pic(x,y)=c
+             if(high.and.mod(i,7)==0) call dot(x,y-1,milk)
+          enddo
+       enddo
+    enddo
+  end subroutine
   subroutine terminal_xy(p,out,j,x,y,z,u,v)
     type(chip) p
     integer j,x,y,z,u,v,n,a,b
@@ -106,9 +135,23 @@ contains
     enddo
   end subroutine
   subroutine strand(x,y,u,v,ch,high,focus_net)
-    integer x,y,u,v,ch,i,n,c,a,b
+    integer x,y,u,v,ch,i,n,c,a,b,first,last
     logical high,focus_net
+    if(max(x,u)<0.or.min(x,u)>=512.or.max(y,v)<0.or.min(y,v)>=288) return
+    if(batched) then
+       c=ch-1+merge(4,0,high)+merge(8,0,focus_net)
+       if(y==v) then
+          a=max(0,min(x,u)); b=min(511,max(x,u))
+          spans(a,y,1)=max(spans(a,y,1),32*b+c)
+       else
+          a=max(0,min(y,v)); b=min(287,max(y,v))
+          spans(a,x,2)=max(spans(a,x,2),32*b+c)
+       endif
+       return
+    endif
     n=max(1,abs(x-u)+abs(y-v))
+    first=max(0,-x,x-511,-y,y-287)
+    last=n-max(0,-u,u-511,-v,v-287)
     c=lead_colour(ch)
     if(.not.high) c=mix(ink,c,145)
     if(focus_net) c=merge(lemon,paper,high)
@@ -117,8 +160,8 @@ contains
     else
        call box(x-1,min(y,v),3,abs(y-v)+1,ink)
     endif
-    do i=0,n
-       a=x+(u-x)*i/n; b=y+(v-y)*i/n
+    do i=first,last
+       a=x+((u-x)/n)*i; b=y+((v-y)/n)*i
        if(mod(i,6+ch)>=6.and.ch>1) cycle
        call dot(a,b,c)
        if(high.and.mod(i,7)==0) call dot(a,b-1,milk)
@@ -156,7 +199,10 @@ contains
     integer dx,dy,z,mode,selected_net,i,x,y,u,v,a,b,n,j,k,t
     logical high,highlight
     if(mode>0) then
-       do j=0,1
+       if(rack%m>4096.and..not.allocated(spans)) allocate(spans(0:511,0:511,2),stat=t)
+       batched=rack%m>4096.and.allocated(spans)
+       do j=0,merge(1,0,selected_net>0)
+          if(batched) spans=0
           do i=1,rack%m
              associate(w=>rack%l(i))
                a=wiring_map%a(i); b=wiring_map%b(i)
@@ -165,13 +211,17 @@ contains
                if(highlight.neqv.(j==1)) cycle
                if(mode==1.and..not.high) cycle
                associate(s=>rack%c(a),d=>rack%c(b))
+                 if(dx+min(s%x,d%x)*z>512+2*z.or.dx+max(s%x,d%x)*z< -2*z) cycle
+                 if(dy+min(s%y,d%y)*z>288+2*z.or.dy+max(s%y,d%y)*z< -2*z) cycle
                  call terminal_xy(s,.true.,w%op,dx+s%x*z,dy+s%y*z,z,x,y)
                  call terminal_xy(d,.false.,w%ip,dx+d%x*z,dy+d%y*z,z,u,v)
                end associate
                call trace_wire(x,y,u,v,w%ch,w%bend,a==b,high,highlight,z)
              end associate
           enddo
+          if(batched) call merged_spans
        enddo
+       batched=.false.
     endif
     do i=1,rack%n
        associate(p=>rack%c(i))
@@ -179,6 +229,7 @@ contains
          if(k==g_beam.or.k==g_ray) then
             if(bits(i)/=0.or.(mode==2.and.k==g_ray)) then
                call bounds_of(p,x,y,u,v)
+               if(dx+z*(x/tile)-z/2>511.or.dx+z*(u/tile)<0.or.dy+z*(y/tile)-z/2>287.or.dy+z*(v/tile)<0) cycle
                t=merge(red,sky,k==g_beam)
                call box(dx+z*(x/tile)-z/2,dy+z*(y/tile)-z/2,z*((u-x)/tile),z*((v-y)/tile),mix(ink,t,76))
                call line(dx+z*(x/tile),dy+z*(y/tile),dx+z*(u/tile-1),dy+z*(v/tile-1),t)

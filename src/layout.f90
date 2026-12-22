@@ -160,6 +160,7 @@ contains
     enddo
     do i=1,b%wiring%n
        associate(p=>b%wiring%c(i))
+         if(p%x>=b%width.or.p%y>15) cycle
          k=grid(p%x,p%y)
          msg='PUT THE MOTOR ON THE SHUTTLE START TILE'
          if(p%k==g_lift.and..not.any(b%obj(:b%n)%k==car.and.b%obj(:b%n)%x==p%x.and.b%obj(:b%n)%y==p%y)) return

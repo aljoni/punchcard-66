@@ -228,7 +228,7 @@ contains
   end subroutine
   function load_text(file,limit) result(text)
     integer,optional :: limit
-    integer cap
+    integer cap,stat
     character(*) file
     character(:),allocatable :: text
     type(path_info) meta
@@ -241,7 +241,8 @@ contains
     if(.not.info(file//c_null_char,meta)) return
     if(meta%category/=1.or.meta%bytes>cap.or.meta%bytes<1) return
     ! Bound even a file replaced or extended between the stat and the read.
-    allocate(character(int(meta%bytes)+1)::buf)
+    allocate(character(int(meta%bytes)+1)::buf,stat=stat)
+    if(stat/=0) return
     p=open_reader(file//c_null_char,'rb'//c_null_char)
     if(.not.c_associated(p)) return
     n=read_bytes(p,buf,len(buf,kind=c_size_t))

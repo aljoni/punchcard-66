@@ -3,7 +3,10 @@
 module logic
   implicit none
   include 'machine.inc'
-  integer,parameter :: chips=384,leads=1024,pins=8*chips
+  integer,parameter :: chips=131072,leads=524288
+  integer :: chip_limit=65536,lead_limit=262144,tape_budget=67108864,rewind_slots=900,words_used=0
+  integer :: probes(4)=0,probe_trace(4,900)=0
+  logical :: memory_error=.false.
   integer,parameter :: g_and=1,g_or=2,g_not=3,g_nand=4,g_nor=5,g_xor=6,g_xnor=7,g_buf=8, &
        g_toggle=9,g_sr=10,g_d=11,g_delay=12,g_clock=13,g_timer=14,g_pulse=15,g_rise=16,g_fall=17,g_count=18, &
        g_high=19,g_low=20,g_key=21,g_button=22,g_plate=23,g_body=24,g_core=25,g_socket=26,g_tube=27, &
@@ -40,17 +43,19 @@ module logic
   end type
   type patch
      logical :: bench=.false.
-     integer :: n=0,m=0,serial=1
-     type(chip) :: c(chips)
-     type(lead) :: l(leads)
+     integer :: n=0,m=0,serial=1,cols=0,rows=14
+     type(chip),allocatable :: c(:)
+     type(lead),allocatable :: l(:)
   end type
   type gridmap
-     integer :: net(pins),a(leads),b(leads),motor(2)
+     integer,allocatable :: net(:),a(:),b(:)
+     integer :: motor(2)=0
   end type
   type(patch),save :: rack
   type(gridmap),save :: wiring_map
-  integer(8),save :: bits(chips)=0,history_bits(chips,900),nextbits(chips)
-  integer,save :: volts(pins)=0,manual(chips)=0,layer=1
+  integer(8),allocatable,save :: bits(:),history_bits(:,:),nextbits(:)
+  integer,allocatable,save :: volts(:),manual(:),fields(:,:)
+  integer :: layer=1
   logical,save :: interlock=.true.
 contains
   function standard_chip(k,x,y) result(p)
@@ -113,10 +118,117 @@ contains
     outputs=merge(1,0,p%k<g_door.or.p%k==g_joint)
     if(p%k==g_count) outputs=p%arg
   end function
-  integer function index_id(r,id) result(i)
+  subroutine configure_budget
+    character(16) value
+    integer stat,n
+    call get_environment_variable('PC66_LOGIC_K',value,status=stat)
+    if(stat==0.and.len_trim(value)>0.and.verify(trim(value),'0123456789')==0) then
+       read(value,*,iostat=stat) n
+       if(stat==0) chip_limit=1024*max(1,min(n,128))
+    endif
+    lead_limit=4*chip_limit
+    call get_environment_variable('PC66_REWIND_MB',value,status=stat)
+    if(stat==0.and.len_trim(value)>0.and.verify(trim(value),'0123456789')==0) then
+       read(value,*,iostat=stat) n
+       if(stat==0) tape_budget=max(8,min(n,256))*1048576
+    endif
+  end subroutine
+  logical function reserve(r,n,m,exact)
+    type(patch) r
+    integer n,m,u,v,stat
+    logical,optional :: exact
+    type(chip),allocatable :: c(:)
+    type(lead),allocatable :: l(:)
+    reserve=.false.
+    if(n>chip_limit.or.m>lead_limit.or.min(n,m)<0) return
+    u=0; v=0
+    if(allocated(r%c)) u=size(r%c)
+    if(allocated(r%l)) v=size(r%l)
+    if(n>u) then
+       u=merge(n,min(chip_limit,max(n,16,u+u/2)),present(exact))
+       allocate(c(u),stat=stat)
+       if(stat/=0) return
+       if(r%n>0) c(:r%n)=r%c(:r%n)
+       call move_alloc(c,r%c)
+    endif
+    if(m>v) then
+       v=merge(m,min(lead_limit,max(m,16,v+v/2)),present(exact))
+       allocate(l(v),stat=stat)
+       if(stat/=0) return
+       if(r%m>0) l(:r%m)=r%l(:r%m)
+       call move_alloc(l,r%l)
+    endif
+    reserve=.true.
+  end function
+  ! Stable iterative radix pass. Imported identifiers never become array
+  ! subscripts. Three ten-bit passes handle the entire unsigned domain.
+  subroutine sorted_ids(r,idx,spatial,ok)
+    type(patch),intent(in) :: r
+    integer,allocatable :: idx(:),tmp(:),key(:)
+    integer i,k,count_at(0:1023),stat,shift,base,j
+    logical spatial,ok
+    ok=.false.
+    if(allocated(idx)) deallocate(idx)
+    allocate(idx(r%n),tmp(r%n),key(r%n),stat=stat)
+    if(stat/=0) return
+    do i=1,r%n
+       idx(i)=i
+       key(i)=r%c(i)%id
+       if(spatial) key(i)=4096*r%c(i)%y+r%c(i)%x
+    enddo
+    do shift=0,20,10
+       count_at=0
+       do i=1,r%n
+          k=ibits(key(i),shift,10)
+          count_at(k)=count_at(k)+1
+       enddo
+       base=0
+       do i=0,1023
+          j=count_at(i); count_at(i)=base; base=base+j
+       enddo
+       do i=1,r%n
+          k=ibits(key(idx(i)),shift,10)
+          count_at(k)=count_at(k)+1
+          tmp(count_at(k))=idx(i)
+       enddo
+       idx=tmp
+    enddo
+    do i=2,r%n
+       if(key(idx(i))==key(idx(i-1))) return
+    enddo
+    ok=.true.
+  end subroutine
+  integer function index_id(r,id,idx) result(i)
     type(patch),intent(in) :: r
     integer id
-    i=findloc(r%c(:r%n)%id,id,dim=1)
+    integer,optional :: idx(:)
+    integer a,b,m
+    i=0
+    if(r%n==0) return
+    if(id>=1.and.id<=r%n) then
+       if(r%c(id)%id==id) then
+          i=id; return
+       endif
+    endif
+    if(.not.present(idx)) then
+       i=findloc(r%c(:r%n)%id,id,dim=1); return
+    endif
+    a=1; b=r%n
+    do while(a<=b)
+       m=(a+b)/2
+       if(r%c(idx(m))%id==id) then
+          i=idx(m); return
+       else if(r%c(idx(m))%id<id) then
+          a=m+1
+       else
+          b=m-1
+       endif
+    enddo
+  end function
+  integer function patch_width(r,width)
+    type(patch),intent(in) :: r
+    integer width
+    patch_width=max(width,r%cols)
   end function
   integer function cell(r,x,y) result(i)
     type(patch),intent(in) :: r
@@ -141,21 +253,41 @@ contains
   logical function safe_patch(r,width)
     type(patch),intent(in) :: r
     integer width,i,a,b
+    integer,allocatable :: idx(:)
+    logical ok
     safe_patch=.false.
     if(r%n<0.or.r%n>chips.or.r%m<0.or.r%m>leads.or.r%serial<1.or.r%serial>99999999) return
+    if(r%n>chip_limit.or.r%m>lead_limit) return
+    if(.not.r%bench.and.r%m>4096) return
+    if(r%cols/=0.and.(r%cols<32.or.r%cols>4096)) return
+    if(r%rows<14.or.r%rows>4096) return
+    if(.not.r%bench.and.(r%cols/=0.or.r%rows/=14)) return
+    if(r%n==0) then
+       safe_patch=r%m==0; return
+    endif
+    if(.not.allocated(r%c)) return
+    if(r%n>size(r%c)) return
+    if(r%m>0) then
+       if(.not.allocated(r%l)) return
+       if(r%m>size(r%l)) return
+    endif
     do i=1,r%n
        associate(p=>r%c(i))
          if(p%id<1.or.p%id>=r%serial.or.p%k<1.or.p%k>size(device)) return
-         if(p%x<0.or.p%x>=width.or.p%y<2.or.p%y>15.or.p%rot<0.or.p%rot>3) return
+         if(p%x<0.or.p%x>=patch_width(r,width).or.p%y<2.or.p%y>=r%rows+2.or.p%rot<0.or.p%rot>3) return
          if(p%arg<minimum(p%k).or.p%arg>maximum(p%k)) return
          if(p%initial<0.or.p%initial>initial_limit(p)) return
          if(p%duty<1.or.p%duty>merge(p%arg-1,1,p%k==g_clock)) return
-         if(index_id(r,p%id)/=i.or.cell(r,p%x,p%y)/=i) return
+         if(any(p%k==[g_door,g_floor,g_bridge,g_belt,g_lift]).and.(p%x>=width.or.p%y>15)) return
        end associate
     enddo
+    call sorted_ids(r,idx,.true.,ok)
+    if(.not.ok) return
+    call sorted_ids(r,idx,.false.,ok)
+    if(.not.ok) return
     do i=1,r%m
        associate(w=>r%l(i))
-         a=index_id(r,w%src); b=index_id(r,w%dst)
+         a=index_id(r,w%src,idx); b=index_id(r,w%dst,idx)
          if(min(a,b)==0) return
          if(w%op<1.or.w%op>outputs(r%c(a)).or.w%ip<1.or.w%ip>inputs(r%c(b))) return
          if(w%ch<1.or.w%ch>4.or.w%bend<0.or.w%bend>1) return
@@ -166,8 +298,18 @@ contains
   ! Union once, flatten to a single table lookup per terminal at run time.
   subroutine compile_patch(r,g)
     type(patch),intent(in) :: r
-    type(gridmap) g
-    integer i,j,a,b
+    type(gridmap),intent(out) :: g
+    integer i,j,a,b,stat
+    integer,allocatable :: idx(:)
+    logical ok
+    call sorted_ids(r,idx,.false.,ok)
+    if(.not.ok) then
+       memory_error=.true.; return
+    endif
+    allocate(g%net(8*r%n),g%a(r%m),g%b(r%m),stat=stat)
+    if(stat/=0) then
+       memory_error=.true.; return
+    endif
     g%motor=0
     do i=1,8*r%n
        g%net(i)=i
@@ -177,7 +319,7 @@ contains
     enddo
     do i=1,r%m
        associate(w=>r%l(i))
-         a=index_id(r,w%src); b=index_id(r,w%dst)
+         a=index_id(r,w%src,idx); b=index_id(r,w%dst,idx)
          g%a(i)=a; g%b(i)=b
          call join_pin(8*a-4+w%op,8*b-8+w%ip)
        end associate
@@ -194,10 +336,10 @@ contains
       integer u,v,h,t
       h=u; t=v
       do while(g%net(h)/=h)
-         h=g%net(h)
+         g%net(h)=g%net(g%net(h)); h=g%net(h)
       enddo
       do while(g%net(t)/=t)
-         t=g%net(t)
+         g%net(t)=g%net(g%net(t)); t=g%net(t)
       enddo
       g%net(max(h,t))=min(h,t)
     end subroutine
@@ -206,14 +348,22 @@ contains
   logical function same_patch(r,s)
     type(patch),intent(in) :: r,s
     type(gridmap) g,h
-    integer i,j,t,u,v,forward(pins),inverse(pins)
+    integer i,j,t,u,v,stat
+    integer,allocatable :: forward(:),inverse(:),idx(:)
+    logical ok
     same_patch=.false.
     if(r%n/=s%n.or.(r%bench.neqv.s%bench)) return
     if(r%n>0) then
+       if(r%bench) return
        call compile_patch(r,g); call compile_patch(s,h)
+       if(memory_error) return
+       allocate(forward(8*r%n),inverse(8*r%n),stat=stat)
+       if(stat/=0) return
+       call sorted_ids(s,idx,.false.,ok)
+       if(.not.ok) return
        forward=0; inverse=0
        do i=1,r%n
-          j=index_id(s,r%c(i)%id)
+          j=index_id(s,r%c(i)%id,idx)
           if(j==0) return
           associate(a=>r%c(i),b=>s%c(j))
             if(a%k/=b%k.or.a%arg/=b%arg.or.a%duty/=b%duty.or.a%initial/=b%initial) return
@@ -340,9 +490,9 @@ contains
   end subroutine
   subroutine power_on
     integer i,j
-    manual=0
     interlock=.true.
     if(rack%n==0) return
+    manual=0
     do i=1,rack%n
        associate(p=>rack%c(i))
          bits(i)=p%initial
@@ -357,13 +507,127 @@ contains
     enddo
     call energise(.false.)
   end subroutine
+  ! Whole fields never straddle two words. A NAND needs one bit while
+  ! a sixty-stage delay line needs sixty. Skip all tape allocation for previews.
+  integer function field_width(p)
+    type(chip) p
+    field_width=1
+    select case(p%k)
+    case(g_count,g_toggle,g_d,g_rise,g_fall)
+       field_width=5
+    case(g_delay)
+       field_width=p%arg
+    case(g_clock,g_timer)
+       field_width=13
+    case(g_pulse)
+       field_width=17
+    case(g_lift)
+       field_width=12
+    case(g_belt,g_panel,g_digit,g_rgb)
+       field_width=4
+    end select
+  end function
+  subroutine allocate_tape
+    integer stat
+    rewind_slots=900
+    if(rack%n==0) return
+    rewind_slots=min(900,tape_budget/(8*words_used))
+    if(allocated(history_bits)) then
+       if(size(history_bits,1)==words_used.and.size(history_bits,2)==rewind_slots) return
+       deallocate(history_bits)
+    endif
+    allocate(history_bits(words_used,rewind_slots),stat=stat)
+    if(stat/=0) then
+       memory_error=.true.; rewind_slots=0
+    else
+       history_bits=0
+    endif
+  end subroutine
+  subroutine pack_frame(slot_no)
+    integer slot_no,i,w
+    do i=1,rack%n
+       w=fields(1,i)
+       call mvbits(bits(i),0,fields(3,i),history_bits(w,slot_no),fields(2,i))
+    enddo
+    do i=1,4
+       if(probes(i)>0.and.probes(i)<=8*rack%n) probe_trace(i,slot_no)=volts(wiring_map%net(probes(i)))
+    enddo
+  end subroutine
+  subroutine unpack_frame(slot_no)
+    integer slot_no,i
+    do i=1,rack%n
+       nextbits(i)=ibits(history_bits(fields(1,i),slot_no),fields(2,i),fields(3,i))
+    enddo
+    call restore_board(nextbits)
+  end subroutine
+  logical function still_connected(r)
+    type(patch) r
+    integer i
+    still_connected=.false.
+    if(r%n/=rack%n.or.r%m/=rack%m.or.r%n==0) return
+    do i=1,r%n
+       associate(p=>r%c(i),q=>rack%c(i))
+         if(p%id/=q%id.or.p%k/=q%k.or.p%arg/=q%arg) return
+       end associate
+    enddo
+    do i=1,r%m
+       associate(p=>r%l(i),q=>rack%l(i))
+         if(p%src/=q%src.or.p%op/=q%op.or.p%dst/=q%dst.or.p%ip/=q%ip) return
+       end associate
+    enddo
+    still_connected=.true.
+  end function
   subroutine mount(r)
     type(patch) r
-    rack=r
-    call compile_patch(rack,wiring_map)
+    integer n,i,h,w,stat
+    type(gridmap) temp
+    memory_error=.false.
+    n=r%n
+    if(n==0) then
+       call unplug
+       rack=r; return
+    endif
+    if(still_connected(r)) then
+       rack%c(:n)=r%c(:n)
+       if(r%m>0) rack%l(:r%m)=r%l(:r%m)
+       rack%cols=r%cols; rack%rows=r%rows; rack%bench=r%bench; rack%serial=r%serial
+       wiring_map%motor=0
+       return
+    endif
+    call compile_patch(r,temp)
+    if(memory_error) then
+       call unplug; return
+    endif
+    if(allocated(bits)) deallocate(bits)
+    if(allocated(nextbits)) deallocate(nextbits)
+    if(allocated(volts)) deallocate(volts)
+    if(allocated(manual)) deallocate(manual)
+    if(allocated(fields)) deallocate(fields)
+    allocate(bits(n),nextbits(n),volts(8*n),manual(n),fields(3,n),stat=stat)
+    if(stat/=0) then
+       memory_error=.true.; call unplug; return
+    endif
+    call move_alloc(temp%net,wiring_map%net)
+    call move_alloc(temp%a,wiring_map%a)
+    call move_alloc(temp%b,wiring_map%b)
+    wiring_map%motor=0
+    if(.not.reserve(rack,n,r%m,.true.)) then
+       memory_error=.true.; call unplug; return
+    endif
+    rack%n=n; rack%m=r%m; rack%c(:n)=r%c(:n)
+    if(r%m>0) rack%l(:r%m)=r%l(:r%m)
+    rack%cols=r%cols; rack%rows=r%rows; rack%bench=r%bench; rack%serial=r%serial
+    words_used=1; h=0
+    do i=1,n
+       w=field_width(r%c(i))
+       if(h+w>64) then
+          words_used=words_used+1; h=0
+       endif
+       fields(:,i)=[words_used,h,w]; h=h+w
+    enddo
   end subroutine
   subroutine unplug
-    rack%n=0; rack%m=0; rack%bench=.false.; interlock=.true.; wiring_map%motor=0
+    rack=patch(); interlock=.true.; wiring_map%motor=0; words_used=0; rewind_slots=900
   end subroutine
   logical function within_reach(p)
     type(chip) p
@@ -455,7 +719,7 @@ contains
          case(g_ray)
             d=merge(1,0,occupied(p))
          case(g_near)
-            d=merge(1,0,sx>=0.and.(px-p%x*tile-128)**2+(py-(p%y+1)*tile)**2<=(tile*p%arg)**2)
+            d=merge(1,0,sx>=0.and.int(px-p%x*tile-128,8)**2+int(py-(p%y+1)*tile,8)**2<=(tile*p%arg)**2)
          end select
          nextbits(i)=d
        end associate

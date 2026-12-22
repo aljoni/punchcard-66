@@ -3,7 +3,7 @@ module deck_format
   use recordings
   use pc_files
   implicit none
-  integer,parameter :: max_file=3000000
+  integer,parameter :: max_file=32000000
   character,parameter :: lf=achar(10)
 contains
   ! Integrity check for transcription damage. Only simulation proves a run.
@@ -66,9 +66,18 @@ contains
     character(*) kind
     character(:),allocatable :: data,buf
     character(128) line
-    integer n,i,j,start_at,id
+    integer n,i,j,start_at,id,stat,cap
     logical extended
-    allocate(character(max_file)::buf)
+    data=''
+    cap=512
+    do i=1,v%n
+       associate(b=>v%bays(i)%plan)
+         cap=cap+1024+3*max_ticks+48*b%n+48*b%wiring%n+34*b%wiring%m
+         if(cap>max_file) return
+       end associate
+    enddo
+    allocate(character(cap)::buf,stat=stat)
+    if(stat/=0) return
     extended=any(v%bays(:v%n)%plan%wiring%n>0).or.any(v%bays(:v%n)%plan%wiring%bench)
     n=0
     call put('P66 '//kind//merge(' 2 2',' 1 1',extended))
@@ -88,7 +97,7 @@ contains
          enddo
          if(extended) then
             associate(r=>b%wiring)
-              write(line,'(4(i0,1x))') merge(1,0,r%bench),r%serial,r%n,r%m
+              write(line,'(6(i0,1x))') merge(1,0,r%bench),r%serial,r%n,r%m,r%cols,r%rows
               call put(trim(line))
               do j=1,r%n
                  associate(o=>r%c(j))
@@ -153,7 +162,7 @@ contains
     logical ok,extended
     character(:),allocatable :: s
     character(5) kind
-    err='EMPTY OR TOO LARGE / USE A P66 FILE UNDER 3 MB'
+    err='EMPTY OR TOO LARGE / USE A P66 FILE UNDER 32 MB'
     if(len(data)<20.or.len(data)>max_file) return
     ok=.true.; pos=1
     call take(24)
@@ -201,10 +210,16 @@ contains
          enddo
          if(extended) then
             err='CHECK CIRCUIT TYPES, TERMINALS AND LIMITS'
-            call numbers(4)
+            call numbers(6)
             if(.not.ok.or.a(1)>1.or.a(3)>chips.or.a(4)>leads) return
+            if(a(1)==0.and.(a(3)>896.or.a(4)>4096)) return
+            if(16*a(3)+12*a(4)>len(data)-pos) return
             associate(r=>b%wiring)
+              err='CIRCUIT OVER LOCAL BUDGET / CHECK PC66_LOGIC_K'
+              if(.not.reserve(r,a(3),a(4),.true.)) return
+              err='CHECK CIRCUIT TYPES, TERMINALS AND LIMITS'
               r%bench=a(1)==1; r%serial=a(2); r%n=a(3); r%m=a(4)
+              r%cols=a(5); r%rows=a(6)
               if(r%bench.and.(v%collection.or.kind=='RUN')) return
               do j=1,r%n
                  call numbers(8)

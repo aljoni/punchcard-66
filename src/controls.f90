@@ -111,7 +111,7 @@ contains
     endif
     if(view==workbench.and.patching_mode) then
        if(id/=bend_key.and.(id<1161.or.id>1164)) anchor=0
-       if(live.and.id/=sim_edit.and.id/=go_back.and.id/=run_test.and.id/=cycle_layer.and. &
+       if(live.and.id/=statistics.and.id/=sim_edit.and.id/=go_back.and.id/=run_test.and.id/=cycle_layer.and. &
           (id<sim_hold.or.id>clear_trace).and.id/=probe_key.and.id/=closer.and.id/=farther.and. &
           (id<scroll_left.or.id>scroll_down)) return
        if(id>=cut_parts.and.id<=trash) then
@@ -120,9 +120,33 @@ contains
        if(id==earlier.or.id==later) call forget_probes
     endif
     select case(id)
+    case(statistics)
+       diagnostic=.not.diagnostic
+    case(stretch_x,stretch_y)
+       call edit_begin
+       associate(r=>board%wiring)
+         if(id==stretch_x) then
+            k=patch_width(r,board%width)
+            if(shift_down()) then
+               r%cols=max(board%width,k/2)
+            else
+               r%cols=min(4096,k*2)
+            endif
+         else
+            if(shift_down()) then
+               r%rows=max(14,r%rows/2)
+            else
+               r%rows=min(4096,r%rows*2)
+            endif
+         endif
+       end associate
+       call commit_edit(.false.); call clamp_camera
     case(lab_menu)
        lab_origin=view; call show_screen(patch_menu)
     case(works)
+       if(recovery) then
+          call show_screen(studio_home); call tell('RESTORE OR DISCARD THE AUTOSAVE FIRST'); return
+       endif
        call works_index
     case(1201:1211)
        call blank_job; call begin_panel
@@ -169,7 +193,7 @@ contains
     case(sim_step)
        halt=.true.; single=.true.
     case(sim_back)
-       halt=.true.; call back(1); manual=0
+       halt=.true.; call back(1); if(allocated(manual)) manual=0
     case(sim_rate)
        lab_speed=mod(lab_speed,5)+1
     case(sim_reset)
@@ -180,7 +204,7 @@ contains
     case(clear_trace)
        probes=0; trace_slot=1
     case(sim_edit)
-       live=.false.; anchor=0; latched=0; manual=0; layer=2
+       live=.false.; anchor=0; latched=0; if(allocated(manual)) manual=0; layer=2
     case(go_back)
        select case(view)
        case(works_menu)
@@ -200,7 +224,7 @@ contains
           call show_screen(help_return)
        case(workbench,binder)
           if(live) then
-             live=.false.; anchor=0; latched=0; manual=0; layer=2; return
+             live=.false.; anchor=0; latched=0; if(allocated(manual)) manual=0; layer=2; return
           endif
           if(dirty) then
              call ask(go_back,'DISCARD UNSAVED CHANGES AND GO BACK?')
@@ -274,10 +298,11 @@ contains
     case(closer,farther)
        call set_zoom(merge(1,-1,id==closer))
     case(scroll_left,scroll_right,scroll_up,scroll_down)
-       if(id==scroll_left) panx=panx-4
-       if(id==scroll_right) panx=panx+4
-       if(id==scroll_up) pany=pany-2
-       if(id==scroll_down) pany=pany+2
+       k=merge(32,1,shift_down().and.patching_mode)
+       if(id==scroll_left) panx=panx-4*k
+       if(id==scroll_right) panx=panx+4*k
+       if(id==scroll_up) pany=pany-2*k
+       if(id==scroll_down) pany=pany+2*k
        call clamp_camera
     case(cut_parts)
        call copy_marks; call cut_marks
@@ -382,7 +407,7 @@ contains
              call begin_panel; call setup_board
           endif
           if(live) then
-             live=.false.; latched=0; manual=0; layer=2
+             live=.false.; latched=0; if(allocated(manual)) manual=0; layer=2
           else
              call run_panel
           endif
@@ -480,7 +505,7 @@ contains
           if(drag/=5) call stroke_move
        endif
        if(drag>=6) call patch_end
-    if(drag/=0) call stroke_end
+       if(drag/=0) call stroke_end
        return
     endif
     if(view==workbench.and.question==0.and..not.export_alert) then

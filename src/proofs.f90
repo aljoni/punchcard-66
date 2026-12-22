@@ -6,7 +6,7 @@ module proofs
   implicit none
   integer :: revision=0,check_revision=0,recheck_delay=0,proof_source=0,proof_at=0
   integer :: failure_tick=0,stalled_at=0,probe_regs(nreg),solver_budget=2,solver_goal=1
-  integer(8) :: probe_bits(chips)
+  integer(8),allocatable :: probe_bits(:)
   logical :: failed_computer=.false.
   type(input_run) :: prior_run(2),failure
 contains
@@ -69,7 +69,8 @@ contains
          if(dead/=0.and.stalled_at==0) stalled_at=proof_at
          if(won==1.or.proof_at==limit) exit
       enddo
-      probe_regs=regs; probe_bits=bits
+      probe_regs=regs
+      if(rack%n>0) probe_bits=bits
       if(revision/=check_revision) return
       if(won==1) then
          if(proof_source==1) then

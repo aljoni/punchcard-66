@@ -20,7 +20,8 @@ contains
     type(patch) r
     integer k,x,y
     integer,optional :: arg,duty,initial,rot
-    if(r%n>=chips.or.r%serial>=99999999) return
+    if(r%serial>=99999999) return
+    if(.not.reserve(r,r%n+1,r%m)) return
     r%n=r%n+1
     associate(p=>r%c(r%n))
       p=standard_chip(k,x,y); p%id=r%serial; r%serial=r%serial+1
@@ -34,7 +35,7 @@ contains
     type(patch) r
     integer a,b
     integer,optional :: ip,ch,op,bend
-    if(r%m>=leads) return
+    if(.not.reserve(r,r%n,r%m+1)) return
     r%m=r%m+1
     associate(w=>r%l(r%m))
       w=lead(r%c(a)%id,1,r%c(b)%id,1,1,0)
@@ -240,7 +241,7 @@ contains
   subroutine works_demo(p,id)
     type(page) p
     integer id,t,m,s,i,x
-    logical pressed(chips),hop
+    logical pressed(p%plan%wiring%n),hop
     character(900) keys
     call install_layout(p%plan); call begin_tape
     pressed=.false.

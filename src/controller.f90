@@ -8,7 +8,7 @@ contains
     if(drag>=6) call patch_end
     if(drag/=0) call stroke_end
     if(live) then
-       halt=.true.; latched=0; manual=0
+       halt=.true.; latched=0; if(allocated(manual)) manual=0
     endif
     if(view/=running) return
     if(watching) then

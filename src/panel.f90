@@ -57,17 +57,18 @@ contains
     elapsed=0; death_count=0
   end subroutine
   subroutine record_frame
-    head=mod(head,size(tape,2))+1
+    if(rewind_slots==0) return
+    head=mod(head,rewind_slots)+1
     tape(:,head)=regs
-    if(rack%n>0) history_bits(:rack%n,head)=bits(:rack%n)
-    available=min(available+1,size(tape,2))
+    if(rack%n>0) call pack_frame(head)
+    available=min(available+1,rewind_slots)
   end subroutine
   subroutine back(count_frames)
     integer :: count_frames,i
     do i=1,min(count_frames,available)
        regs=tape(:,head)
-       if(rack%n>0) call restore_board(history_bits(:,head))
-       head=modulo(head-2,size(tape,2))+1
+       if(rack%n>0) call unpack_frame(head)
+       head=modulo(head-2,rewind_slots)+1
        available=available-1
     enddo
     noise=0; error_time=0; rewinding=9
