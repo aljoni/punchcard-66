@@ -48,6 +48,7 @@ function Smoke($path, $label, $option = '--smoke') {
   $out = $p.StandardOutput.ReadToEnd().Trim()
   $err = $p.StandardError.ReadToEnd()
   $expectedOutput = 'ticks 451.*audio packets [1-9]'
+  if ($option -eq '--phosphor-smoke') { $expectedOutput = '(?s)PASS Display Lab.*ticks 331.*audio packets [1-9]' }
   if ($option -eq '--logic-smoke') { $expectedOutput = '(?s)PASS scaled Workbench.*ticks 256.*audio packets [1-9]' }
   if ($option -eq '--designer-smoke') { $expectedOutput = '(?s)PASS designer window.*ticks 181.*audio packets [1-9]' }
   Check (($p.ExitCode -eq 0) -and ($out -match $expectedOutput)) "Game failed in $path. $out $err"
@@ -132,6 +133,23 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
     Smoke $target 'Released v1.2.0 payload' '--smoke-portable'
     $fixtures += $v120
   }
+  $previous130 = Join-Path $root 'build\upgrade130.exe'
+  if (Test-Path -LiteralPath $previous130) {
+    RunSetup $previous130 '/S'
+    Registered '1.3.0' $true
+    if (-not (Test-Path -LiteralPath $legacy)) {
+      New-Item -ItemType Directory -Path $legacy | Out-Null
+      foreach ($f in $fixtures) { Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $legacy $f.BaseName) }
+    }
+    $screen = Join-Path $target 'userdata\display.cfg'
+    $displaySource = Join-Path $root 'tests\v130\display.cfg.txt'
+    Copy-Item -LiteralPath $displaySource -Destination $screen
+    $world = Get-Item 'tests\v130\facilities.p66deck.txt'
+    Copy-Item -LiteralPath $world.FullName -Destination (Join-Path $legacy $world.BaseName)
+    $fixtures += $world
+    RunSetup (Join-Path $target $exe) '--check-upgrade'
+    Smoke $target 'Released v1.3.0 payload' '--smoke-portable'
+  }
   $marker = Join-Path $target 'unrelated-test.txt'
   $other = Join-Path $target 'Licenses\unrelated-test.txt'
   foreach ($item in @($marker,$other)) { [IO.File]::WriteAllText($item,'must survive') }
@@ -140,13 +158,14 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
   Payload $target
   Smoke $target 'Upgraded installation with synthetic portable data' '--smoke-portable'
   $bay = Join-Path $target 'userdata\decks\slot-01.p66'
-  if (-not ((Test-Path -LiteralPath $previous110) -or (Test-Path -LiteralPath $previous120))) {
+  if (-not ((Test-Path -LiteralPath $previous110) -or (Test-Path -LiteralPath $previous120) -or (Test-Path -LiteralPath $previous130))) {
     New-Item -ItemType Directory -Path (Split-Path $bay) | Out-Null
     Copy-Item -LiteralPath (Join-Path $root 'build\slot-01.p66') -Destination $bay
   }
   Check ((Get-FileHash $bay).Hash -eq (Get-FileHash (Join-Path $root 'build\slot-01.p66')).Hash) 'Upgrade changed the bay'
   $bayHash = (Get-FileHash -LiteralPath $bay).Hash
   Smoke $target 'Deck Designer scaled pointer and playtest' '--designer-smoke'
+  Smoke $target 'Display Lab' '--phosphor-smoke'
   Smoke $target 'Workbench loop' '--logic-smoke'
   RunSetup $old '/S' 5
   Registered $versionNow $true
@@ -165,7 +184,7 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
   foreach ($item in @($marker,$other)) { Check ([IO.File]::ReadAllText($item) -eq 'must survive') "Unrelated file changed - $item" }
   Check ((Get-FileHash -LiteralPath $save).Hash -eq $saveHash) 'Uninstall lost player progress'
   Check ((Get-FileHash -LiteralPath $bay).Hash -eq $bayHash) 'Uninstall lost user content'
-  if ((Test-Path -LiteralPath $previous110) -or (Test-Path -LiteralPath $previous120)) {
+  if ((Test-Path -LiteralPath $previous110) -or (Test-Path -LiteralPath $previous120) -or (Test-Path -LiteralPath $previous130)) {
     foreach ($f in $fixtures) {
       $legacyFile = Join-Path $legacy $f.BaseName
       Check ((Get-FileHash $legacyFile).Hash -eq (Get-FileHash $f.FullName).Hash) 'Legacy creation changed'
@@ -173,6 +192,11 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
     }
     Write-Output 'PASS Windows 1.1.0 bay, deck, recording and grid settings'
     if (Test-Path -LiteralPath $previous120) { Write-Output 'PASS Windows 1.2.0 circuit and deck retention' }
+  }
+  if (Test-Path -LiteralPath $previous130) {
+    Check ((Get-FileHash $screen).Hash -eq (Get-FileHash $displaySource).Hash) 'Lost display settings'
+    [IO.File]::Delete($screen)
+    Write-Output 'PASS Windows 1.3.0 display, deck and recording retention'
   }
   [IO.File]::Delete($bay)
   [IO.Directory]::Delete((Split-Path $bay))

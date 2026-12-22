@@ -39,3 +39,8 @@ LICENSE, including section 3A. Keep the third-party notices with copies.
 Press F2 for display settings. Choose separate game and editor resolutions.
 Use Keep to confirm a change within 15 seconds. Esc restores the old mode.
 On a new monitor start with Auto Setup. Classic is always available.
+
+Press F3 for Display Lab. Choose a look with Left or Right. Drag across
+the preview to compare with Classic. Enter applies and Esc cancels.
+F12 restores Classic everywhere. Effects live in phosphor.cfg beside
+display.cfg. Keep both files when moving your profile.

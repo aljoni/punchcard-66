@@ -1,4 +1,4 @@
-# Windows x86-64 • v1.3.0
+# Windows x86-64 • v1.4.0
 
 ## Install or extract
 

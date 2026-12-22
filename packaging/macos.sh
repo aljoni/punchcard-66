@@ -28,6 +28,7 @@ export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy SDL_RENDER_DRIVER=software
 "$exe" --smoke
 "$exe" --designer-smoke
 "$exe" --logic-smoke
+"$exe" --phosphor-smoke
 touch portable.flag
 (cd .. && "$stage/$exe" --smoke-portable)
 test -s userdata/campaign.sav
@@ -73,6 +74,30 @@ if [[ -n ${PC66_V120_ZIP:-} ]]; then
     for f in tests/v120/*.txt; do cmp "$f" "$base/userdata/decks/$(basename "$f" .txt)"; done
     for f in campaign.sav settings.cfg; do cmp "build/controller-profile/$f" "$base/userdata/$f"; done
     echo 'PASS macOS 1.2.0 replacement and data retention'
+fi
+if [[ -n ${PC66_V130_ZIP:-} ]]; then
+    echo "677081de780ef94fcfd4a1eda77c2bbdc91d52d0e6a89c69492b6141bda7d084  $PC66_V130_ZIP" | shasum -a 256 -c -
+    base="$stage/old130"
+    mkdir -p "$base/userdata/decks"
+    unzip -q "$PC66_V130_ZIP" -d "$base"
+    touch "$base/portable.flag"
+    cp build/controller-profile/{campaign.sav,settings.cfg} "$base/userdata/"
+    for f in tests/v110/*.txt; do cp "$f" "$base/userdata/decks/$(basename "$f" .txt)"; done
+    for f in tests/v120/*.txt; do cp "$f" "$base/userdata/decks/$(basename "$f" .txt)"; done
+    cp tests/v130/facilities.p66deck.txt "$base/userdata/decks/facilities.p66deck"
+    cp tests/v130/display.cfg.txt "$base/userdata/display.cfg"
+    "$base/$exe" --check-upgrade
+    "$base/$exe" --smoke-portable
+    mv "$base/$app" "$stage/before130.app"
+    unzip -q "$stage/app.zip" -d "$base"
+    "$base/$exe" --check-upgrade
+    "$base/$exe" --designer-smoke
+    mv "$base/$app" "$stage/after130.app"
+    for f in tests/v120/*.txt; do cmp "$f" "$base/userdata/decks/$(basename "$f" .txt)"; done
+    for f in campaign.sav settings.cfg; do cmp "build/controller-profile/$f" "$base/userdata/$f"; done
+    cmp tests/v130/facilities.p66deck.txt "$base/userdata/decks/facilities.p66deck"
+    cmp tests/v130/display.cfg.txt "$base/userdata/display.cfg"
+    echo 'PASS macOS 1.3.0 replacement and data retention'
 fi
 # Replace only disposable bundles. Compare the external profile after removal.
 if [[ -n ${PC66_V100_ZIP:-} ]]; then
