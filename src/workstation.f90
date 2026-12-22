@@ -471,7 +471,11 @@ contains
   subroutine footer(t)
     character(*) t
     call box(20,249,472,1,blue)
-    if(tooltip=='') then
+    if(pad_hints().and.view==details)then
+       call stamp(22,260,cap(ctx_nav,5,8)//' TYPE    '//cap(ctx_nav,11,8)//' APPLY    '//cap(ctx_nav,6,8)//' CANCEL',1,ice)
+    else if(pad_hints().and.(tooltip==''.or.index(tooltip,'ESC')>0))then
+       call stamp(22,260,cap(ctx_nav,5,8)//' SELECT    '//cap(ctx_nav,6,8)//' BACK     LT RT CYCLE',1,mint)
+    else if(tooltip=='') then
        call stamp(22,260,t,1,frost)
     else
        call stamp(22,260,tooltip,1,ice)

@@ -90,7 +90,7 @@
           if(i==8.or.i==7)hit(km)=.true.
           return
        case(cleared,custom_end)
-          if(i==10)hit(kr)=.true.
+          if(i==10.and.view==cleared)hit(kr)=.true.
           if(i==5.or.i==6)hit(k)=.true.
           return
        case(workbench)
@@ -132,6 +132,7 @@
        call travel_focus(i);return
     endif
     if(i/=5.or.focus==0)return
+    if(port_view/=view)return
     id=ports(1,focus);port_id=id
     if(paper_open)then
        call paper_action(id)

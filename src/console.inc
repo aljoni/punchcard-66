@@ -214,7 +214,7 @@
        if(panel_page==1)then
           call stamp(21,222,'LEFT / RIGHT ADJUST      WEST OR BACKSPACE RESTORES ONE SETTING',1,milk)
        else
-          call stamp(21,222,'SOUTH SET   WEST CLEAR   NORTH GROUP   LS OR S RESTORE ROW   LT GROUP X2',1,milk)
+          call stamp(21,222,'SOUTH SET  WEST CLEAR  NORTH SPACE GROUP   LS S ROW   LT DEL GROUP TWICE',1,milk)
        endif
     endif
     note=station_note

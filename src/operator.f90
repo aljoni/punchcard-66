@@ -104,9 +104,7 @@ contains
        drag=0;bad_drop=.false.
     endif
     pad_drag=.false.;capture=.false.;clash=0;armed=0;rescue=-1
-    if(writing.or.pad_recent)then
-       if(.not.settings_open)call focus_pause
-    endif
+    if(.not.settings_open)call focus_pause
     call release_all;call buzz(0,0)
     if(current_pad>0)units(current_pad)%neutral=.false.
   end subroutine
@@ -115,7 +113,7 @@ contains
     logical pressed
     integer(8) stamp
     if(pressed)then
-       if(route(src)/=0.or.k<=0.or.k>511)return
+       if(k<=0.or.k>511.or.route(src)/=0)return
        route(src)=k;counts(k)=counts(k)+1
        if(counts(k)==1)call key_event(k,.true.,.false.,stamp)
     else
@@ -216,10 +214,10 @@ contains
     endif
     disconnect_ticks=max(0,disconnect_ticks-1);beep_guard=max(0,beep_guard-1)
     was_tube=tube;was_phase=phase;was_dead=dead;was_view=view;pre=strike
-    if(.not.input_blur.and..not.(dialog/=0.and..not.typed_exchange))call poll_seat(now)
+    if(.not.input_blur.and.(dialog==0.or.typed_exchange))call poll_seat(now)
     if(panel_page==0.and..not.typing_pad.and..not.show_commands)then
        if(toggle_back.and.reset_allowed().and..not.input_blur)hit(kz)=.true.
-       if(.not.any(scene_key()/=old_scene))then
+       if(all(scene_key()==old_scene))then
           call step_game(now)
        else
           hit=.false.;sound=0
@@ -294,6 +292,7 @@ contains
        repeat_age(j)=min(999999,repeat_age(j)+1)
        if(.not.edge(j))then
           if(repeat_age(j)<=tuning(12).or.mod(repeat_age(j)-tuning(12)-1,tuning(13))/=0)cycle
+          if(capture.or.clash/=0)cycle
        endif
        if(panel_page>0.or.typing_pad.or.show_commands)then
           if(.not.edge(j).and..not.any(j==[12,13,14,15,27,28,29,30,10,11]))cycle
@@ -315,8 +314,8 @@ contains
        endif
        if(any(scene_key()/=old_scene))exit
     enddo
-    if(pad_drag.and..not.any(b.and..not.blocked.and.pad_for(g,5)))then
-       call end_drag
+    if(pad_drag)then
+       if(.not.any(b.and..not.blocked.and.pad_for(g,5)))call end_drag
     endif
     if(g==ctx_edit.or.g==ctx_bench)call fine_cursor
   end subroutine

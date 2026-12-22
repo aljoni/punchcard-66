@@ -69,7 +69,7 @@ render --width 320 --scene living-computer --preset vfd --dial 19=10 --output sh
 header short.png 320
 render --scene living-computer --width 320 --dial 19=10 --preset vfd --output repeat.png
 same_bytes short.png repeat.png
-test "$(find userdata -type f | wc -l)" -eq 5
+test "$(find userdata -type f | wc -l)" -eq 6
 for f in saved/*.* saved/decks/*; do
     same_bytes "$f" "userdata/${f#saved/}"
 done

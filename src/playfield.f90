@@ -2,6 +2,7 @@
 module playfield
   use schematic
   use bindings
+  use projects, only:print_tips
   use recordings,only:station,film_ops,film_count,film
   implicit none
 contains
@@ -294,14 +295,31 @@ contains
        if(room==6.and.phase/=0.and..not.custom)msg='RIDE UP   '//cap(ctx_play,4,8)//' SWAP AFTER YOU JUMP'
        if(index(msg,'E   OPERATE')>0.or.index(msg,'E SWITCH')>0)msg=cap(ctx_play,4,8)//' OPERATE   '//&
             cap(ctx_play,8,8)//' VIEW    '//cap(ctx_play,6,8)//' REWIND'
-       if(index(msg,'B ').eq.1.or.index(msg,'PRESS B')>0)msg=cap(ctx_play,5,8)//' PAPER / INVENTORY'
+       ! Substitute controls only on known hints. Keep puzzle clues and
+       ! arbitrary creator text intact, including strings starting with B.
+       select case(findloc(print_tips,msg,dim=1))
+       case(1)
+          msg=cap(ctx_play,5,8)//' TAKE CARD. CARRY IT RIGHT. LOAD READER.'
+       case(2)
+          msg=cap(ctx_play,5,8)//' PUNCH 12 AND 0 IN COLUMN 1. LOAD READER.'
+       case(3)
+          msg=cap(ctx_play,4,8)//' STEP ONE COLUMN. LIGHT LAMP ONE.'
+       case(4)
+          msg='FEED 12 BEFORE 11. '//cap(ctx_play,5,8)//' REORDER STACK.'
+       case(5)
+          msg='SEND ONE TO EACH BIN. '//cap(ctx_play,4,8)//' DIVERT / EJECT / LOAD'
+       case(6)
+          msg=cap(ctx_play,4,8)//' PUNCH. CARRY COPY TO READER.'
+       case(7)
+          msg=cap(ctx_play,5,8)//' SPLICE LOOP. HOLD POWER THROUGH THE JOIN.'
+       end select
        if(testing)msg=cap(ctx_play,11,8)//' EDIT   '//cap(ctx_play,6,8)//' REWIND'
        if(index(msg,'CHECKPOINT STORED')==1)msg='CHECKPOINT STORED   '//cap(ctx_play,6,8)//' REWIND'
     endif
     call stamp(10,271,screen_hint(msg),1,merge(peach,paper,dead/=0))
     if(adapted(ctx_play))then
        call box(350,264,162,21,ink)
-       call stamp(354,271,cap(ctx_play,10,6)//' HOLD',1,frost)
+       call stamp(354,271,cap(ctx_play,10,5)//' RESET',1,frost)
        call stamp(429,271,cap(ctx_play,9,7)//' WATCH',1,mint)
     else
        call stamp(358,271,'HOLD R RESET',1,frost)
