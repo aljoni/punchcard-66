@@ -13,7 +13,7 @@ SDL_PREFIX ?= /opt/homebrew/opt/sdl3
 SDL_LIBS ?= -L$(SDL_PREFIX)/lib -lSDL3
 endif
 MOD = -cpp $(PLATFORM) -Isrc -Ibuild -Jbuild
-CORE = src/logic.f90 src/decks.f src/engine.f
+CORE = src/address.f90 src/logic.f90 src/decks.f src/engine.f
 INC = src/machine.inc src/paint.inc
 STORE = src/filesystem.f90 src/storage.f90
 GAME = $(CORE) $(STORE) src/glass.f90 src/raster.f src/sprites.f src/synth.f src/panel.f90 \

@@ -192,6 +192,10 @@ contains
       if(.not.reserve(r,r%n+clip%n,r%m+clip%m)) return
       do i=1,clip%n
          associate(p=>clip%c(i))
+           if(r%wide)then
+              if(.not.within(p%x+dx,p%y+dy))return
+              cycle
+           endif
            if(p%x+dx<0.or.p%x+dx>=patch_width(r,board%width).or.p%y+dy<2.or.p%y+dy>r%rows+1) return
          end associate
       enddo

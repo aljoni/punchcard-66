@@ -15,6 +15,7 @@ module panel
   integer :: view=title,cursor=1,sel=1,clock60=0,unlocked=1,bests(nroom)=0,bottles(nroom)=0
   integer :: scene_time=0,return_to=title,replay=0,remaining=0,saved(nreg),replay_end=0
   integer :: error_time=0,rewinding=0,notice=0,mute=0,walkmask=0,elapsed=0,death_count=0
+  integer :: scrolly=0,fall_tape(0:2,900)=0
   integer :: tape(nreg,900),head=0,available=0
   logical :: finished=.false.,quit=.false.,writing=.true.,failed_save=.false.,personal_best=.false.
   type(profile) :: files
@@ -61,6 +62,7 @@ contains
     if(rewind_slots==0) return
     head=mod(head,rewind_slots)+1
     tape(:,head)=regs
+    if(wide_world)fall_tape(:,head)=falling
     if(rack%n>0) call pack_frame(head)
     available=min(available+1,rewind_slots)
   end subroutine
@@ -68,6 +70,7 @@ contains
     integer :: count_frames,i
     do i=1,min(count_frames,available)
        regs=tape(:,head)
+       if(wide_world)falling=fall_tape(:,head)
        if(rack%n>0) call unpack_frame(head)
        head=modulo(head-2,rewind_slots)+1
        available=available-1

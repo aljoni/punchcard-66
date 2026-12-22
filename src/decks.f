@@ -2,11 +2,15 @@ C SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 C     Column numbers run 0..31. Row numbers denote the TOP of a
 C     platform. bay arguments are start, exit, card, bonus tube.
       subroutine loadrm(number)
-      use logic, only: unplug
+      use logic, only: unplug,wide_world,has_unit,has_prize,rails
       implicit none
       include 'machine.inc'
       integer number,i,j
       call unplug
+      wide_world=.false.
+      rails=.false.
+      has_unit=.true.
+      has_prize=.true.
       room=number
       columns=32
       wall=1+(room-1)/3

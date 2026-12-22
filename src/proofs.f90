@@ -5,7 +5,7 @@ module proofs
   use search
   implicit none
   integer :: revision=0,check_revision=0,recheck_delay=0,proof_source=0,proof_at=0
-  integer :: failure_tick=0,stalled_at=0,probe_regs(nreg),solver_budget=2,solver_goal=1
+  integer :: failure_tick=0,stalled_at=0,probe_regs(nreg),probe_drop(0:2),solver_budget=2,solver_goal=1
   integer(8),allocatable :: probe_bits(:)
   logical :: failed_computer=.false.
   type(input_run) :: prior_run(2),failure
@@ -57,7 +57,7 @@ contains
        call begin_tape
        stalled_at=0
     else
-       regs=probe_regs
+       regs=probe_regs;falling=probe_drop
        if(rack%n>0) call restore_board(probe_bits)
     endif
     associate(r=>prior_run(proof_source))
@@ -69,7 +69,7 @@ contains
          if(dead/=0.and.stalled_at==0) stalled_at=proof_at
          if(won==1.or.proof_at==limit) exit
       enddo
-      probe_regs=regs
+      probe_regs=regs;probe_drop=falling
       if(rack%n>0) probe_bits=bits
       if(revision/=check_revision) return
       if(won==1) then

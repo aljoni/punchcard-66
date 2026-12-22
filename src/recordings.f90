@@ -6,12 +6,19 @@ module recordings
   integer,parameter :: invalid_bay=1,unknown_bay=2,machine_bay=3,creator_bay=4,replayed_bay=5
   character(17),parameter :: badges(0:5)=[character(17)::'ALL STATES','INVALID','UNVERIFIED',&
        'MACHINE VERIFIED','CREATOR VERIFIED','REPLAY VERIFIED']
+  type recovery_point
+     integer :: id=0,state(nreg)=0,drops(0:2)=0
+     integer(8),allocatable :: circuit(:)
+  end type
+  type(recovery_point) :: station,return_station
   character(max_ticks) :: captured
   character(:),allocatable :: film
   integer(8),allocatable,save :: saved_bits(:),saved_history(:,:)
+  integer :: old_fall(0:2),old_falls(0:2,900)
   integer :: return_regs(nreg),return_tape(nreg,900),return_state(6),end_hold
 contains
   subroutine begin_tape
+    station=recovery_point()
     call reset
     call allocate_tape
     error_time=0; head=0; available=0; rewinding=0; replay=0
@@ -20,7 +27,7 @@ contains
   subroutine advance(mask,event_sound)
     ! Used for live input, watching and checking a recording. Score time
     ! includes death recovery and rewind, even when the register clock falls.
-    integer mask,event_sound
+    integer mask,event_sound,key
     event_sound=0
     elapsed=elapsed+1
     if(mask==15) then
@@ -29,6 +36,12 @@ contains
     else if(dead/=0) then
        error_time=error_time+1
        if(error_time>=27) then
+          if(station%id>0)then
+             regs=station%state;falling=station%drops
+             if(rack%n>0)call restore_board(station%circuit)
+             head=0;available=0;error_time=0;rewinding=9;event_sound=11
+             return
+          endif
           call back(36)
           do while(ground==0.and.available>0)
              call back(1)
@@ -40,6 +53,16 @@ contains
        rewinding=max(0,rewinding-1)
        call record_frame
        call cycle(mod(mask,4)-1,ibits(mask,2,1),ibits(mask,3,1))
+       if(wide_world.and.ground==1.and.dead==0.and.won==0.and.has_unit)then
+          key=query(flags,cell_of(px),cell_of(py-1))
+          if(key/=0.and.key/=station%id)then
+             ! Activating a flag establishes a new rewind origin. No copy
+             ! of the static map or a second ring of world frames is needed.
+             station%id=key;station%state=regs;station%drops=falling
+             if(rack%n>0)station%circuit=bits
+             head=0;available=0;noise=5
+          endif
+       endif
        event_sound=noise
        if(dead/=0) death_count=death_count+1
     endif
@@ -53,7 +76,9 @@ contains
     if(len(r%keys)<1.or.len(r%keys)>max_ticks) return
     if(b%wiring%bench.or.fault(b)/='') return
     call install_layout(b)
+    if(memory_error)return
     call begin_tape
+    if(memory_error)return
     do i=1,len(r%keys)
        m=index(alphabet,r%keys(i:i))-1
        if(m<0.or.(mod(m,4)==3.and.m/=15).or.won/=0) return
@@ -100,6 +125,7 @@ contains
     logical,optional :: computer,failed
     type(input_run) r
     if(.not.allocated(r%keys)) return
+    return_station=station;old_fall=falling;old_falls=fall_tape
     return_regs=regs; return_tape=tape
     if(rack%n>0) then
        saved_bits=bits; saved_history=history_bits
@@ -117,6 +143,7 @@ contains
     end_hold=0; watch_at=0; freeze=.false.
   end subroutine
   subroutine leave_film
+    station=return_station;falling=old_fall;fall_tape=old_falls
     watching=.false.; computer_film=.false.; failed_film=.false.; regs=return_regs; tape=return_tape
     if(rack%n>0) then
        history_bits=saved_history

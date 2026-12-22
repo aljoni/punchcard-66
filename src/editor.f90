@@ -8,9 +8,9 @@ module editor
   type snapshot
      type(layout) :: b
      type(input_run) :: human,machine,mine
-     integer :: best,found
+     integer :: best=0,found=0
      logical,allocatable :: picked(:)
-     logical :: marks(capacity)=.false.
+     logical,allocatable :: marks(:)
   end type
   type(snapshot),save :: history(0:undo_limit),before
   type(layout),pointer :: board=>null()
@@ -24,17 +24,23 @@ module editor
 contains
   subroutine save_state(state)
     type(snapshot) state
-    state%b=board; state%marks=marks; state%picked=chosen(:board%wiring%n)
+    state%b=board; state%marks=marks(:board%n); state%picked=chosen(:board%wiring%n)
     state%human=sheet%solution; state%machine=sheet%computer; state%mine=sheet%personal
     state%best=sheet%best; state%found=sheet%found
   end subroutine
   subroutine restore(state)
     type(snapshot) state
-    board=state%b; marks=state%marks; chosen=.false.
+    board=state%b; marks=.false.; marks(:board%n)=state%marks; chosen=.false.
     chosen(:board%wiring%n)=state%picked
   end subroutine
   subroutine clamp_camera
     integer width,height
+    if(board%wiring%wide)then
+       gx=max(-horizon,min(horizon,gx));gy=max(-horizon,min(horizon,gy))
+       panx=max(-horizon-cw/zoom,min(horizon,panx))
+       pany=max(-horizon-chh/zoom,min(horizon,pany))
+       return
+    endif
     width=board%width; height=14
     if(patching_mode) then
        width=patch_width(board%wiring,width); height=board%wiring%rows
@@ -59,7 +65,7 @@ contains
   end subroutine
   subroutine set_zoom(change)
     integer change,z
-    z=zoom; zoom=max(12,min(max(24,12*(chh/168+1)),zoom+merge(12,-12,change>0)))
+    z=zoom; zoom=min(96,max(12,min(max(24,12*(chh/168+1)),zoom+merge(12,-12,change>0))))
     if(change==0) zoom=z
     panx=gx-(gx-panx)*z/zoom; pany=gy-(gy-pany)*z/zoom
     call clamp_camera
@@ -67,7 +73,7 @@ contains
   subroutine release_history
     integer i
     do i=0,last_undo
-       history(i)%b%wiring=patch()
+       history(i)=snapshot()
        if(allocated(history(i)%picked)) deallocate(history(i)%picked)
     enddo
   end subroutine
@@ -81,7 +87,8 @@ contains
     integer i,total,k
     total=0
     do i=level_undo,0,-1
-       total=total+owned_bytes(history(i)%b%wiring)
+       total=total+owned_bytes(history(i)%b%wiring)+80*note_count(history(i)%b)
+       if(allocated(history(i)%b%obj))total=total+36*size(history(i)%b%obj)
        if(i>=level_undo-1.or.total<=96*1048576) cycle
        k=i+1
        call shift_history(k)
@@ -94,13 +101,14 @@ contains
        history(i-k)=history(i)
     enddo
     do i=level_undo-k+1,level_undo
-       history(i)%b%wiring=patch()
+       history(i)=snapshot()
     enddo
     level_undo=level_undo-k; last_undo=level_undo
   end subroutine
   subroutine setup_board
     call new_checks
     sheet=>job%bays(1); board=>sheet%plan
+    if(.not.reserve_parts(board,board%n))call tell('LOW MEMORY / SAVE A COPY')
     if(.not.allocated(chosen)) allocate(chosen(chip_limit))
     call release_history
     chosen=.false.; patching_mode=board%wiring%bench.or.board%wiring%n>0
@@ -189,12 +197,15 @@ contains
     u=minval(clipboard%obj(:clipboard%n)%x)
     v=minval(clipboard%obj(:clipboard%n)%y)
     marks=.false.
-    if(board%n+clipboard%n>capacity) goto 80
+    if(.not.reserve_parts(board,board%n+clipboard%n))goto 80
     do i=1,clipboard%n
        p=clipboard%obj(i); p%x=p%x+x-u; p%y=p%y+y-v
-       if(.not.fits(p,board%width)) goto 80
+       if(.not.fits(p,board%width,board%wiring%wide)) goto 80
        if(locate(board,p%x,p%y)/=0) goto 80
-       call add_part(board,p); marks(board%n)=.true.
+       if(.not.reserve_parts(board,board%n+1))then
+       call tell('TILE BUDGET FULL / SAVE A COPY');return
+    endif
+    call add_part(board,p); marks(board%n)=.true.
     enddo
     if(.not.safe_layout(board)) goto 80
     tool=select_tool; call commit_edit(.true.); return
@@ -220,7 +231,7 @@ contains
        if(.not.marks(i)) cycle
        associate(p=>board%obj(i))
          p%x=p%x+dx; p%y=p%y+dy
-         if(.not.fits(p,board%width)) goto 80
+         if(.not.fits(p,board%width,board%wiring%wide)) goto 80
          j=locate(before%b,p%x,p%y)
          if(j>0) then
             if(.not.marks(j)) goto 80
@@ -241,6 +252,13 @@ contains
     integer k,x,y
     type(component) p
     p=component(0,k,x,y)
+    if(board%wiring%wide)then
+       if(k==car)then
+          p%w=3;p%travel=4
+       endif
+       if(k==laser)p%w=4
+       return
+    endif
     if(k==car) then
        p%w=min(3,board%width-x); p%travel=4
        if(x+p%w+4>board%width) p%d=3
@@ -252,8 +270,8 @@ contains
     type(component) p
     integer i
     placeable=.false.
-    if(.not.fits(p,board%width)) return
-    if(board%n>=capacity.or.board%serial>=99999999) return
+    if(.not.fits(p,board%width,board%wiring%wide)) return
+    if(board%n>=part_limit.or.board%serial>=99999999) return
     if(quota(p%k)>1.and.count(board%obj(:board%n)%k==p%k)>=quota(p%k)) return
     do i=1,board%n
        associate(q=>board%obj(i))
@@ -270,7 +288,8 @@ contains
   subroutine dab(x,y,k)
     integer x,y,k,i
     type(component) p
-    if(x<0.or.x>=board%width.or.y<2.or.y>15) return
+    if(.not.within(x,y))return
+    if(.not.board%wiring%wide.and.(x<0.or.x>=board%width.or.y<2.or.y>15))return
     i=locate(board,x,y)
     if(k==eraser) then
        if(i>0) then
@@ -278,7 +297,7 @@ contains
        endif
        return
     endif
-    if(k<1.or.k>16) return
+    if(k<1.or.(k>16.and.k/=flag_part)) return
     p=brush(k,x,y)
     if(.not.placeable(p)) then
        call tell('NO ROOM OR PART LIMIT / SELECT A PART TO MOVE IT'); return
@@ -293,6 +312,9 @@ contains
     if(i>0) then
        if(board%obj(i)%k==k) return
        if(board%obj(i)%k<=5.and.k<=5) call strip(board,i)
+    endif
+    if(.not.reserve_parts(board,board%n+1))then
+       call tell('TILE BUDGET FULL / SAVE A COPY');return
     endif
     call add_part(board,p)
     marks=.false.; marks(board%n)=.true.; editor_sound=9
@@ -331,7 +353,7 @@ contains
           endif
           drag=4
        endif
-       before%marks=marks
+       before%marks=marks(:board%n)
     else
        drag=merge(2,1,k==eraser)
        call dab(ax,ay,k)
@@ -349,11 +371,12 @@ contains
     case(1,2)
        if(drag==1.and.tool>5.and.tool<=14) return
        n=max(abs(gx-lastx),abs(gy-lasty),1)
+       if(n>2048)return
        do i=1,n
           call dab(lastx+(gx-lastx)*i/n,lasty+(gy-lasty)*i/n,merge(eraser,tool,drag==2))
        enddo
     case(3)
-       marks=before%marks
+       marks(:board%n)=before%marks
        do i=1,board%n
           associate(p=>board%obj(i))
             if(p%x<=max(ax,gx).and.p%x+merge(1,p%w,p%k==laser)>min(ax,gx).and.&
@@ -418,7 +441,7 @@ contains
        x=x+1; last=j
     enddo
     if(step>0) then
-       if(j==0.and.x+1<board%width) call add_part(board,component(0,k,x+1,y))
+       if(j==0.and.(board%wiring%wide.or.x+1<board%width)) call add_part(board,component(0,k,x+1,y))
     else
        call strip(board,last); marks=.false.
        if(i/=last) marks(merge(i,i-1,i<last))=.true.

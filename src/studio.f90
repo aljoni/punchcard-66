@@ -200,7 +200,7 @@ contains
     endif
     if(debug) then
        call install_layout(board)
-       if(gy>14.or.solid(gx*tile+128,(gy+1)*tile,hw,hh,0)) then
+       if((gy>14.and..not.board%wiring%wide).or.solid(gx*tile+128,(gy+1)*tile,hw,hh,0)) then
           call tell('POINT TO A CLEAR SPACE ABOVE THE CURRENT'); return
        endif
     endif

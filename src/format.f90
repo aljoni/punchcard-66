@@ -67,12 +67,12 @@ contains
     character(:),allocatable :: data,buf
     character(128) line
     integer n,i,j,start_at,id,stat,cap
-    logical extended
+    logical extended,sparse
     data=''
     cap=512
     do i=1,v%n
        associate(b=>v%bays(i)%plan)
-         cap=cap+1024+3*max_ticks+48*b%n+48*b%wiring%n+34*b%wiring%m
+         cap=cap+1024+3*max_ticks+56*b%n+56*b%wiring%n+34*b%wiring%m+80*note_count(b)
          if(cap>max_file) return
        end associate
     enddo
@@ -80,13 +80,25 @@ contains
     if(stat/=0) return
     extended=any(v%bays(:v%n)%plan%wiring%n>0).or.any(v%bays(:v%n)%plan%wiring%bench)
     n=0
-    call put('P66 '//kind//merge(' 2 2',' 1 1',extended))
+    sparse=any(v%bays(:v%n)%plan%wiring%wide)
+    extended=extended.or.sparse
+    call put('P66 '//kind//merge(' 3 3',merge(' 2 2',' 1 1',extended),sparse))
     call put(num(v%n)//' '//num(merge(v%resume,1,kind=='LOCAL'))//' '//num(merge(1,0,v%collection)))
     if(v%collection) call put_caption(v%info)
     do i=1,v%n
        associate(b=>v%bays(i)%plan,p=>v%bays(i))
          call put_caption(b%info)
          start_at=n+1
+         if(sparse)then
+            write(line,'(7(i0,1x))')merge(1,0,b%wiring%wide),b%wiring%bounds,note_count(b)
+            call put(trim(line))
+            do j=1,note_count(b)
+               associate(m=>b%notes(j))
+                 write(line,'(5(i0,1x))')m%x,m%y,m%x2,m%y2,m%id
+                 call put(trim(line));call put(trim(m%name))
+               end associate
+            enddo
+         endif
          write(line,'(4(i0,1x))') b%width,b%style,b%serial,b%n
          call put(trim(line))
          do j=1,b%n
@@ -159,17 +171,18 @@ contains
     logical local
     character(*) err
     integer pos,a(8),i,j,first,id,last
-    logical ok,extended
+    logical ok,extended,sparse
     character(:),allocatable :: s
     character(5) kind
     err='EMPTY OR TOO LARGE / USE A P66 FILE UNDER 32 MB'
     if(len(data)<20.or.len(data)>max_file) return
     ok=.true.; pos=1
     call take(24)
-    err='UNKNOWN FILE OR VERSION / NEED FORMAT 1 OR 2'
+    err='UNKNOWN FILE OR VERSION / NEED FORMAT 1, 2 OR 3'
     if(.not.ok) return
-    extended=.false.
-    if(len(s)>=4) extended=s(len(s)-3:)==' 2 2'
+    if(len(s)<4)return
+    sparse=s(len(s)-3:)==' 3 3'
+    extended=sparse.or.s(len(s)-3:)==' 2 2'
     if(.not.extended.and.len(data)>2000000) return
     if(extended) s=s(:len(s)-4)//' 1 1'
     select case(s)
@@ -200,11 +213,28 @@ contains
          call read_caption(b%info)
          if(.not.ok) return
          first=pos; err='INVALID BAY SIZE, PART OR CONNECTION'
+         if(sparse)then
+            call numbers(7,2,5)
+            if(.not.ok.or.a(1)>1.or.a(7)>4096.or.12*a(7)>len(data)-pos)return
+            b%wiring%wide=a(1)==1; b%wiring%bounds=a(2:6)
+            if(.not.b%wiring%wide.and.(any(b%wiring%bounds/=[-horizon,-horizon,horizon,horizon,64]).or.a(7)>0))return
+            allocate(b%notes(a(7)),stat=j)
+            if(j/=0)return
+            do j=1,size(b%notes)
+               call numbers(5,1,4)
+               if(.not.ok)return
+               call take(24)
+               if(.not.ok.or..not.printable(s))return
+               b%notes(j)=landmark(a(1),a(2),a(3),a(4),a(5),s)
+            enddo
+         endif
          call numbers(4)
-         if(.not.ok.or.a(4)>capacity) return
+         if(.not.ok.or.a(4)>part_limit.or.16*a(4)>len(data)-pos)return
+         if(.not.b%wiring%wide.and.a(4)>944)return
+         if(.not.reserve_parts(b,a(4)))return
          b%width=a(1); b%style=a(2); b%serial=a(3); b%n=a(4)
          do j=1,b%n
-            call numbers(8)
+            call numbers(8,3,4)
             if(.not.ok) return
             b%obj(j)=component(a(1),a(2),a(3),a(4),a(5),a(6),a(7),a(8))
          enddo
@@ -212,7 +242,7 @@ contains
             err='CHECK CIRCUIT TYPES, TERMINALS AND LIMITS'
             call numbers(6)
             if(.not.ok.or.a(1)>1.or.a(3)>chips.or.a(4)>leads) return
-            if(a(1)==0.and.(a(3)>896.or.a(4)>4096)) return
+            if(.not.b%wiring%wide.and.a(1)==0.and.(a(3)>896.or.a(4)>4096)) return
             if(16*a(3)+12*a(4)>len(data)-pos) return
             associate(r=>b%wiring)
               err='CIRCUIT OVER LOCAL BUDGET / CHECK PC66_LOGIC_K'
@@ -222,7 +252,7 @@ contains
               r%cols=a(5); r%rows=a(6)
               if(r%bench.and.(v%collection.or.kind=='RUN')) return
               do j=1,r%n
-                 call numbers(8)
+                 call numbers(8,3,4)
                  if(.not.ok) return
                  r%c(j)=chip(a(1),a(2),a(3),a(4),a(5),a(6),a(7),a(8))
               enddo
@@ -283,23 +313,33 @@ contains
       endif
       ok=.true.
     end subroutine
-    subroutine numbers(n)
-      integer n,k,c,l,jnum
+    subroutine numbers(n,lo,hi)
+      integer n,k,c,l,jnum,sgn
+      integer,optional :: lo,hi
       a=0; call take(96)
-      if(.not.ok) return
-      ok=.false.; k=1; l=0
-      do jnum=1,len(s)
-         c=ichar(s(jnum:jnum))-48
-         if(c==-16) then
-            if(k==n.or.l==0) return
-            k=k+1; l=0
+      if(.not.ok)return
+      ok=.false.;k=1;l=0;sgn=1
+      do jnum=1,len(s)+1
+         c=-16
+         if(jnum<=len(s))c=ichar(s(jnum:jnum))-48
+         if(c==-16)then
+            if(l==0.or.(sgn<0.and.a(k)==0))return
+            a(k)=sgn*a(k)
+            if(jnum==len(s)+1)then
+               ok=k==n;return
+            endif
+            if(k==n)return
+            k=k+1;l=0;sgn=1
+         else if(c==-3)then
+            if(.not.sparse.or..not.present(lo).or.l/=0.or.sgn<0)return
+            if(k<lo.or.k>hi)return
+            sgn=-1
          else
-            if(c<0.or.c>9.or.l>=8) return
-            if(l>0.and.a(k)==0) return
-            a(k)=a(k)*10+c; l=l+1
+            if(c<0.or.c>9.or.l>=8)return
+            if(l>0.and.a(k)==0)return
+            a(k)=a(k)*10+c;l=l+1
          endif
       enddo
-      ok=k==n.and.l>0
     end subroutine
     subroutine read_caption(meta)
       type(caption) meta

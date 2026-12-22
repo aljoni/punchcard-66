@@ -1,6 +1,7 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 ! A socket is a physical junction. Wire crossings between sockets are insulated.
 module logic
+  use address_space
   implicit none
   include 'machine.inc'
   integer,parameter :: chips=131072,leads=524288
@@ -42,7 +43,8 @@ module logic
      integer :: src=0,op=1,dst=0,ip=1,ch=1,bend=0
   end type
   type patch
-     logical :: bench=.false.
+     logical :: bench=.false.,wide=.false.
+     integer :: bounds(5)=[-horizon,-horizon,horizon,horizon,64]
      integer :: n=0,m=0,serial=1,cols=0,rows=14
      type(chip),allocatable :: c(:)
      type(lead),allocatable :: l(:)
@@ -127,6 +129,11 @@ contains
        if(stat==0) chip_limit=1024*max(1,min(n,128))
     endif
     lead_limit=4*chip_limit
+    call get_environment_variable('PC66_TILES_K',value,status=stat)
+    if(stat==0.and.len_trim(value)>0.and.verify(trim(value),'0123456789')==0)then
+       read(value,*,iostat=stat)n
+       if(stat==0)part_limit=1024*max(1,min(n,256))
+    endif
     call get_environment_variable('PC66_REWIND_MB',value,status=stat)
     if(stat==0.and.len_trim(value)>0.and.verify(trim(value),'0123456789')==0) then
        read(value,*,iostat=stat) n
@@ -164,7 +171,8 @@ contains
   ! subscripts. Three ten-bit passes handle the entire unsigned domain.
   subroutine sorted_ids(r,idx,spatial,ok)
     type(patch),intent(in) :: r
-    integer,allocatable :: idx(:),tmp(:),key(:)
+    integer,allocatable :: idx(:),tmp(:)
+    integer(8),allocatable :: key(:)
     integer i,k,count_at(0:1023),stat,shift,base,j
     logical spatial,ok
     ok=.false.
@@ -174,9 +182,9 @@ contains
     do i=1,r%n
        idx(i)=i
        key(i)=r%c(i)%id
-       if(spatial) key(i)=4096*r%c(i)%y+r%c(i)%x
+       if(spatial) key(i)=address(r%c(i)%x,r%c(i)%y)
     enddo
-    do shift=0,20,10
+    do shift=0,merge(40,20,spatial),10
        count_at=0
        do i=1,r%n
           k=ibits(key(i),shift,10)
@@ -258,7 +266,10 @@ contains
     safe_patch=.false.
     if(r%n<0.or.r%n>chips.or.r%m<0.or.r%m>leads.or.r%serial<1.or.r%serial>99999999) return
     if(r%n>chip_limit.or.r%m>lead_limit) return
-    if(.not.r%bench.and.r%m>4096) return
+    if(.not.r%bench.and..not.r%wide.and.r%m>4096) return
+    if(any(r%bounds(:4)<-horizon).or.any(r%bounds(:4)>horizon))return
+    if(r%bounds(1)>=r%bounds(3).or.r%bounds(2)>=r%bounds(4))return
+    if(r%bounds(5)<4.or.r%bounds(5)>horizon)return
     if(r%cols/=0.and.(r%cols<32.or.r%cols>4096)) return
     if(r%rows<14.or.r%rows>4096) return
     if(.not.r%bench.and.(r%cols/=0.or.r%rows/=14)) return
@@ -274,11 +285,12 @@ contains
     do i=1,r%n
        associate(p=>r%c(i))
          if(p%id<1.or.p%id>=r%serial.or.p%k<1.or.p%k>size(device)) return
-         if(p%x<0.or.p%x>=patch_width(r,width).or.p%y<2.or.p%y>=r%rows+2.or.p%rot<0.or.p%rot>3) return
+         if(.not.within(p%x,p%y).or.p%rot<0.or.p%rot>3)return
+         if(.not.r%wide.and.(p%x<0.or.p%x>=patch_width(r,width).or.p%y<2.or.p%y>=r%rows+2)) return
          if(p%arg<minimum(p%k).or.p%arg>maximum(p%k)) return
          if(p%initial<0.or.p%initial>initial_limit(p)) return
          if(p%duty<1.or.p%duty>merge(p%arg-1,1,p%k==g_clock)) return
-         if(any(p%k==[g_door,g_floor,g_bridge,g_belt,g_lift]).and.(p%x>=width.or.p%y>15)) return
+         if(.not.r%wide.and.any(p%k==[g_door,g_floor,g_bridge,g_belt,g_lift]).and.(p%x>=width.or.p%y>15)) return
        end associate
     enddo
     call sorted_ids(r,idx,.true.,ok)
@@ -352,6 +364,8 @@ contains
     integer,allocatable :: forward(:),inverse(:),idx(:)
     logical ok
     same_patch=.false.
+    if(r%wide.neqv.s%wide)return
+    if(any(r%bounds/=s%bounds))return
     if(r%n/=s%n.or.(r%bench.neqv.s%bench)) return
     if(r%n>0) then
        if(r%bench) return
@@ -423,7 +437,7 @@ contains
     integer who,x,y,u,v
     call bounds_of(p,x,y,u,v)
     if(who==0) then
-       touching=sx>=0.and.px+hw>x.and.px-hw<u.and.py>y.and.py-hh<v
+       touching=has_unit.and.px+hw>x.and.px-hw<u.and.py>y.and.py-hh<v
     else
        touching=bx(who)+bw>x.and.bx(who)-bw<u.and.by(who)>y.and.by(who)-bh<v
     endif
@@ -436,6 +450,23 @@ contains
        if(touching(p,j)) occupied=.true.
     enddo
   end function
+  integer function material(x,y)
+    integer x,y
+    if(wide_world)then
+       material=query(terrain,x,y)
+    else
+       material=0
+       if(x>=0.and.x<columns.and.y>=0.and.y<=15)material=deck(x,y)
+    endif
+  end function
+  subroutine write_tile(x,y,k)
+    integer x,y,k
+    if(wide_world)then
+       call assign_cell(terrain,x,y,k)
+    else
+       deck(x,y)=k
+    endif
+  end subroutine
   subroutine energise(step)
     logical step
     integer i,k,j,t,a
@@ -459,9 +490,9 @@ contains
          case(g_door,g_bridge,g_floor)
             if(k==g_door) bits(i)=1-bits(i)
             if(occupied(p)) bits(i)=0
-            deck(p%x,p%y)=int(bits(i))
+            call write_tile(p%x,p%y,int(bits(i)))
          case(g_belt)
-            deck(p%x,p%y)=merge(4+int(ibits(bits(i),1,1)),1,btest(bits(i),0))
+            call write_tile(p%x,p%y,merge(4+int(ibits(bits(i),1,1)),1,btest(bits(i),0)))
          case(g_exit)
             if(bits(i)==0) interlock=.false.
          end select
@@ -479,9 +510,9 @@ contains
        associate(p=>rack%c(i))
          select case(p%k)
          case(g_door,g_bridge,g_floor)
-            deck(p%x,p%y)=int(bits(i))
+            call write_tile(p%x,p%y,int(bits(i)))
          case(g_belt)
-            deck(p%x,p%y)=merge(4+int(ibits(bits(i),1,1)),1,btest(bits(i),0))
+            call write_tile(p%x,p%y,merge(4+int(ibits(bits(i),1,1)),1,btest(bits(i),0)))
          case(g_exit)
             if(bits(i)==0) interlock=.false.
          end select
@@ -590,6 +621,7 @@ contains
     if(still_connected(r)) then
        rack%c(:n)=r%c(:n)
        if(r%m>0) rack%l(:r%m)=r%l(:r%m)
+       rack%wide=r%wide; rack%bounds=r%bounds
        rack%cols=r%cols; rack%rows=r%rows; rack%bench=r%bench; rack%serial=r%serial
        wiring_map%motor=0
        return
@@ -616,7 +648,8 @@ contains
     endif
     rack%n=n; rack%m=r%m; rack%c(:n)=r%c(:n)
     if(r%m>0) rack%l(:r%m)=r%l(:r%m)
-    rack%cols=r%cols; rack%rows=r%rows; rack%bench=r%bench; rack%serial=r%serial
+    rack%wide=r%wide; rack%bounds=r%bounds
+       rack%cols=r%cols; rack%rows=r%rows; rack%bench=r%bench; rack%serial=r%serial
     words_used=1; h=0
     do i=1,n
        w=field_width(r%c(i))
@@ -631,7 +664,7 @@ contains
   end subroutine
   logical function within_reach(p)
     type(chip) p
-    within_reach=sx>=0.and.abs(px-p%x*tile-128)<304.and.abs(py-(p%y+1)*tile)<256
+    within_reach=has_unit.and.abs(px-p%x*tile-128)<304.and.abs(py-(p%y+1)*tile)<256
   end function
   ! Bits 0..3 are output pins. Bit 4 remembers an edge input. Delay
   ! lines instead shift a whole bit vector towards their single output.
@@ -710,7 +743,7 @@ contains
          case(g_socket)
             d=0
             do j=1,nb
-               if(padx(j)/tile==p%x.and.pady(j)==(p%y+1)*tile.and.any(plug==j)) d=1
+               if(cell_of(padx(j))==p%x.and.pady(j)==(p%y+1)*tile.and.any(plug==j)) d=1
             enddo
          case(g_tube)
             d=tube
@@ -719,7 +752,7 @@ contains
          case(g_ray)
             d=merge(1,0,occupied(p))
          case(g_near)
-            d=merge(1,0,sx>=0.and.int(px-p%x*tile-128,8)**2+int(py-(p%y+1)*tile,8)**2<=(tile*p%arg)**2)
+            d=merge(1,0,has_unit.and.int(px-p%x*tile-128,8)**2+int(py-(p%y+1)*tile,8)**2<=(tile*p%arg)**2)
          end select
          nextbits(i)=d
        end associate

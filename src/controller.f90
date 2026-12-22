@@ -243,7 +243,7 @@ contains
     if(hit(km)) then
        mute=1-mute; call persist(.true.)
     endif
-    if(hit(19).or.(hit(space).and.sx<0)) call action(sim_hold)
+    if(hit(19).or.(hit(space).and..not.has_unit)) call action(sim_hold)
     if(hit(55)) call action(sim_step)
     if(hit(kr)) call action(sim_reset)
     if(hit(15)) call action(cycle_layer)

@@ -3,13 +3,13 @@
 module layouts
   use panel
   implicit none
-  integer,parameter :: capacity=944,max_bays=12,max_ticks=36000
+  integer,parameter :: capacity=max_parts,flag_part=19,max_bays=12,max_ticks=36000
   integer,parameter :: robot=6,outlet=7,punch=8,bonus=9,core=10,socket=11,switch=12,laser=13,car=14
-  integer,parameter :: quota(16)=[896,896,896,896,896,1,1,1,1,2,2,2,3,2,16,16]
+  integer,parameter :: quota(19)=[max_parts,max_parts,max_parts,max_parts,max_parts,1,1,1,1,2,2,2,3,2,16,16,0,0,max_parts]
   integer,parameter :: ud(4)=[1,0,-1,0],vd(4)=[0,-1,0,1]
-  character(13),parameter :: part(16)=[character(13)::'STEEL','RAIL A','RAIL B','TAPE RIGHT','TAPE LEFT',&
-      'UNIT 06','OUT DOOR','PUNCH CARD','VACUUM TUBE','MAGNET CORE','SOCKET','RELAY','BEAM','SHUTTLE','PILOT LAMP','REEL']
-  character(62),parameter :: tip(16)=[character(62)::&
+  character(13),parameter :: part(19)=[character(13)::'STEEL','RAIL A','RAIL B','TAPE RIGHT','TAPE LEFT',&
+      'UNIT 06','OUT DOOR','PUNCH CARD','VACUUM TUBE','MAGNET CORE','SOCKET','RELAY','BEAM','SHUTTLE','PILOT LAMP','REEL','','','CHECKPOINT']
+  character(62),parameter :: tip(19)=[character(62)::&
       'DRAG TO BUILD A PLATFORM. DOUBLE CLICK TO SELECT A ROW.',&
       'THE CARD POWERS A. JUMP THROUGH FROM BELOW.', 'PRESS E WITH THE CARD TO CHANGE FROM A TO B.',&
       'CARRIES UNIT 06 AND CORES TO THE RIGHT.', 'CARRIES UNIT 06 AND CORES TO THE LEFT.',&
@@ -18,7 +18,8 @@ module layouts
       'PUSH FROM THE SIDE OR DROP FROM A RAIL.', 'CATCHES ANY CORE. ADD ONE SOCKET PER CORE.',&
       'TOUCH ALL RELAYS TO SWITCH OFF EVERY BEAM.', 'LIVE UNTIL ALL RELAYS LIGHT UP. ADD A RELAY TOO.',&
       'RIDES BETWEEN THE DOTS. SET WIDTH, DIRECTION AND TIME.', 'A LITTLE LIGHT FOR THE BACK WALL.',&
-      'A SPINNING TAPE REEL. NO COLLISION.']
+      'A SPINNING TAPE REEL. NO COLLISION.',&
+      '','','LAND HERE TO BANK THE WORLD. DEATH RETURNS YOU TO THIS FLAG.']
   type caption
      character(48) :: name='UNTITLED',author='',tags=''
      character(120) :: note=''
@@ -27,10 +28,15 @@ module layouts
   type component
      integer :: serial=0,k=0,x=0,y=0,w=1,d=1,travel=0,duration=90
   end type
+  type landmark
+     integer :: x=0,y=0,x2=0,y2=0,id=0
+     character(24) :: name=''
+  end type
   type layout
      type(caption) :: info
      integer :: width=32,style=1,serial=1,n=0
-     type(component) :: obj(capacity)
+     type(component),allocatable :: obj(:)
+     type(landmark),allocatable :: notes(:)
      type(patch) :: wiring
   end type
   type input_run
@@ -80,37 +86,69 @@ contains
     if(.not.same_patch(a%wiring,b%wiring)) return
     j=0
     do i=1,a%n
-       if(a%obj(i)%k>car) cycle
+       if(a%obj(i)%k>car.and.a%obj(i)%k/=flag_part) cycle
        do
           j=j+1
           if(j>b%n) return
-          if(b%obj(j)%k<=car) exit
+          if(b%obj(j)%k<=car.or.b%obj(j)%k==flag_part) exit
        enddo
        associate(p=>a%obj(i),q=>b%obj(j))
          if(p%k/=q%k.or.p%x/=q%x.or.p%y/=q%y.or.p%w/=q%w.or.p%d/=q%d.or.&
               p%travel/=q%travel.or.p%duration/=q%duration) return
        end associate
     enddo
-    same_game=all(b%obj(j+1:b%n)%k>car)
+    same_game=.true.
+    if(j<b%n)same_game=all(b%obj(j+1:b%n)%k>car.and.b%obj(j+1:b%n)%k/=flag_part)
   end function
-  logical function fits(p,width)
+  integer function note_count(b)
+    type(layout),intent(in)::b
+    note_count=0
+    if(allocated(b%notes))note_count=size(b%notes)
+  end function
+  logical function reserve_parts(b,n)
+    type(layout)::b
+    integer n,k,stat
+    type(component),allocatable :: fresh(:)
+    reserve_parts=.false.
+    if(n<0.or.n>part_limit)return
+    k=0
+    if(allocated(b%obj))k=size(b%obj)
+    if(n>k.or.k==0)then
+       allocate(fresh(min(part_limit,max(n,32,k+k/2))),stat=stat)
+       if(stat/=0)return
+       if(b%n>0)fresh(:b%n)=b%obj(:b%n)
+       call move_alloc(fresh,b%obj)
+    endif
+    reserve_parts=.true.
+  end function
+  logical function fits(p,width,wide)
     type(component) p
     integer width
+    logical,optional::wide
+    logical large
+    large=.false.
+    if(present(wide))large=wide
     fits=.false.
-    if(p%k<1.or.p%k>16.or.p%x<0.or.p%x>=width.or.p%y<2.or.p%y>15) return
+    if(p%k<1.or.(p%k>16.and..not.(large.and.p%k==flag_part)))return
+    if(.not.within(p%x,p%y))return
+    if(.not.large.and.(p%x<0.or.p%x>=width.or.p%y<2.or.p%y>15))return
     if(p%w<1.or.p%w>14.or.p%d<1.or.p%d>4.or.p%travel<0.or.p%travel>40) return
     if(p%duration<15.or.p%duration>600) return
     if(p%k==car) then
-       if(p%w>8.or.p%x+p%w>width.or.p%travel==0.or.p%duration<p%travel*4) return
-       if(p%x+ud(p%d)*p%travel<0.or.p%x+ud(p%d)*p%travel+p%w>width) return
-       if(p%y+vd(p%d)*p%travel<3.or.p%y+vd(p%d)*p%travel>15.or.p%y<3) return
+       if(p%w>8.or.p%travel==0.or.p%duration<p%travel*4) return
+       if(.not.within(p%x+ud(p%d)*p%travel,p%y+vd(p%d)*p%travel))return
+       if(max(p%x,p%x+ud(p%d)*p%travel)+p%w-1>horizon)return
+       if(.not.large)then
+          if(p%x+p%w>width.or.p%x+ud(p%d)*p%travel<0.or.p%x+ud(p%d)*p%travel+p%w>width) return
+          if(p%y+vd(p%d)*p%travel<3.or.p%y+vd(p%d)*p%travel>15.or.p%y<3) return
+       endif
     else
        if(p%d/=1.or.p%travel/=0.or.p%duration/=90) return
        if(p%k==laser) then
-          if(p%y+p%w>16) return
+          if(p%y+p%w>merge(horizon+1,16,large)) return
        else
           if(p%w/=1) return
-          if(p%k>=robot.and.p%k<=switch.and.p%y>14) return
+          if(.not.large.and.p%k>=robot.and.p%k<=switch.and.p%y>14) return
        endif
     endif
     fits=.true.
@@ -118,19 +156,32 @@ contains
   ! This check also applies to drafts. Never project unsafe counts into COMMON.
   logical function safe_layout(b)
     type(layout) b
-    integer i,j,used(16)
+    integer i,j,used(19)
+    type(cell_map) ids
     safe_layout=.false.
     if(b%width<32.or.b%width>64.or.b%style<1.or.b%style>4.or.b%n<0.or.b%n>capacity) return
-    if(b%serial<1.or.b%serial>99999999) return
+    if(b%serial<1.or.b%serial>99999999.or.b%n>part_limit)return
+    if(b%n>0)then
+       if(.not.allocated(b%obj))return
+       if(size(b%obj)<b%n)return
+    endif
+    if(.not.b%wiring%wide.and.b%n>944)return
+    if(.not.prepare(ids,b%n))return
+    if(note_count(b)>4096)return
+    do j=1,note_count(b)
+       associate(m=>b%notes(j))
+         if(.not.within(m%x,m%y).or..not.within(m%x2,m%y2))return
+         if(m%id<0.or.m%id>=b%wiring%serial.or.len_trim(m%name)==0)return
+       end associate
+    enddo
     if(.not.safe_patch(b%wiring,b%width)) return
     used=0
     do i=1,b%n
        associate(p=>b%obj(i))
-         if(.not.fits(p,b%width)) return
+         if(.not.fits(p,b%width,b%wiring%wide)) return
          if(p%serial<1.or.p%serial>=b%serial) return
-         do j=1,i-1
-            if(p%serial==b%obj(j)%serial) return
-         enddo
+         if(query(ids,p%serial,0)/=0)return
+         call assign_cell(ids,p%serial,0,1)
          used(p%k)=used(p%k)+1
        end associate
     enddo
@@ -139,31 +190,40 @@ contains
   function fault(b) result(msg)
     type(layout) b
     character(62) msg
-    integer i,j,used(16),grid(0:63,0:15),x,y,k
+    integer i,j,used(19),x,y,k
+    type(cell_map)grid
     msg='MOVE THE PART OR ITS PATH INSIDE THE BAY'
     if(.not.safe_layout(b)) return
-    grid=0; used=0
+    msg='LOW MEMORY / CLOSE OTHER PROGRAMS'
+    if(.not.prepare(grid,b%n+42))return
+    used=0
     do i=1,b%n
        associate(p=>b%obj(i))
          k=p%k; used(k)=used(k)+1
-         if(k>car) cycle
+         if(k>car.and.k/=flag_part) cycle
+         if(b%wiring%wide)then
+            msg='MOVE PARTS INSIDE THE FENCE OR CLEAR IT ON THE MAP'
+            associate(f=>b%wiring%bounds)
+              if(p%x<f(1).or.p%y<f(2).or.p%x>f(3).or.p%y>f(4))return
+            end associate
+         endif
          do j=0,p%w-1
             x=p%x+merge(0,j,k==laser); y=p%y+merge(j,0,k==laser)
             msg='MOVE OVERLAPPING PARTS AT '//num(x+1)//' / '//num(y+1)
-            if(grid(x,y)/=0) then
-               if(k==robot.or.grid(x,y)==robot) msg='MOVE UNIT 06 OUT OF THE OBSTRUCTION'
+            if(query(grid,x,y)/=0) then
+               if(k==robot.or.query(grid,x,y)==robot) msg='MOVE UNIT 06 OUT OF THE OBSTRUCTION'
                return
             endif
-            grid(x,y)=k
+            call assign_cell(grid,x,y,k)
          enddo
        end associate
     enddo
     do i=1,b%wiring%n
        associate(p=>b%wiring%c(i))
-         if(p%x>=b%width.or.p%y>15) cycle
-         k=grid(p%x,p%y)
+         if(.not.b%wiring%wide.and.(p%x>=b%width.or.p%y>15)) cycle
+         k=query(grid,p%x,p%y)
          msg='PUT THE MOTOR ON THE SHUTTLE START TILE'
-         if(p%k==g_lift.and..not.any(b%obj(:b%n)%k==car.and.b%obj(:b%n)%x==p%x.and.b%obj(:b%n)%y==p%y)) return
+         if(p%k==g_lift.and.k/=car)return
          msg='MOVE THE DRIVEN TILE OFF EXISTING MACHINERY'
          if(any(p%k==[g_floor,g_bridge,g_door,g_belt]).and.k/=0) return
        end associate
@@ -178,8 +238,13 @@ contains
     msg='ADD A RELAY TO CONTROL THE BEAM'; if(used(laser)>0.and.used(switch)==0) return
     do i=1,b%n
        associate(p=>b%obj(i))
-         if(p%k/=robot) cycle
-         k=grid(p%x,p%y+1)
+         if(p%k/=robot.and.p%k/=flag_part) cycle
+         k=query(grid,p%x,p%y+1)
+         if(p%k==flag_part)then
+            msg='PUT STEEL OR TAPE UNDER THE CHECKPOINT'
+            if(k/=1.and.k/=4.and.k/=5)return
+            cycle
+         endif
          msg='PLACE STEEL OR TAPE UNDER UNIT 06'
          if(k/=1.and.k/=4.and.k/=5) return
          do j=1,b%n
@@ -198,7 +263,7 @@ contains
   subroutine add_part(b,p)
     type(layout) b
     type(component) p
-    if(b%n>=capacity.or.b%serial>=99999999) return
+    if(b%serial>=99999999.or..not.reserve_parts(b,b%n+1))return
     b%n=b%n+1; b%obj(b%n)=p; b%obj(b%n)%serial=b%serial; b%serial=b%serial+1
   end subroutine
   subroutine template(b,id)
@@ -235,23 +300,35 @@ contains
     ! Safe layouts only. Off-screen sentinels allow the same renderer to preview incomplete drafts.
     type(layout) b
     integer i,x,y,ns
+    wide_world=b%wiring%wide; edges=b%wiring%bounds
+    has_unit=.false.;has_prize=.false.;rails=.false.
+    if(wide_world)then
+       memory_error=.true.
+       if(.not.prepare(terrain,b%n+b%wiring%n))return
+       i=0
+       if(b%n>0)i=count(b%obj(:b%n)%k==flag_part)
+       if(.not.prepare(flags,i))return
+    endif
     columns=b%width; wall=b%style; room=0; label=b%info%name; hint=''
     deck=0; nb=0; nr=0; nl=0; nf=0; nd=0; ns=0
-    sx=-4096; ex=sx; cx=sx; tx=sx; sy=0; ey=0; cy=0; ty=0; padx=sx; pady=0
+    sx=merge(absent,-4096,wide_world); ex=sx; cx=sx; tx=sx; sy=0; ey=0; cy=0; ty=0; padx=sx; pady=0
     do i=1,b%n
        associate(p=>b%obj(i))
          x=p%x*tile+128; y=(p%y+1)*tile
          select case(p%k)
          case(1:5)
-            deck(p%x,p%y)=p%k
+            call write_tile(p%x,p%y,p%k)
+            if(p%k==2.or.p%k==3)rails=.true.
+         case(flag_part)
+            call assign_cell(flags,p%x,p%y,p%serial)
          case(robot)
-            sx=x; sy=y
+            has_unit=.true.;sx=x; sy=y
          case(outlet)
             ex=x; ey=y
          case(punch)
             cx=x; cy=y-208
          case(bonus)
-            tx=x; ty=y-144
+            has_prize=.true.;tx=x; ty=y-144
          case(core)
             nb=nb+1; bx0(nb)=x; by0(nb)=y
          case(socket)

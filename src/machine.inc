@@ -25,5 +25,7 @@
       common /cpu/ px,py,vx,vy,face,ground,hang,buffer,phase,tube
       common /cpu/ bx,by,bv,plug,lit,ticks,dead,won,stepno,spark,flash
       common /cpu/ jhold,trail,noise,contact
+      integer falling(0:2)
+      common /fallstate/ falling
       integer regs(nreg)
       equivalence(regs(1),px)

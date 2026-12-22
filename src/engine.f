@@ -8,6 +8,7 @@ C     Logic runs on its own synchronous tape beside the CPU.
       integer i
       do 10 i=1,nreg
    10 regs(i)=0
+      falling=0
       px=sx
       py=sy
       ground=1
@@ -79,15 +80,21 @@ C     A triangle wave with 15 ticks of dwell at each station.
 C     Reject a box penetrating steel or another core. Index 0 is
 C     the robot. The two colored rail sets are thin one-way surfaces.
       logical function solid(x,y,w,h,id)
+      use logic,only: wide_world,edges,cell_of,material
       implicit none
       include 'machine.inc'
       integer x,y,w,h,id,i,j
       logical steel
       solid=.true.
-      if(x.lt.w.or.x.gt.columns*tile-w.or.y-h.lt.464) return
-      do 20 j=max(0,(y-h)/tile),min(15,(y-1)/tile)
-      do 10 i=(x-w)/tile,(x+w-1)/tile
-      if(steel(deck(i,j))) return
+      if(wide_world) then
+         if(x-w.lt.edges(1)*tile.or.y-h.lt.edges(2)*tile) return
+         if(x+w.gt.(edges(3)+1)*tile) return
+      else
+         if(x.lt.w.or.x.gt.columns*tile-w.or.y-h.lt.464) return
+      endif
+      do 20 j=cell_of(y-h),cell_of(y-1)
+      do 10 i=cell_of(x-w),cell_of(x+w-1)
+      if(steel(material(i,j))) return
    10 continue
    20 continue
       do 30 i=1,nb
@@ -105,15 +112,16 @@ C     the robot. The two colored rail sets are thin one-way surfaces.
 C     Find the first support crossed in this downward sweep. Positive
 C     ids 2 and 3 are moving; negative ids stand for a core.
       subroutine floor1(x,y,w,dy,id,base)
+      use logic,only: cell_of,material
       implicit none
       include 'machine.inc'
       integer x,y,w,dy,id,base,i,j,k,u,v
       logical steel
       base=0
       if(dy.lt.0) return
-      do 20 j=max(0,(y+255)/tile),min(15,(y+dy)/tile)
-      do 10 i=max(0,(x-w)/tile),min(columns-1,(x+w-1)/tile)
-      k=deck(i,j)
+      do 20 j=cell_of(y+255),cell_of(y+dy)
+      do 10 i=cell_of(x-w),cell_of(x+w-1)
+      k=material(i,j)
       if(.not.steel(k).and.(k.lt.2.or.k.ne.phase+1)) go to 10
       dy=j*tile-y
       base=1
@@ -140,12 +148,13 @@ C     ids 2 and 3 are moving; negative ids stand for a core.
       end
 
       integer function belt(x,y)
+      use logic,only: cell_of,material
       implicit none
       include 'machine.inc'
       integer x,y,k
       belt=0
-      if(mod(y,tile).ne.0.or.y.gt.3840) return
-      k=deck(x/tile,y/tile)
+      if(mod(y,tile).ne.0) return
+      k=material(cell_of(x),cell_of(y))
       if(k.eq.4) belt=20
       if(k.eq.5) belt=-20
       return
@@ -154,6 +163,7 @@ C     ids 2 and 3 are moving; negative ids stand for a core.
 C     Move the two independent cores. A matching socket magnetically
 C     catches a core; either core can operate either socket.
       subroutine cores
+      use logic,only: wide_world,edges
       implicit none
       include 'machine.inc'
       integer i,j,k,d,base,belt
@@ -185,7 +195,14 @@ C     catches a core; either core can operate either socket.
       noise=5
       flash=12
    20 continue
-   30 if(by(i).gt.4224) dead=1
+   30 if(wide_world) then
+         falling(i)=falling(i)+max(0,d)
+         if(base.ne.0) falling(i)=0
+         if(by(i).gt.(edges(4)+1)*tile+128.or.
+     +      falling(i).gt.edges(5)*tile) dead=1
+      else
+         if(by(i).gt.4224) dead=1
+      endif
    40 continue
       return
       end
@@ -221,7 +238,8 @@ C     Each axis is resolved independently, down to a sixteenth-pixel.
 
 C     Input lines: direction -1/0/1, jump held, exchange pulse.
       subroutine cycle(dir,jump,swap)
-      use logic, only: rack,clock_board,check_live
+      use logic, only: rack,clock_board,check_live,wide_world,
+     +   edges,has_unit,has_prize
       implicit none
       include 'machine.inc'
       integer dir,jump,swap,i,u,v,a,b,d,k,base,belt
@@ -233,7 +251,7 @@ C     Input lines: direction -1/0/1, jump held, exchange pulse.
       contact=0
       if(rack%n.gt.0) call clock_board(swap)
       ticks=ticks+1
-      if(rack%bench.and.sx.lt.0) then
+      if(rack%bench.and..not.has_unit) then
          call cores
          return
       endif
@@ -281,14 +299,21 @@ C     Input lines: direction -1/0/1, jump held, exchange pulse.
       ground=base
       vy=min(100,vy+4)
       if(base.ne.0) vy=0
-      if(py.ge.4112) dead=1
+      if(wide_world) then
+         falling(0)=falling(0)+max(0,d)
+         if(base.ne.0) falling(0)=0
+         if(py.ge.(edges(4)+1)*tile+16.or.
+     +      falling(0).gt.edges(5)*tile) dead=1
+      else
+         if(py.ge.4112) dead=1
+      endif
       if(phase.ne.0) go to 60
       if(iabs(px-cx).lt.220.and.iabs(py-128-cy).lt.235) then
          phase=1
          noise=4
          trail=12
       endif
-   60 if(tube.ne.0) go to 70
+   60 if(tube.ne.0.or..not.has_prize) go to 70
       if(iabs(px-tx).lt.175.and.iabs(py-128-ty).lt.215) then
          tube=1
          noise=6
