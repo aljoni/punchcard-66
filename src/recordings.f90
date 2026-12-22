@@ -8,6 +8,7 @@ module recordings
        'MACHINE VERIFIED','CREATOR VERIFIED','REPLAY VERIFIED']
   character(max_ticks) :: captured
   character(:),allocatable :: film
+  integer(8),save :: saved_bits(chips),saved_history(chips,900)
   integer :: return_regs(nreg),return_tape(nreg,900),return_state(6),end_hold
 contains
   subroutine begin_tape
@@ -49,7 +50,7 @@ contains
     check_route=.false.; r%prize=0
     if(.not.allocated(r%keys)) return
     if(len(r%keys)<1.or.len(r%keys)>max_ticks) return
-    if(fault(b)/='') return
+    if(b%wiring%bench.or.fault(b)/='') return
     call install_layout(b)
     call begin_tape
     do i=1,len(r%keys)
@@ -78,6 +79,7 @@ contains
     type(page) p
     character(25) state
     state=badges(verification(p))
+    if(p%plan%wiring%bench) state='WORKBENCH'
     if(max(p%solution%prize,p%computer%prize)==1) state=trim(state)//' + TUBE'
   end function
   integer function deck_status(v) result(code)
@@ -98,6 +100,8 @@ contains
     type(input_run) r
     if(.not.allocated(r%keys)) return
     return_regs=regs; return_tape=tape
+    saved_bits=bits
+    if(rack%n>0) saved_history(:rack%n,:)=history_bits(:rack%n,:)
     return_state=[head,available,elapsed,rewinding,error_time,death_count]
     computer_film=.false.; failed_film=.false.; step_film=.false.
     if(present(computer)) computer_film=computer
@@ -112,6 +116,10 @@ contains
   end subroutine
   subroutine leave_film
     watching=.false.; computer_film=.false.; failed_film=.false.; regs=return_regs; tape=return_tape
+    if(rack%n>0) then
+       history_bits(:rack%n,:)=saved_history(:rack%n,:)
+       call restore_board(saved_bits)
+    endif
     head=return_state(1); available=return_state(2); elapsed=return_state(3)
     rewinding=return_state(4); error_time=return_state(5); death_count=return_state(6)
   end subroutine

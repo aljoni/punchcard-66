@@ -1,8 +1,8 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module panel
   use pc_storage
+  use logic
   implicit none
-  include 'machine.inc'
   include 'paint.inc'
   include 'demo.inc'
   integer,parameter :: title=1,index_view=2,guide=3,running=4,paused=5,cleared=6,ending=7
@@ -59,12 +59,14 @@ contains
   subroutine record_frame
     head=mod(head,size(tape,2))+1
     tape(:,head)=regs
+    if(rack%n>0) history_bits(:rack%n,head)=bits(:rack%n)
     available=min(available+1,size(tape,2))
   end subroutine
   subroutine back(count_frames)
     integer :: count_frames,i
     do i=1,min(count_frames,available)
        regs=tape(:,head)
+       if(rack%n>0) call restore_board(history_bits(:,head))
        head=modulo(head-2,size(tape,2))+1
        available=available-1
     enddo

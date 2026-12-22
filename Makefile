@@ -13,13 +13,13 @@ SDL_PREFIX ?= /opt/homebrew/opt/sdl3
 SDL_LIBS ?= -L$(SDL_PREFIX)/lib -lSDL3
 endif
 MOD = -cpp $(PLATFORM) -Isrc -Ibuild -Jbuild
-CORE = src/decks.f src/engine.f
+CORE = src/logic.f90 src/decks.f src/engine.f
 INC = src/machine.inc src/paint.inc
 STORE = src/filesystem.f90 src/storage.f90
 GAME = $(CORE) $(STORE) src/raster.f src/sprites.f src/synth.f src/panel.f90 \
-       src/layout.f90 src/search.f90 src/recordings.f90 src/format.f90 \
-       src/library.f90 src/proofs.f90 src/editor.f90 src/studio.f90 src/controls.f90 src/controller.f90 \
-       src/cabinet.f90 src/playfield.f90 src/workstation.f90 src/display.f90
+       src/layout.f90 src/search.f90 src/recordings.f90 src/projects.f90 src/format.f90 \
+       src/library.f90 src/proofs.f90 src/editor.f90 src/patching.f90 src/studio.f90 src/controls.f90 src/controller.f90 \
+       src/cabinet.f90 src/schematic.f90 src/playfield.f90 src/workstation.f90 src/lab.f90 src/display.f90
 SRC = $(GAME) src/dialogs.f90 src/sdl3.f90 src/main.f90
 BIN = build/punchcard66$(if $(RES),.exe)
 DEBUG = -std=legacy -O1 -g -fcheck=all -ftrapv -ffpe-trap=invalid,zero,overflow
@@ -46,11 +46,12 @@ clean:
 build/check: $(GAME) $(INC) tests/check.f90 build/demo.inc
 	mkdir -p build/test-modules
 	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/test-modules -Ibuild -Jbuild/test-modules $(GAME) tests/check.f90 -o $@ $(SDL_LIBS)
-test: build/check build/interchange build/designer build/solver
+test: build/check build/interchange build/designer build/solver build/logic
 	./build/check
 	./build/interchange
 	./build/designer
 	./build/solver 2 2
+	./build/logic
 
 .PHONY: app art count
 build/prints: $(GAME) $(INC) tools/prints.f90 build/demo.inc
@@ -145,3 +146,6 @@ benchmark: build/solver
 build/solver: $(GAME) $(INC) tests/solver.f90 build/demo.inc
 	mkdir -p build/solver-modules
 	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/solver-modules -Ibuild -Jbuild/solver-modules $(GAME) tests/solver.f90 -o $@ $(SDL_LIBS)
+build/logic: $(GAME) $(INC) tests/logic.f90 build/demo.inc
+	mkdir -p build/logic-modules
+	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/logic-modules -Ibuild -Jbuild/logic-modules $(GAME) tests/logic.f90 -o $@ $(SDL_LIBS)

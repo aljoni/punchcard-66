@@ -3,9 +3,8 @@ module deck_format
   use recordings
   use pc_files
   implicit none
-  integer,parameter :: max_file=2000000
+  integer,parameter :: max_file=3000000
   character,parameter :: lf=achar(10)
-  character(*),parameter :: sim='1'
 contains
   ! Integrity check for transcription damage. Only simulation proves a run.
   integer function checkword(s)
@@ -68,9 +67,11 @@ contains
     character(:),allocatable :: data,buf
     character(128) line
     integer n,i,j,start_at,id
+    logical extended
     allocate(character(max_file)::buf)
+    extended=any(v%bays(:v%n)%plan%wiring%n>0).or.any(v%bays(:v%n)%plan%wiring%bench)
     n=0
-    call put('P66 '//kind//' 1 '//sim)
+    call put('P66 '//kind//merge(' 2 2',' 1 1',extended))
     call put(num(v%n)//' '//num(merge(v%resume,1,kind=='LOCAL'))//' '//num(merge(1,0,v%collection)))
     if(v%collection) call put_caption(v%info)
     do i=1,v%n
@@ -85,6 +86,24 @@ contains
               call put(trim(line))
             end associate
          enddo
+         if(extended) then
+            associate(r=>b%wiring)
+              write(line,'(4(i0,1x))') merge(1,0,r%bench),r%serial,r%n,r%m
+              call put(trim(line))
+              do j=1,r%n
+                 associate(o=>r%c(j))
+                   write(line,'(8(i0,1x))') o%id,o%k,o%x,o%y,o%rot,o%arg,o%duty,o%initial
+                   call put(trim(line))
+                 end associate
+              enddo
+              do j=1,r%m
+                 associate(w=>r%l(j))
+                   write(line,'(6(i0,1x))') w%src,w%op,w%dst,w%ip,w%ch,w%bend
+                   call put(trim(line))
+                 end associate
+              enddo
+            end associate
+         endif
          id=checkword(buf(start_at:n))
          if(kind=='RUN'.and.allocated(p%personal%keys)) then
             call put_route(p%personal,'PLAYER')
@@ -131,15 +150,19 @@ contains
     logical local
     character(*) err
     integer pos,a(8),i,j,first,id,last
-    logical ok
+    logical ok,extended
     character(:),allocatable :: s
     character(5) kind
-    err='EMPTY OR TOO LARGE / USE A P66 FILE UNDER 2 MB'
+    err='EMPTY OR TOO LARGE / USE A P66 FILE UNDER 3 MB'
     if(len(data)<20.or.len(data)>max_file) return
     ok=.true.; pos=1
     call take(24)
-    err='UNKNOWN FILE OR VERSION / NEED FORMAT 1 AND SIM 1'
+    err='UNKNOWN FILE OR VERSION / NEED FORMAT 1 OR 2'
     if(.not.ok) return
+    extended=.false.
+    if(len(s)>=4) extended=s(len(s)-3:)==' 2 2'
+    if(.not.extended.and.len(data)>2000000) return
+    if(extended) s=s(:len(s)-4)//' 1 1'
     select case(s)
     case('P66 BAY 1 1')
        kind='BAY'
@@ -176,6 +199,25 @@ contains
             if(.not.ok) return
             b%obj(j)=component(a(1),a(2),a(3),a(4),a(5),a(6),a(7),a(8))
          enddo
+         if(extended) then
+            err='CHECK CIRCUIT TYPES, TERMINALS AND LIMITS'
+            call numbers(4)
+            if(.not.ok.or.a(1)>1.or.a(3)>chips.or.a(4)>leads) return
+            associate(r=>b%wiring)
+              r%bench=a(1)==1; r%serial=a(2); r%n=a(3); r%m=a(4)
+              if(r%bench.and.(v%collection.or.kind=='RUN')) return
+              do j=1,r%n
+                 call numbers(8)
+                 if(.not.ok) return
+                 r%c(j)=chip(a(1),a(2),a(3),a(4),a(5),a(6),a(7),a(8))
+              enddo
+              do j=1,r%m
+                 call numbers(6)
+                 if(.not.ok) return
+                 r%l(j)=lead(a(1),a(2),a(3),a(4),a(5),a(6))
+              enddo
+            end associate
+         endif
          if(.not.safe_layout(b)) return
          id=checkword(data(first:pos-1))
          err='RECORDING DOES NOT MATCH THIS BAY'

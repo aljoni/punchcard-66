@@ -1,6 +1,6 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module playfield
-  use cabinet
+  use schematic
   implicit none
 contains
   subroutine platform(x,y,w,kind)
@@ -255,6 +255,13 @@ contains
     if(custom.and.dead==0.and.rewinding==0) then
        msg='COLLECT THE CARD AND OPEN OUT'
        if(ready()) msg='CIRCUIT LIVE   REACH THE GREEN EXIT'
+       if(rack%n>0) then
+          msg='E SWITCH   L VIEW   Z REWIND'
+          if(hint/='') msg=hint
+          do i=1,rack%n
+             if(any(rack%c(i)%k==[g_key,g_button]).and.within_reach(rack%c(i))) msg='E   OPERATE SWITCH'
+          enddo
+       endif
        if(testing) msg='F5 EDIT    Z REWIND'
     endif
     call stamp(10,271,msg,1,merge(peach,paper,dead/=0))
@@ -328,6 +335,7 @@ contains
     do i=1,nl
        call elevator(i)
     enddo
+    if(rack%n>0.and..not.previewing) call loom(8-scrollx,8,16,layer,0)
     call circuits
     if(previewing) return
     if(rewinding>0.and.replay==0) then

@@ -126,6 +126,8 @@ program punchcard
         queued=SDL_GetAudioStreamQueued(stream)
         do while(queued>=0.and.queued<3200)
            call synth(samples,800,pending,mute,merge(1,0,view==paused))
+           if(((view==running.and..not.freeze).or.(live.and..not.halt)).and.mute==0.and.dead==0) &
+                call mix_tones(samples)
            pending=0
            ok=SDL_PutAudioStreamData(stream,c_loc(samples),1600)
            if(.not.ok) exit

@@ -1,6 +1,7 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module editor
   use proofs
+  use projects
   implicit none
   integer,parameter :: undo_limit=128,canvas_x=8,canvas_y=46
   integer,parameter :: select_tool=0,eraser=17,picker=18
@@ -8,6 +9,7 @@ module editor
      type(layout) :: b
      type(input_run) :: human,machine,mine
      integer :: best,found
+     logical :: picked(chips)=.false.
      logical :: marks(capacity)=.false.
   end type
   type(snapshot),save :: history(0:undo_limit),before
@@ -17,17 +19,17 @@ module editor
   integer :: drag=0,ax=0,ay=0,lastx=0,lasty=0,mx=-1,my=-1,pan_from=0,pan_top=0
   integer :: tutorial=0,guide_page=1,hover_x=0,hover_y=0
   logical :: marks(capacity)=.false.,grid_on=.true.,diagram=.false.,bad_drop=.false.,pointing=.false.
-  logical :: from_here=.false.
+  logical :: from_here=.false.,patching_mode=.false.,chosen(chips)=.false.
 contains
   subroutine save_state(state)
     type(snapshot) state
-    state%b=board; state%marks=marks
+    state%b=board; state%marks=marks; state%picked=chosen
     state%human=sheet%solution; state%machine=sheet%computer; state%mine=sheet%personal
     state%best=sheet%best; state%found=sheet%found
   end subroutine
   subroutine restore(state)
     type(snapshot) state
-    board=state%b; marks=state%marks
+    board=state%b; marks=state%marks; chosen=state%picked
   end subroutine
   subroutine clamp_camera
     panx=max(0,min(panx,board%width-384/zoom))
@@ -49,6 +51,7 @@ contains
   subroutine setup_board
     call new_checks
     sheet=>job%bays(1); board=>sheet%plan
+    chosen=.false.; patching_mode=board%wiring%bench.or.board%wiring%n>0
     marks=.false.; level_undo=0; last_undo=0; drag=0; zoom=12; panx=0; pany=2
     gx=2; gy=14; tool=1; tutorial=0; bad_drop=.false.; pointing=.false.
     call save_state(history(0))

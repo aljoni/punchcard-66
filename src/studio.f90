@@ -1,6 +1,6 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module studio
-  use editor
+  use patching
   implicit none
   integer,parameter :: go_back=1,new_bay=2,open_list=3,new_book=4,manage=5,bring=6,send=7, &
       handbook=8,lesson=9,recover_work=10,keep=11,copy_as=12,run_test=13,run_here=14, &
@@ -24,6 +24,44 @@ module studio
   type(caption) :: form
   logical :: typing=.false.,export_mode=.false.,fresh_text=.false.,menu_import=.false.
 contains
+  subroutine bank_progress(ok)
+    logical ok
+    ok=.false.
+    if(.not.official) then
+       ok=save_job(.false.,.false.); return
+    endif
+    if(writing.and..not.files%blocked.and.len(root)>0) then
+       if(make_dir(root)) ok=protected_write(join(root,'logic-works.p66'),packed(job,'LOCAL'),.true.)
+    endif
+    if(.not.ok) call tell('COULD NOT SAVE LOGIC WORKS / CHECK STORAGE')
+  end subroutine
+  subroutine works_index
+    integer i
+    character(72) err
+    character(:),allocatable :: path
+    if(view/=works_menu) works_origin=view
+    call blank_job
+    job%n=8; job%collection=.true.; job%info%name='LOGIC WORKS'
+    do i=1,8
+       call works_card(job%bays(i)%plan,i)
+       call works_demo(job%bays(i),i)
+    enddo
+    if(len(root)>0) then
+       path=join(root,'logic-works.p66')
+       call unpack(load_text(path,max_file),reader,.true.,err)
+       if(err/=''.and.exists(path//'.bak')) call unpack(load_text(path//'.bak',max_file),reader,.true.,err)
+       if(err==''.and.reader%n==8) then
+          job%resume=reader%resume
+          do i=1,8
+             if(.not.same_game(job%bays(i)%plan,reader%bays(i)%plan)) cycle
+             job%bays(i)%best=reader%bays(i)%best
+             job%bays(i)%found=reader%bays(i)%found
+             job%bays(i)%personal=reader%bays(i)%personal
+          enddo
+       endif
+    endif
+    call show_screen(works_menu)
+  end subroutine
   subroutine studio_start
     character(:),allocatable :: pref
     call open_shelf
@@ -92,6 +130,7 @@ contains
   subroutine new_canvas(id)
     integer id,i
     call blank_job
+    call begin_panel
     call setup_board
     select case(id)
     case(1:12)
@@ -156,6 +195,9 @@ contains
           call tell('BAY '//two(i)//' / '//msg); return
        endif
     enddo
+    if(sheet%plan%wiring%bench) then
+       call run_panel; return
+    endif
     if(debug) then
        call install_layout(board)
        if(gy>14.or.solid(gx*tile+128,(gy+1)*tile,hw,hh,0)) then
@@ -169,7 +211,9 @@ contains
   subroutine exit_custom
     if(watching) call leave_film
     custom=.false.; testing=.false.; from_here=.false.; watch_return=0
-    if(play_return==library) then
+    if(official) then
+       official=.false.; call show_screen(works_menu)
+    else if(play_return==library) then
        call browse
     else
        call show_screen(play_return)
@@ -201,7 +245,7 @@ contains
        if(personal_best) sheet%best=elapsed
        sheet%found=max(sheet%found,tube)
        job%resume=mod(which,job%n)+1
-       ok=save_job(.false.,.false.)
+       call bank_progress(ok)
        if(ok) toast_ticks=0
     endif
     call show_screen(cleared)
@@ -229,7 +273,7 @@ contains
     type(page) tmp
     select case(mode)
     case(add_bay)
-       if(.not.load_ok.or.reader%collection) then
+       if(.not.load_ok.or.reader%collection.or.reader%bays(1)%plan%wiring%bench) then
           call tell('SAVE A SINGLE BAY FIRST'); return
        endif
        if(job%n>=max_bays) then
@@ -339,7 +383,7 @@ contains
     extension='.p66bay'
     if(v%collection) extension='.p66deck'
     if(run) extension='.p66run'
-    if(.not.run.and.deck_status(v)<=unknown_bay) then
+    if(.not.run.and..not.v%bays(1)%plan%wiring%bench.and.deck_status(v)<=unknown_bay) then
        export_alert=.true.; return
     endif
     dialog=2
@@ -350,7 +394,9 @@ contains
     integer n
     if(dialog==1) then
        call import_file(path)
-       if(view==workbench) call setup_board
+       if(view==workbench) then
+          call begin_panel; call setup_board
+       endif
        if(view==binder) call open_builder
     else if(dialog==2) then
        dest=path; n=len_trim(extension)

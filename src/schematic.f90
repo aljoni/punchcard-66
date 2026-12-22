@@ -1,0 +1,197 @@
+! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
+module schematic
+  use cabinet
+  implicit none
+  integer,parameter :: lead_colour(4)=[mint,orange,sky,lilac]
+  character(2),parameter :: glyph(44)=[character(2)::'A','O','!','NA','NO','X','NX','>','T','SR','D','DL','C','TM','P',&
+       '+','-','CT','1','0','S','B','P','U','C','SK','V','PC','IR','PR','DR','BR','PL','M','TP','LS','!!','L','CL',&
+       '7','BI','HZ','EX','+']
+  character(11),parameter :: layers(0:2)=[character(11)::'HIDDEN','ACTIVE','ENGINEERING']
+contains
+  subroutine terminal_xy(p,out,j,x,y,z,u,v)
+    type(chip) p
+    integer j,x,y,z,u,v,n,a,b
+    logical out
+    n=max(1,merge(outputs(p),inputs(p),out))
+    b=((2*j-1)*z)/(2*n)-z/2; a=merge(1,-1,out)*(z/2-1)
+    select case(p%rot)
+    case(0)
+       u=x+a; v=y+b
+    case(1)
+       u=x-b; v=y+a
+    case(2)
+       u=x-a; v=y-b
+    case(3)
+       u=x+b; v=y-a
+    end select
+  end subroutine
+  subroutine draw_chip(p,x,y,z,value,faces)
+    type(chip) p
+    integer x,y,z,value,h,k,c,i,j,u,v,t,bg,r
+    logical faces,on
+    integer,parameter :: rgb(0:7)=[blue,red,mint,lemon,sky,lilac,ice,milk]
+    integer,parameter :: leds7(0:15)=[63,6,91,79,102,109,125,7,127,111,119,124,57,94,121,113]
+    k=p%k; h=z/2-1; on=value>0
+    c=merge(ice,frost,on); bg=merge(teal,slate,on)
+    if(k>=g_high.and.k<=g_near) bg=merge(rust,brown,on)
+    if(k>=g_door) bg=merge(teal,sea,on)
+    call soft(x-h,y-h,z-1,z-1,ink)
+    call box(x-h+1,y-h+1,z-3,z-3,bg)
+    call box(x-h+2,y-h+1,z-5,1,merge(mint,steelc,on))
+    r=max(2,h-3)
+    select case(k)
+    case(g_key,g_button)
+       call box(x-2,y-r,5,r*2+1,ink)
+       call box(x-2,y+merge(-r,r-2,on),5,3,merge(mint,orange,on))
+       if(h>=7) call stamp(x-6,y-3,'E',1,milk)
+    case(g_plate)
+       call box(x-r,y+2,2*r,2,ink)
+       call box(x-r,y+merge(1,-1,on),2*r,2,merge(mint,gold,on))
+    case(g_lamp,g_rgb)
+       call disk(x,y,r+1,ink)
+       t=merge(lemon,steelc,on)
+       if(k==g_rgb) t=rgb(iand(value,7))
+       call disk(x,y,r,t)
+       if(on) then
+          call box(x-1,y-r+1,2,max(1,r-1),milk)
+       else
+          call disk(x,y,r-1,deep)
+       endif
+    case(g_panel)
+       do j=0,3
+          call box(x-3+4*mod(j,2),y-3+4*(j/2),3,3,merge(lemon,ink,btest(value,j)))
+       enddo
+    case(g_digit)
+       call box(x-3,y-4,7,9,ink)
+       t=leds7(iand(value,15))
+       do j=0,2
+          if(btest(t,merge(6,3*j,j==1))) call box(x-1,y-4+4*j,3,1,lemon)
+       enddo
+       do j=0,1
+          if(btest(t,j+1)) call box(x+2,y-3+4*j,1,3,lemon)
+          if(btest(t,5-j)) call box(x-2,y-3+4*j,1,3,lemon)
+       enddo
+    case(g_door,g_floor,g_bridge)
+       if(on) then
+          call box(x-h,y-h,z-1,z-1,merge(rust,teal,k==g_door))
+          do i=1,2*h-2,4
+             call line(x-h+i,y+h-2,x-h+i+2,y-h+2,merge(peach,mint,k==g_door))
+          enddo
+          call frame(x-h,y-h,z-1,z-1,merge(gold,milk,k==g_door))
+       else
+          call box(x-h,y-h,z-1,z-1,ink)
+          call frame(x-h,y-h,z-1,z-1,teal)
+          call box(x-2,y-1,5,2,mint)
+       endif
+    case(g_clock)
+       call line(x-r,y+2,x-1,y+2,c); call line(x-1,y+2,x-1,y-2,c)
+       call line(x-1,y-2,x+r,y-2,c)
+    case(g_spike,g_beam)
+       call box(x-h+1,y-h+1,z-3,z-3,merge(red,deep,on)); call stamp(x-2,y-3,'!',1,milk)
+    case default
+       if(h>=7.or.len_trim(glyph(k))==1) then
+          call center(x,y-3,glyph(k),1,milk)
+       else
+          call center(x,y-3,glyph(k)(2:2),1,milk)
+          call dot(x-3,y-3,orange)
+       endif
+    end select
+    if(.not.faces) return
+    do i=0,1
+       do j=1,merge(outputs(p),inputs(p),i==1)
+          call terminal_xy(p,i==1,j,x,y,z,u,v)
+          call box(u-1,v-1,3,3,ink)
+          call box(u-1,v-1,2,2,merge(gold,sky,i==1))
+       enddo
+    enddo
+  end subroutine
+  subroutine strand(x,y,u,v,ch,high,focus_net)
+    integer x,y,u,v,ch,i,n,c,a,b
+    logical high,focus_net
+    n=max(1,abs(x-u)+abs(y-v))
+    c=lead_colour(ch)
+    if(.not.high) c=mix(ink,c,145)
+    if(focus_net) c=merge(lemon,paper,high)
+    if(y==v) then
+       call box(min(x,u),y-1,abs(x-u)+1,3,ink)
+    else
+       call box(x-1,min(y,v),3,abs(y-v)+1,ink)
+    endif
+    do i=0,n
+       a=x+(u-x)*i/n; b=y+(v-y)*i/n
+       if(mod(i,6+ch)>=6.and.ch>1) cycle
+       call dot(a,b,c)
+       if(high.and.mod(i,7)==0) call dot(a,b-1,milk)
+    enddo
+  end subroutine
+  subroutine trace_wire(x,y,u,v,ch,bend,loopback,high,focus_net,z)
+    integer x,y,u,v,ch,bend,z,t,k
+    logical loopback,high,focus_net
+    t=ch-2
+    if(loopback) then
+       if(y==v) then
+          k=y-z+t
+          call strand(x,y,x,k,ch,high,focus_net)
+          call strand(x,k,u,k,ch,high,focus_net)
+          call strand(u,k,u,v,ch,high,focus_net)
+       else
+          k=x+z+t
+          call strand(x,y,k,y,ch,high,focus_net)
+          call strand(k,y,k,v,ch,high,focus_net)
+          call strand(k,v,u,v,ch,high,focus_net)
+       endif
+    else if(y==v.or.x==u) then
+       call strand(x,y,u,v,ch,high,focus_net)
+    else if(bend==0) then
+       k=(x+u)/2+t
+       call strand(x,y,k,y,ch,high,focus_net); call strand(k,y,k,v,ch,high,focus_net)
+       call strand(k,v,u,v,ch,high,focus_net)
+    else
+       k=(y+v)/2+t
+       call strand(x,y,x,k,ch,high,focus_net); call strand(x,k,u,k,ch,high,focus_net)
+       call strand(u,k,u,v,ch,high,focus_net)
+    endif
+  end subroutine
+  subroutine loom(dx,dy,z,mode,selected_net)
+    integer dx,dy,z,mode,selected_net,i,x,y,u,v,a,b,n,j,k,t
+    logical high,highlight
+    if(mode>0) then
+       do j=0,1
+          do i=1,rack%m
+             associate(w=>rack%l(i))
+               a=wiring_map%a(i); b=wiring_map%b(i)
+               n=wiring_map%net(8*a-4+w%op); high=volts(n)==1
+               highlight=selected_net==n
+               if(highlight.neqv.(j==1)) cycle
+               if(mode==1.and..not.high) cycle
+               associate(s=>rack%c(a),d=>rack%c(b))
+                 call terminal_xy(s,.true.,w%op,dx+s%x*z,dy+s%y*z,z,x,y)
+                 call terminal_xy(d,.false.,w%ip,dx+d%x*z,dy+d%y*z,z,u,v)
+               end associate
+               call trace_wire(x,y,u,v,w%ch,w%bend,a==b,high,highlight,z)
+             end associate
+          enddo
+       enddo
+    endif
+    do i=1,rack%n
+       associate(p=>rack%c(i))
+         k=p%k
+         if(k==g_beam.or.k==g_ray) then
+            if(bits(i)/=0.or.(mode==2.and.k==g_ray)) then
+               call bounds_of(p,x,y,u,v)
+               t=merge(red,sky,k==g_beam)
+               call box(dx+z*(x/tile)-z/2,dy+z*(y/tile)-z/2,z*((u-x)/tile),z*((v-y)/tile),mix(ink,t,76))
+               call line(dx+z*(x/tile),dy+z*(y/tile),dx+z*(u/tile-1),dy+z*(v/tile-1),t)
+            endif
+         endif
+         if(mode==0.and.(k<=g_low.or.k==g_joint)) cycle
+         if(mode==1.and.k<=g_low.and..not.btest(bits(i),0)) cycle
+         x=dx+p%x*z; y=dy+p%y*z
+         if(x< -z.or.x>512+z.or.y< -z.or.y>288+z) cycle
+         t=int(iand(bits(i),15_8))
+         if(k<g_count.or.k==g_lift) t=iand(t,1)
+         call draw_chip(p,x,y,z,t,mode==2)
+       end associate
+    enddo
+  end subroutine
+end module

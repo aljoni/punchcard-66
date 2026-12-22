@@ -2,7 +2,7 @@
 ! No access to the campaign pilot, recorded tapes, score files or editor.
 ! Each child of the queue is obtained solely by clocking the real CPU.
 module search
-  use layouts, only: layout,install_layout,fault,max_ticks
+  use layouts, only: layout,install_layout,fault,max_ticks,rack,bits,restore_board,g_key,g_button,within_reach
   implicit none
   include 'machine.inc'
   private
@@ -17,14 +17,15 @@ module search
      integer :: cpu(nreg),parent,buttons,span,cost
   end type
   type(branch),allocatable :: nodes(:)
-  integer,allocatable :: heap(:),seen(:),visits(:)
+  integer,allocatable :: heap(:),seen(:),visits(:),owner(:)
+  integer(8),allocatable :: states(:,:)
   integer :: used,queued,limit,step_size,stamp_best,visit_mask
   integer(8) :: began,rate
   logical :: need_tube
 contains
   subroutine stop_search
     if(search_status==busy) search_status=cancelled
-    if(allocated(nodes)) deallocate(nodes,heap,seen,visits)
+    if(allocated(nodes)) deallocate(nodes,heap,seen,visits,states,owner)
   end subroutine
   subroutine begin_search(b,goal,budget,baseline)
     type(layout) b
@@ -35,7 +36,7 @@ contains
     if(allocated(candidate)) deallocate(candidate)
     search_status=invalid; examined=0; expanded=0; peak_nodes=0; search_ms=0
     best_tasks=0; stamp_best=huge(1); total_tasks=0; budget_bytes=0; objective='CHECK THE LAYOUT'
-    if(fault(b)/='') return
+    if(b%wiring%bench.or.fault(b)/='') return
     if(goal<1.or.goal>3.or.budget<1.or.budget>3) return
     call install_layout(b)
     need_tube=goal==all_tubes.and.tx>=0
@@ -43,20 +44,23 @@ contains
     mode=goal; limit_kind=budget; bound=max_ticks+1
     if(goal==faster.and.baseline>0) bound=baseline
     limit=max_nodes(budget); step_size=8
+    if(rack%n>0) limit=min(limit,80000000/(172+8*rack%n))
     i=1
     do while(i<2*limit)
        i=i*2
     enddo
     visit_mask=min(262144,i)-1
-    allocate(nodes(limit),heap(limit),seen(0:i-1),visits(0:visit_mask),stat=stat)
+    allocate(nodes(limit),heap(limit),seen(0:i-1),visits(0:visit_mask),states(rack%n,limit),owner(0:i-1),stat=stat)
     if(stat/=0) then
        if(allocated(nodes)) deallocate(nodes)
+       if(allocated(states)) deallocate(states)
+       if(allocated(owner)) deallocate(owner)
        if(allocated(heap)) deallocate(heap)
        if(allocated(seen)) deallocate(seen)
        if(allocated(visits)) deallocate(visits)
        search_status=limited; objective='INSUFFICIENT MEMORY'; return
     endif
-    budget_bytes=limit*storage_size(nodes(1))/8+4*(limit+i+visit_mask+1)
+    budget_bytes=limit*storage_size(nodes(1))/8+4*(limit+2*i+visit_mask+1)+8*rack%n*limit
     seen=0; visits=0; used=0; queued=0
     search_status=busy
     call system_clock(began,rate)
@@ -83,6 +87,10 @@ contains
           h=fold(h,bx(i)/96+256*(by(i)/96)+16384*(bv(i)/24))
        enddo
        if(nl>0) h=fold(h,ticks/24)
+       do i=1,rack%n
+          h=fold(h,int(ibits(bits(i),0,30)))
+          h=fold(h,int(ibits(bits(i),30,30)))
+       enddo
     endif
     h=ieor(h,ishft(h,-16))
     fingerprint=merge(h,1,h/=0)
@@ -138,11 +146,14 @@ contains
     h=fingerprint(.false.)
     i=iand(h,size(seen)-1)
     do while(seen(i)/=0)
-       if(seen(i)==h) return
+       if(seen(i)==h) then
+          if(all(states(:,owner(i))==bits(:rack%n))) return
+       endif
        i=iand(i+1,size(seen)-1)
     enddo
     seen(i)=h
     used=used+1; peak_nodes=used
+    owner(i)=used; states(:,used)=bits(:rack%n)
     nodes(used)=branch(regs,parent,mask,n,priority())
     queued=queued+1; j=queued
     do while(j>1)
@@ -192,10 +203,14 @@ contains
        idx=pop(); expanded=expanded+1
        regs=nodes(idx)%cpu
        count_masks=merge(12,6,phase>0.and.any(deck==2.or.deck==3))
+       do u=1,rack%n
+          if(any(rack%c(u)%k==[g_key,g_button]).and.within_reach(rack%c(u))) count_masks=12
+       enddo
        do j=1,count_masks
           regs=nodes(idx)%cpu; m=moves(j)
           ! A held jump when falling with no grace cannot add thrust.
           if(btest(m,2).and.ground==0.and.hang==0.and.vy>=0) cycle
+          if(rack%n>0) call restore_board(states(:,idx))
           n=step_size
           if(nl>0.and.m==1.and.ground/=0.and.vx==0) n=24
           n=min(n,min(bound-1,4800)-ticks)
@@ -213,7 +228,7 @@ contains
           if(used>=limit) exit
        enddo
        if(search_status/=busy) exit
-       if(mod(i,8)==0) then
+       if(mod(i,8)==0.or.rack%n>0) then
           call system_clock(now)
           if(now-start_time>=rate/250) exit
        endif

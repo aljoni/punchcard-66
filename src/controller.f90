@@ -5,7 +5,11 @@ module controller
 contains
   subroutine focus_pause
     held=.false.; hit=.false.
+    if(drag>=6) call patch_end
     if(drag/=0) call stroke_end
+    if(live) then
+       halt=.true.; latched=0; manual=0
+    endif
     if(view/=running) return
     if(watching) then
        freeze=.true.; return
@@ -42,7 +46,7 @@ contains
        if(hit(22)) call action(check_instead)
        goto 90
     endif
-    if(view==workbench.and.drag==0) call validate_slice
+    if(view==workbench.and.drag==0.and..not.live) call validate_slice
     if(dirty.and.drag==0.and.job%n>0) then
        since_save=since_save+1
        if(since_save>=1800) then
@@ -53,6 +57,9 @@ contains
     dy=merge(1,0,hit(down).or.hit(ks))-merge(1,0,hit(up).or.hit(kw))
     dx=merge(1,0,hit(right).or.hit(kd))-merge(1,0,hit(left).or.hit(ka))
     accept=hit(enter).or.hit(space).or.hit(88)
+    if(live.and.view==workbench) then
+       call run_logic; goto 90
+    endif
     if(view>=studio_home.and.view/=custom_end) then
        call studio_keys(dx,dy,accept)
        if(view==workbench) call lesson_step
@@ -75,6 +82,9 @@ contains
     endif
     select case(view)
     case(title)
+       if(hit(15).and..not.recovery) then
+          call works_index; goto 90
+       endif
        if(hit(esc)) cursor=6
        if(accept) then
           select case(cursor)
@@ -131,6 +141,7 @@ contains
           end select
        endif
     case(running)
+       if(hit(15)) layer=mod(layer+1,3)
        if(watching) then
           if(hit(kh).or.hit(esc)) then
              call leave_film
@@ -210,6 +221,34 @@ contains
        if(hit(esc)) call show_screen(title)
     end select
 90  hit=.false.
+  end subroutine
+  subroutine run_logic
+    integer j,d,m,s
+    if(hit(esc).or.hit(62)) then
+       call action(sim_edit); return
+    endif
+    if(hit(km)) then
+       mute=1-mute; call persist(.true.)
+    endif
+    if(hit(19).or.(hit(space).and.sx<0)) call action(sim_hold)
+    if(hit(55)) call action(sim_step)
+    if(hit(kr)) call action(sim_reset)
+    if(hit(15)) call action(cycle_layer)
+    if(hit(12)) call action(probe_key)
+    if(hit(kz).or.held(kz)) then
+       call action(sim_back); return
+    endif
+    if(halt.and..not.single) return
+    lab_frame=lab_frame+1
+    if(mod(lab_frame,divs(lab_speed))/=0.and..not.single) return
+    d=merge(1,0,held(right).or.held(kd))-merge(1,0,held(left).or.held(ka))
+    m=d+1+merge(4,0,held(space).or.held(up).or.hit(space))+merge(8,0,hit(ke))
+    do j=1,merge(1,runs(lab_speed),single)
+       if(latched>0) manual(latched)=1
+       call advance(m,s); m=iand(m,7)
+       if(s>0) sound=s
+    enddo
+    single=.false.
   end subroutine
   subroutine solution
     if(.not.custom) then

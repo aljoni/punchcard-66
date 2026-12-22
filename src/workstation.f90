@@ -58,12 +58,13 @@ contains
     logical editing
     integer,save :: under(0:511,0:287),image(0:1023,0:223)
     under=pic
-    call install_layout(b)
+    if(.not.live) call install_layout(b)
     previewing=.true.
     screenw=b%width*16
     do i=0,(screenw-1)/512
        scrollx=i*512
        call level
+       if(.not.editing.or..not.patching_mode) call loom(8-scrollx,8,16,2,0)
        image(scrollx:scrollx+511,:)=pic(:,32:255)
     enddo
     previewing=.false.; scrollx=0
@@ -268,7 +269,7 @@ contains
     call keycap(duplicate_parts,205,26,37,'DUPE',blue,'DUPLICATE THE SELECTION')
     call keycap(trash,244,26,28,'DEL',rust)
     call keycap(lines_on,277,26,39,'GRID',merge(teal,slate,grid_on))
-    call keycap(wiring_on,318,26,45,'LINKS',merge(teal,slate,diagram),'SHOW RELAY, RAIL AND SOCKET CONNECTIONS')
+    call keycap(togglemode,318,26,45,'LOGIC',gold,'P / WIRE CIRCUITS. L TO SHOW CLASSIC LINKS.')
     call keycap(handbook,368,26,24,'?',blue,'F1 / DESIGNER GUIDE')
     call draw_canvas
     call palette
@@ -306,6 +307,12 @@ contains
                  '   SELECTED '//num(count(marks)),1,ice)
          end select
        end associate
+    endif
+    if(board%wiring%bench) then
+       call keycap(run_test,399,220,106,'> RUN   F5',mint,'RUN THE WORKBENCH',23)
+       call keycap(togglemode,399,246,106,'LOGIC PANEL',gold)
+       call stamp(9,272,'WORKBENCH   P LOGIC    UNIT 06 OPTIONAL',1,ice)
+       return
     endif
     call keycap(run_test,399,220,106,'> PLAY   F5',mint,'PLAY FROM START TO VERIFY A SOLUTION',23)
     call keycap(run_here,399,246,57,'TEST AT',blue,'SHIFT F5 / PREVIEW FROM THE CURSOR. NO VERIFICATION.',17)
@@ -354,7 +361,8 @@ contains
        call keycap(recover_work,21,222,266,'RESTORE INTERRUPTED WORK',gold,hgt=22)
        call keycap(discard_recovery,295,222,195,'DISCARD RECOVERY',rust,hgt=22)
     else
-       call stamp(23,230,'12 CAMPAIGN TEMPLATES   /   3 EXAMPLES   /   128 UNDO STEPS',1,mint)
+       call keycap(lab_menu,21,222,198,'WORKBENCH',gold,'EXPERIMENT WITH CIRCUITS AND LIVE SIGNALS',22)
+       call keycap(works,235,222,255,'LOGIC WORKS   /   8 BAYS',teal,'PLAY THE LOGIC CAMPAIGN',22)
     endif
     call footer('TAB TO MOVE   ENTER TO CHOOSE   ESC TO GO BACK')
   end subroutine
@@ -458,15 +466,16 @@ contains
             call keycap(next_bay,470,216,20,'>',blue)
          endif
          call keycap(play_now,261,235,84,merge('RESUME '//two(reader%resume),'PLAY     ',reader%resume>1),mint)
-         call keycap(view_run,349,235,72,'SOLUTION',blue)
-         call keycap(view_mine,425,235,65,'MY RUN',blue)
+         if(.not.p%plan%wiring%bench) call keycap(view_run,349,235,72,'SOLUTION',blue)
+         if(.not.p%plan%wiring%bench) call keycap(view_mine,425,235,65,'MY RUN',blue)
        end associate
     else
        call bot(375,154,3,1,0,clock60,mint)
        call center(373,177,'DROP A BAY, DECK OR RUN',1,milk)
        call keycap(lesson,285,193,175,'GUIDED BUILD',orange,hgt=22)
     endif
-    call stamp(20,262,'UP / DOWN BROWSE    ENTER PLAY    LEFT / RIGHT PREVIEW DECK',1,frost)
+    call stamp(20,262,'UP / DOWN BROWSE    ENTER PLAY    LEFT / RIGHT PREVIEW',1,frost)
+    call keycap(lab_menu,379,257,111,'WORKBENCH',gold)
   end subroutine
   subroutine book_screen
     integer i

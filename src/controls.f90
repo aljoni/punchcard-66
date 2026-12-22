@@ -87,7 +87,9 @@ contains
              call show_screen(solver_view)
           endif
        else
-          if(view==library) call setup_board
+          if(view==library) then
+             call begin_panel; call setup_board
+          endif
           if(id==test_instead) then
              call start_custom(workbench,.false.)
           else
@@ -100,15 +102,91 @@ contains
        if(id==apply.or.id==cancel) call confirm(id==apply)
        return
     endif
+    if(drag>=6) call patch_end
     if(drag/=0) call stroke_end
     toast_ticks=0; editor_sound=9; focus=0
     if(view==studio_home.and.recovery.and.id/=recover_work.and.id/=discard_recovery.and.&
          id/=go_back.and.id/=handbook) then
        call tell('RESTORE OR DISCARD THE RECOVERY COPY FIRST'); return
     endif
+    if(view==workbench.and.patching_mode) then
+       if(id/=bend_key.and.(id<1161.or.id>1164)) anchor=0
+       if(live.and.id/=sim_edit.and.id/=go_back.and.id/=run_test.and.id/=cycle_layer.and. &
+          (id<sim_hold.or.id>clear_trace).and.id/=probe_key.and.id/=closer.and.id/=farther.and. &
+          (id<scroll_left.or.id>scroll_down)) return
+       if(id>=cut_parts.and.id<=trash) then
+          call patch_edit(id); return
+       endif
+       if(id==earlier.or.id==later) call forget_probes
+    endif
     select case(id)
+    case(lab_menu)
+       lab_origin=view; call show_screen(patch_menu)
+    case(works)
+       call works_index
+    case(1201:1211)
+       call blank_job; call begin_panel
+       call project_card(job%bays(1)%plan,id-1200)
+       call setup_board; call changed
+       if(id==1201) call tell('PLACE A SWITCH. CHOOSE OUTPUTS THEN LAMP. WIRE GOLD TO BLUE.')
+       if(id==1204.or.id==1208) then
+          analysing=.true.; call inspect_pin(1,5)
+          if(id==1208) then
+             do k=5,7
+                call inspect_pin(3,k)
+             enddo
+          endif
+       endif
+    case(1301:1308)
+       job%resume=id-1300; official=.true.; layer=1
+       call start_custom(library,.false.)
+    case(1401:1408)
+       call blank_job; call begin_panel
+       call works_card(job%bays(1)%plan,id-1400)
+       call setup_board; call changed
+    case(togglemode)
+       call switch_layer
+    case(1101:1144)
+       part_no=id-1100; anchor=0; chosen=.false.
+    case(1151:1156)
+       group_no=id-1150; anchor=0; part_no=palette_ids(1,group_no)
+    case(1161:1164)
+       channel=id-1160; part_no=-1
+    case(1172:1179)
+       call tune((id-1170)/2,merge(1,-1,mod(id,2)==1)*merge(10,1,shift_down().and.id>=1174))
+    case(spin)
+       call tune(1,1)
+    case(wire_tool)
+       part_no=-1; anchor=0; layer=2
+    case(bend_key)
+       bend=1-bend
+    case(select_chip,del_chip)
+       part_no=merge(0,-2,id==select_chip); anchor=0
+    case(cycle_layer)
+       layer=mod(layer+1,3)
+    case(sim_hold)
+       halt=.not.halt
+    case(sim_step)
+       halt=.true.; single=.true.
+    case(sim_back)
+       halt=.true.; call back(1); manual=0
+    case(sim_rate)
+       lab_speed=mod(lab_speed,5)+1
+    case(sim_reset)
+       call begin_tape; halt=.true.; latched=0
+    case(probe_key)
+       analysing=.not.analysing
+       if(analysing.and.test_pin>0) call inspect_pin(test_pin,terminal)
+    case(clear_trace)
+       probes=0; trace_slot=1
+    case(sim_edit)
+       live=.false.; anchor=0; latched=0; manual=0; layer=2
     case(go_back)
        select case(view)
+       case(works_menu)
+          call show_screen(works_origin)
+       case(patch_menu)
+          call show_screen(lab_origin)
        case(solver_view)
           call stop_search
           proof_at=0; call show_screen(merge(binder,workbench,job%collection))
@@ -121,6 +199,9 @@ contains
        case(designer_help)
           call show_screen(help_return)
        case(workbench,binder)
+          if(live) then
+             live=.false.; anchor=0; latched=0; manual=0; layer=2; return
+          endif
           if(dirty) then
              call ask(go_back,'DISCARD UNSAVED CHANGES AND GO BACK?')
           else
@@ -174,7 +255,7 @@ contains
        if(job%collection) then
           call open_builder
        else
-          call setup_board
+          call begin_panel; call setup_board
        endif
        call changed; call tell('RECOVERED / SAVE TO KEEP A NEW COPY')
     case(discard_recovery)
@@ -219,6 +300,7 @@ contains
     case(by_status)
        verify_filter=mod(verify_filter+1,6); pick=1; look=1; call browse
     case(solve_now)
+       if(sheet%plan%wiring%bench) return
        proof_at=0
        if(fault(sheet%plan)/='') search_status=invalid
        call show_screen(solver_view)
@@ -253,7 +335,7 @@ contains
     case(skip_bay)
        if(view/=paused.or..not.custom.or..not.job%collection.or.testing) return
        skipped=.true.; job%resume=mod(which,job%n)+1
-       ok=save_job(.false.,.false.)
+       call bank_progress(ok)
        if(ok) call tell('BAY SKIPPED / NO SCORE OR TUBE AWARDED')
        call custom_next
     case(sort_list,filter_list)
@@ -288,12 +370,23 @@ contains
        else if(job%collection) then
           call open_builder
        else
-          call setup_board; tool=select_tool
+          call begin_panel; call setup_board; tool=select_tool
        endif
     case(play_now,run_test,run_here,view_run,view_mine)
        if(view==library) then
           if(.not.load_ok) return
           call read_selected
+       endif
+       if(job%bays(1)%plan%wiring%bench) then
+          if(view==library) then
+             call begin_panel; call setup_board
+          endif
+          if(live) then
+             live=.false.; latched=0; manual=0; layer=2
+          else
+             call run_panel
+          endif
+          return
        endif
        if(id==view_run.or.id==view_mine) then
           k=merge(look,1,view==library)
@@ -365,13 +458,29 @@ contains
     if(dialog/=0) return
     mx=x; my=y; key_mode=.false.
     if(edge==0.and.view==title.and.x>=20.and.x<297.and.y>=172.and.y<268) cursor=(y-172)/16+1
+    if(view==workbench.and.patching_mode.and.question==0.and..not.export_alert) then
+       pointing=inside(canvas_x,canvas_y,384,168)
+       if(pointing) then
+          gx=panx+(mx-canvas_x)/zoom; gy=pany+(my-canvas_y)/zoom
+          if(edge==1) call patch_press(button,shift_down())
+          if(drag==7.or.drag==8) call patch_move(gx-ax,gy-ay)
+       endif
+       if(drag==5) call stroke_move
+       if(edge<0) then
+          latched=0
+          if(drag/=0) call patch_end
+          return
+       endif
+       if(pointing.or.drag/=0) return
+    endif
     if(edge<0) then
        ! A coalesced pointer stream can end with no final motion event.
        if(drag/=0.and.view==workbench.and.inside(canvas_x,canvas_y,384,168)) then
           gx=panx+(mx-canvas_x)/zoom; gy=pany+(my-canvas_y)/zoom
           if(drag/=5) call stroke_move
        endif
-       if(drag/=0) call stroke_end
+       if(drag>=6) call patch_end
+    if(drag/=0) call stroke_end
        return
     endif
     if(view==workbench.and.question==0.and..not.export_alert) then
@@ -441,6 +550,33 @@ contains
     select case(view)
     case(workbench)
        if(drag/=0) return
+       if(.not.cmd.and.hit(19)) then
+          call action(togglemode); return
+       endif
+       if(patching_mode.and..not.cmd) then
+          if(hit(62)) call action(run_test)
+          if(hit(kr)) call action(spin)
+          if(hit(kw)) call action(wire_tool)
+          if(hit(25)) call action(select_chip)
+          if(hit(42).or.hit(76)) call patch_edit(trash)
+          if(hit(46)) call set_zoom(1)
+          if(hit(45)) call set_zoom(-1)
+          if(hit(15)) call action(cycle_layer)
+          if((dx/=0.or.dy/=0).and..not.hit(kw)) then
+             if(shift.and.any(chosen)) then
+                call edit_begin; call patch_move(dx,dy)
+                if(.not.bad_drop) call commit_edit(.true.)
+             endif
+             gx=gx+dx; gy=gy+dy; call reveal
+             mx=canvas_x+(gx-panx)*zoom+zoom/2; my=canvas_y+(gy-pany)*zoom+zoom/2
+             pointing=.true.; key_mode=.true.; focus=0
+          endif
+          if(accept.and.view==workbench) then
+             call patch_press(1,shift)
+             if(drag>0) call patch_end
+          endif
+          return
+       endif
        if(cmd) then
           if(hit(kz)) call action(merge(later,earlier,shift))
           if(hit(28)) call action(later)
@@ -450,6 +586,9 @@ contains
           if(hit(kd)) call action(duplicate_parts)
           if(hit(ka)) then
              marks=.false.; marks(:board%n)=.true.; tool=0
+             if(patching_mode) then
+                chosen=.false.; chosen(:board%wiring%n)=.true.; part_no=0
+             endif
           endif
           return
        endif

@@ -31,6 +31,7 @@ module layouts
      type(caption) :: info
      integer :: width=32,style=1,serial=1,n=0
      type(component) :: obj(capacity)
+     type(patch) :: wiring
   end type
   type input_run
      character(:),allocatable :: keys
@@ -76,6 +77,7 @@ contains
     integer i,j
     same_game=.false.
     if(a%width/=b%width) return
+    if(.not.same_patch(a%wiring,b%wiring)) return
     j=0
     do i=1,a%n
        if(a%obj(i)%k>car) cycle
@@ -120,6 +122,7 @@ contains
     safe_layout=.false.
     if(b%width<32.or.b%width>64.or.b%style<1.or.b%style>4.or.b%n<0.or.b%n>capacity) return
     if(b%serial<1.or.b%serial>99999999) return
+    if(.not.safe_patch(b%wiring,b%width)) return
     used=0
     do i=1,b%n
        associate(p=>b%obj(i))
@@ -155,6 +158,18 @@ contains
          enddo
        end associate
     enddo
+    do i=1,b%wiring%n
+       associate(p=>b%wiring%c(i))
+         k=grid(p%x,p%y)
+         msg='PUT THE MOTOR ON THE SHUTTLE START TILE'
+         if(p%k==g_lift.and..not.any(b%obj(:b%n)%k==car.and.b%obj(:b%n)%x==p%x.and.b%obj(:b%n)%y==p%y)) return
+         msg='MOVE THE DRIVEN TILE OFF EXISTING MACHINERY'
+         if(any(p%k==[g_floor,g_bridge,g_door,g_belt]).and.k/=0) return
+       end associate
+    enddo
+    if(b%wiring%bench) then
+       msg=''; return
+    endif
     msg='PLACE UNIT 06 ON A FLOOR'; if(used(robot)==0) return
     msg='PLACE AN OUT DOOR'; if(used(outlet)==0) return
     msg='ADD A GOLD PUNCH CARD'; if(used(punch)==0) return
@@ -251,6 +266,8 @@ contains
          end select
        end associate
     enddo
+    if(b%wiring%n>0) hint=b%info%note
+    call mount(b%wiring)
     call reset
   end subroutine
 end module

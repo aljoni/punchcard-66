@@ -1,6 +1,6 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module display
-  use workstation
+  use lab
   implicit none
 contains
   subroutine option(x,y,w,n,txt)
@@ -66,6 +66,8 @@ contains
     call option(20,220,277,4,'DECK DESIGNER')
     call option(20,236,277,5,'OPERATOR GUIDE')
     call option(20,252,277,6,'SHUT DOWN')
+    call box(308,259,204,29,ink)
+    call keycap(works,314,263,188,'L   LOGIC WORKS',gold,'PLAY EIGHT NEW BAYS',20)
     call box(0,274,302,14,ink)
     call stamp(20,277,'UP / DOWN   SELECT',1,frost)
     call stamp(192,277,merge('M   SOUND ON ','M   SOUND OFF',mute==0),1,peach)
@@ -198,7 +200,15 @@ contains
     case(catalogue)
        call templates_screen
     case(workbench)
-       call bench_screen
+       if(patching_mode) then
+          call patch_console
+       else
+          call bench_screen
+       endif
+    case(works_menu)
+       call campaign_list
+    case(patch_menu)
+       call patch_catalogue
     case(library)
        call library_screen
     case(binder)

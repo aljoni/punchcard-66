@@ -1,7 +1,8 @@
 C SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 C     Fixed point machine cycle, 60 Hz. Feet are the vertical origin.
-C     All live state, including the clock, is on the CPU register tape.
+C     Logic runs on its own synchronous tape beside the CPU.
       subroutine reset
+      use logic, only: power_on
       implicit none
       include 'machine.inc'
       integer i
@@ -14,15 +15,17 @@ C     All live state, including the clock, is on the CPU register tape.
       do 20 i=1,nb
       bx(i)=bx0(i)
    20 by(i)=by0(i)
+      call power_on
       return
       end
 
       logical function ready()
+      use logic, only: interlock,rack
       implicit none
       include 'machine.inc'
       integer i
       ready=.false.
-      if(phase.eq.0) return
+      if(phase.eq.0.or..not.interlock.or.rack%bench) return
       do 10 i=1,nb
       if(plug(i).eq.0) return
    10 continue
@@ -46,12 +49,21 @@ C     All live state, including the clock, is on the CPU register tape.
       end
 
       subroutine shuttle(i,t,x,y)
+      use logic, only: wiring_map,bits,rack
       implicit none
       include 'machine.inc'
-      integer i,t,x,y,k
+      integer i,t,x,y,k,s,m
 C     A triangle wave with 15 ticks of dwell at each station.
       k=lp(i)+15
-      k=min(lp(i),abs(mod(t,2*k)-k))
+      s=t
+      if(rack%n.gt.0) then
+         m=wiring_map%motor(i)
+         if(m.gt.0) then
+            s=int(bits(m)/2)
+            if(t.lt.ticks.and.btest(bits(m),0)) s=s+2*k-1
+         endif
+      endif
+      k=min(lp(i),abs(mod(s,2*k)-k))
       x=lx(i)+(lx2(i)-lx(i))*k/lp(i)
       y=ly(i)+(ly2(i)-ly(i))*k/lp(i)
       return
@@ -209,6 +221,7 @@ C     Each axis is resolved independently, down to a sixteenth-pixel.
 
 C     Input lines: direction -1/0/1, jump held, exchange pulse.
       subroutine cycle(dir,jump,swap)
+      use logic, only: rack,clock_board,check_live
       implicit none
       include 'machine.inc'
       integer dir,jump,swap,i,u,v,a,b,d,k,base,belt
@@ -218,7 +231,12 @@ C     Input lines: direction -1/0/1, jump held, exchange pulse.
       flash=max(0,flash-1)
       trail=max(0,trail-1)
       contact=0
+      if(rack%n.gt.0) call clock_board(swap)
       ticks=ticks+1
+      if(rack%bench.and.sx.lt.0) then
+         call cores
+         return
+      endif
       if(swap.eq.0.or.phase.eq.0) go to 10
       phase=3-phase
       noise=3
@@ -288,7 +306,8 @@ C     Input lines: direction -1/0/1, jump held, exchange pulse.
       if(iabs(px-fx(i)).gt.115) go to 90
       if(py.gt.fy(i).and.py-hh.lt.fy2(i)) dead=1
    90 continue
-  100 if(dead.ne.0) noise=7
+  100 if(rack%n.gt.0) call check_live
+      if(dead.ne.0) noise=7
       if(.not.ready().or.dead.ne.0) return
       if(iabs(px-ex).gt.138.or.iabs(py-ey).gt.100) return
       won=1

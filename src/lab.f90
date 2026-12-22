@@ -1,0 +1,265 @@
+! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
+module lab
+  use workstation
+  implicit none
+contains
+  subroutine patch_catalogue
+    integer i,x,y
+    call nameplate('WORKBENCH')
+    call stamp(22,49,'WIRE A CIRCUIT   /   NO EXIT OR SCORE REQUIRED',1,mint)
+    call keycap(1201,21,65,468,'+  NEW WORKBENCH',orange,'START EMPTY. SWITCH TO PARTS TO ADD UNIT 06.',24)
+    do i=2,11
+       x=21+237*mod(i,2); y=99+(i-2)/2*29
+       call keycap(1200+i,x,y,231,'',merge(sea,slate,mod(i,2)==0),'OPEN AN EDITABLE EXAMPLE',26)
+       call lamp(x+12,y+12,lead_colour(1+mod(i,4)))
+       call stamp(x+26,y+9,sample_names(i),1,milk)
+       call stamp(x+210,y+9,'>',1,mint)
+    enddo
+    call footer('CHOOSE AN EXAMPLE. RUN IT AND CLICK A SWITCH.')
+  end subroutine
+  subroutine campaign_list
+    integer i,y
+    call nameplate('LOGIC WORKS')
+    call stamp(22,49,'SELECT A BAY TO PLAY',1,mint)
+    call stamp(302,49,'BEST     TUBE     TEMPLATE',1,frost)
+    do i=1,8
+       y=63+23*(i-1)
+       call keycap(1300+i,21,y,370,'',merge(teal,slate,i==job%resume),direction_card(i),21)
+       call stamp(30,y+7,two(i),1,gold)
+       call stamp(58,y+7,works_name(i),1,milk)
+       if(job%bays(i)%best>0) call stamp(279,y+7,watch(job%bays(i)%best),1,mint)
+       if(job%bays(i)%found==1) call valve(372,y+10)
+       call keycap(1400+i,399,y,90,'EDIT COPY',blue,'OPEN A COPY IN DECK DESIGNER',21)
+    enddo
+    call footer('E AT A SWITCH   L WIRING   Z REWIND   H SOLUTION')
+  end subroutine
+  subroutine parts_drawer
+    integer i,x,y,k
+    call panel_box(398,26,109,191,blue,slate,ink)
+    do i=1,6
+       call keycap(1150+i,402,30+16*(i-1),101,drawer(i),merge(teal,deep,i==group_no),hgt=15)
+    enddo
+    do i=1,12
+       k=palette_ids(i,group_no); if(k==0) cycle
+       x=403+mod(i-1,4)*25; y=128+(i-1)/4*23
+       call keycap(1100+k,x,y,24,'',merge(orange,ink,k==part_no),trim(device(k))//' / '//legend(k),23)
+       call draw_chip(standard_chip(k,0,0),x+12,y+10,16,1,.true.)
+    enddo
+    k=max(1,part_no)
+    do i=1,12
+       if(inside(403+mod(i-1,4)*25,128+(i-1)/4*23,24,23).and.palette_ids(i,group_no)>0) k=palette_ids(i,group_no)
+    enddo
+    if(part_no>0.or.inside(403,128,100,69)) then
+       call center(452,202,device(k),1,lemon)
+    else
+       call center(452,202,merge('WIRE  ','SELECT',part_no==-1),1,lemon)
+    endif
+  end subroutine
+  subroutine live_console
+    integer n,i,j,k,a,b,x,y,t
+    character(8),parameter :: speeds(5)=[character(8)::'1 HZ','10 HZ','60 HZ','120 HZ','240 HZ']
+    call panel_box(398,26,109,191,blue,deep,ink)
+    call lamp(409,39,merge(gold,mint,halt))
+    call stamp(421,36,merge('PAUSED ','RUNNING',halt),1,milk)
+    call stamp(406,51,'TICK '//num(ticks),1,sky)
+    call keycap(sim_hold,403,64,99,merge('> RESUME','II PAUSE',halt),merge(mint,orange,halt))
+    call keycap(sim_step,403,82,48,'STEP',blue,'PERIOD / EXECUTE ONE TICK')
+    call keycap(sim_back,454,82,48,'< BACK',blue,'Z / REWIND ONE TICK')
+    call keycap(sim_rate,403,100,99,'RATE '//speeds(lab_speed),teal,'CLICK TO CHANGE SPEED')
+    call keycap(sim_reset,403,118,99,'RESET',rust)
+    call keycap(probe_key,403,136,99,'ANALYSER',merge(mint,blue,analysing),'CLICK A PIN TO ADD ITS TRACE')
+    call keycap(clear_trace,403,154,99,'CLEAR TRACES',slate)
+    call keycap(cycle_layer,403,172,99,layers(layer),blue,'L / CHANGE WIRING VIEW')
+    call keycap(sim_edit,403,191,99,'F5   EDIT',gold,hgt=21)
+    if(.not.analysing) return
+    call panel_box(6,218,499,48,blue,ink,deep)
+    do j=0,13
+       call box(76+32*j,220,1,43,slate)
+    enddo
+    do j=1,4
+       if(probes(j)==0.or.probes(j)>rack%n*8) cycle
+       n=wiring_map%net(probes(j))
+       y=222+(j-1)*11; x=492
+       k=(probes(j)-1)/8+1
+       call stamp(12,y,short(num(rack%c(k)%id)//merge('Q','I',mod(probes(j)-1,8)>=4)//&
+            num(mod(probes(j)-1,4)+1),7),1,lead_colour(j))
+       call stamp(59,y,num(volts(n)),1,milk)
+       a=volts(n)
+       do i=0,min(available-1,103)
+          t=modulo(head-i-1,900)+1; b=0
+          do k=1,rack%n
+             if(rack%c(k)%k>=g_door) cycle
+             if(drives_net(k,n,history_bits(k,t))) b=1
+          enddo
+          call line(x,y+6-6*a,x,y+6-6*b,lead_colour(j)); call box(x-4,y+6-6*b,5,1,lead_colour(j))
+          a=b; x=x-4
+       enddo
+    enddo
+    call box(493,220,1,44,peach)
+  end subroutine
+  logical function drives_net(i,n,state)
+    integer i,n,j
+    integer(8) state
+    drives_net=.false.
+    do j=1,outputs(rack%c(i))
+       if(wiring_map%net(8*i-4+j)==n.and.btest(state,j-1)) drives_net=.true.
+    enddo
+  end function
+  subroutine logic_dial(x,w,id,t)
+    integer x,w,id
+    character(*) t
+    call keycap(1170+2*id,x,244,14,'-',blue)
+    call center(x+w/2,248,t,1,milk)
+    call keycap(1171+2*id,x+w-14,244,14,'+',blue)
+  end subroutine
+  subroutine inspect_device(n,msg)
+    integer n,i,j,a,b
+    character(*) msg
+    a=0; b=0
+    do i=1,rack%n
+       do j=1,inputs(rack%c(i))
+          if(wiring_map%net(8*i-8+j)==n) a=a+1
+       enddo
+       do j=1,outputs(rack%c(i))
+          if(wiring_map%net(8*i-4+j)==n) b=b+1
+       enddo
+    enddo
+    associate(p=>rack%c(test_pin))
+      msg=trim(device(p%k))//' '//num(p%id)//'  '//merge('IN ','OUT',terminal<=4)//num(mod(terminal-1,4)+1)//&
+           merge(' HIGH',' LOW ',volts(n)==1)//'  '//num(a)//' IN '//num(b)//' OUT'
+      if(b>1) msg=trim(msg)//' WIRED OR'
+      if(p%k==g_count) msg=trim(msg)//' COUNT '//num(int(iand(bits(test_pin),15_8)))
+      if(p%k==g_clock.or.p%k==g_timer) msg=trim(msg)//' TIME '//num(int(bits(test_pin)/2))//'/'//num(p%arg)
+      if(p%k==g_pulse) msg=trim(msg)//' LEFT '//num(int(bits(test_pin)/32))
+    end associate
+  end subroutine
+  subroutine patch_console
+    integer i,j,k,x,y,z,u,v,w,h,a,b,n,d,e
+    integer,save :: saved_pic(0:511,0:287)
+    character(76) msg
+    character(15) field
+    character(4),parameter :: faces(0:3)=[character(4)::'EAST','DOWN','WEST','UP']
+    z=zoom; d=8-panx*z+z/2; e=46-pany*z+z/2
+    pic=ink
+    if(board%n>0) then
+       call preview(board,8,46,384,168,.true.)
+       do j=46,213
+          do i=8,391
+             pic(i,j)=mix(pic(i,j),ink,merge(35,110,live))
+          enddo
+       enddo
+    else
+       call box(8,46,384,168,deep)
+       call frame(7,45,386,170,steelc)
+       if(.not.live) call install_layout(board)
+    endif
+    saved_pic=pic
+    if(grid_on) then
+       do x=8,391,z
+          do y=46,213,z
+             call dot(x,y,steelc)
+             if(mod(x-8,4*z)==0.and.mod(y-46,4*z)==0) then
+                call box(x-1,y,3,1,frost); call box(x,y-1,1,3,frost)
+             endif
+          enddo
+       enddo
+    endif
+    n=0
+    if(test_pin>0.and.test_pin<=rack%n) n=wiring_map%net((test_pin-1)*8+terminal)
+    call loom(d,e,z,layer,n)
+    if(.not.live) then
+       do i=1,rack%n
+          if(chosen(i)) call frame(d+rack%c(i)%x*z-z/2,e+rack%c(i)%y*z-z/2,z,z,lemon)
+       enddo
+       x=d+gx*z; y=e+gy*z
+       if(pointing) then
+          if(part_no>0.and.cell(rack,gx,gy)==0) call draw_chip(standard_chip(part_no,gx,gy),x,y,z,0,.true.)
+          call frame(x-z/2,y-z/2,z,z,merge(red,ice,bad_drop))
+       endif
+       if(drag==7) call frame(d+min(ax,gx)*z-z/2,e+min(ay,gy)*z-z/2,(abs(ax-gx)+1)*z,(abs(ay-gy)+1)*z,lemon)
+       if(anchor>0.and.anchor<=rack%n) then
+          associate(p=>rack%c(anchor))
+            call terminal_xy(p,.true.,pin_no,d+p%x*z,e+p%y*z,z,u,v)
+          end associate
+          call trace_wire(u,v,x,y,channel,bend,.false.,.true.,.false.,z)
+       endif
+    endif
+    pic(:7,:)=saved_pic(:7,:); pic(392:,:)=saved_pic(392:,:)
+    pic(:,:45)=saved_pic(:,:45); pic(:,214:)=saved_pic(:,214:)
+    call box(0,0,512,23,paper)
+    call stamp(8,8,merge('WORKBENCH  ','LOGIC WORKS',board%wiring%bench),1,ink)
+    call stamp(89,8,short(board%info%name,23),1,brown)
+    call lamp(239,11,merge(orange,teal,dirty))
+    msg='PLACE PARTS. WIRE FROM A GOLD OUTPUT TO A BLUE INPUT.'
+    call keycap(farther,8,26,17,'-',blue); call keycap(closer,27,26,17,'+',blue)
+    call keycap(scroll_left,46,26,16,'<',slate); call keycap(scroll_right,64,26,16,'>',slate)
+    call keycap(scroll_up,82,26,19,'UP',slate); call keycap(scroll_down,103,26,19,'DN',slate)
+    if(live) then
+       call stamp(254,8,'LIVE  /  CLICK SWITCHES   P PAUSE   Z BACK',1,ink)
+       call stamp(132,30,'CLICK PIN TO TRACE  /  GOLD OUT   BLUE IN',1,mint)
+       call live_console
+       msg='P PAUSE  . STEP  Z REWIND  R RESET  M SOUND  F5 EDIT'
+       if(.not.analysing) then
+          call stamp(10,225,'SIGNAL MONITOR  /  SELECT ANALYSER TO RECORD UP TO FOUR TRACES',1,frost)
+          call stamp(10,243,'SELECT A DEVICE TO SEE ITS SIGNAL AND CONNECTION COUNT.',1,ice)
+       endif
+       if(n/=0) call inspect_device(n,msg)
+    else
+       call keycap(meta,252,4,39,'TITLE',brown)
+       call keycap(keep,293,4,42,merge('SAVE*','SAVE ',dirty),teal)
+       call keycap(copy_as,337,4,52,'SAVE AS',blue)
+       call keycap(send,391,4,48,'EXPORT',blue)
+       call keycap(go_back,441,4,62,'BACK',rust)
+       call keycap(select_chip,127,26,45,'SELECT',merge(mint,blue,part_no==0),'V SELECT OR DRAG A BOX. SHIFT ADDS.')
+       call keycap(wire_tool,174,26,42,'WIRE',merge(gold,blue,part_no==-1),'W DRAG GOLD TO BLUE. RIGHT CLICK A PIN TO UNPLUG.')
+       do i=1,4
+          call keycap(1160+i,218+18*(i-1),16+10,16,num(i),lead_colour(i),'WIRE CHANNEL '//num(i))
+          if(i==channel) call box(220+18*(i-1),41,12,1,milk)
+       enddo
+       call keycap(bend_key,291,26,41,merge('H-V-H','V-H-V',bend==0),teal,'CHANGE THE ROUTING OF THE NEXT WIRE')
+       call keycap(spin,334,26,23,'R',blue,'ROTATE SELECTED DEVICE')
+       call keycap(del_chip,359,26,33,'DEL',rust,'RIGHT CLICK A DEVICE TO REMOVE IT')
+       call parts_drawer
+       call keycap(togglemode,8,220,50,'PARTS',blue,'P / BUILD THE PLAYABLE BAY')
+       call keycap(earlier,60,220,39,'UNDO',slate); call keycap(later,101,220,39,'REDO',slate)
+       call keycap(copy_parts,142,220,37,'COPY',blue); call keycap(paste_parts,181,220,43,'PASTE',blue)
+       call keycap(duplicate_parts,226,220,37,'DUPE',blue)
+       call keycap(cycle_layer,265,220,92,layers(layer),teal,'L / CHANGE WIRING VIEW')
+       call keycap(lines_on,359,220,34,'GRID',slate)
+       call keycap(run_test,399,220,106,merge('RUN  F5 ','PLAY  F5',board%wiring%bench),mint,hgt=22)
+       if(.not.board%wiring%bench) then
+          call keycap(solve_now,399,245,50,'SOLVE',gold)
+          call keycap(view_run,451,245,54,'WATCH',blue)
+       else
+          call dial(6,399,245,105,'WIDTH '//num(board%width))
+       endif
+       i=findloc(chosen,.true.,dim=1)
+       if(i>0.and.i<=rack%n) then
+          associate(p=>rack%c(i))
+            call stamp(9,248,device(p%k),1,peach)
+            call logic_dial(91,62,1,faces(p%rot))
+            if(maximum(p%k)>1) then
+               field='IN '//num(p%arg)
+               if(p%k==g_count) field=num(p%arg)//' BIT'
+               if(p%k==g_tone) field=num(p%arg)//' HZ'
+               if(any(p%k==[g_clock,g_delay,g_pulse,g_timer])) field=num(p%arg)//' T'
+               if(any(p%k==[g_ray,g_near,g_beam])) field='LEN '//num(p%arg)
+               call logic_dial(155,83,2,field)
+            endif
+            if(p%k==g_clock) call logic_dial(240,76,3,'HI '//num(p%duty))
+            if(initial_limit(p)>0) call logic_dial(317,76,4,'AT '//num(p%initial))
+            msg=legend(p%k)
+          end associate
+       else
+          call stamp(9,248,'CHIPS '//num(rack%n)//' / '//num(chips)//'     WIRES '//num(rack%m)//' / '//num(leads),1,frost)
+          if(.not.board%wiring%bench) call stamp(238,248,status_of(sheet),1,mint)
+       endif
+       if(part_no==-1) msg='DRAG GOLD TO BLUE. USE THE SAME GATE FOR FEEDBACK. RIGHT CLICK TO CUT.'
+       if(pointing.and.n/=0.and.part_no==0) call inspect_device(n,msg)
+       if(fault(board)/='') msg=fault(board)
+    endif
+    if(tooltip/='') msg=tooltip
+    call stamp(9,273,short(msg,75),1,milk)
+    call stamp(462,273,two(gx+1)//'/'//two(gy+1),1,sky)
+  end subroutine
+end module
