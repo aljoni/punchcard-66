@@ -8,6 +8,7 @@ program playback_parity
   character(:),allocatable :: keys
   integer i,t,m,s,pass,slot_no,compared
   logical ok
+  type(monitor_card) monitor
   writing=.false.;root='';compared=0
   do i=1,2
      call action(1800+i)
@@ -19,6 +20,10 @@ program playback_parity
         config=default_screen;config(3)=2*pass-1;config(5)=pass
         call surface(.false.,ok)
         if(.not.ok)error stop 'display'
+        monitor%slot=merge(3,6,pass==2)
+        if(pass==1)monitor%slot=1
+        call fx_prepare(monitor,769,433,.false.,ok)
+        if(.not.ok)error stop 'optics'
         call install_layout(board);call begin_tape
         if(memory_error)error stop 'machine allocation'
         probes=0;probes(1:3)=[5,9,17];probe_trace=0
@@ -34,6 +39,7 @@ program playback_parity
                  previewing=.true.;scrollx=panx*16;scrolly=pany*16
                  call level
                  previewing=.false.;call level;call magnify
+                 call fx_process(16666667_8*t)
               endif
            endif
            if(allocated(station%circuit))then
@@ -62,5 +68,6 @@ program playback_parity
      enddo
      deallocate(reference)
   enddo
+  call fx_release
   print '(a,i0)','PASS expanded playback state comparisons ',compared
 end program

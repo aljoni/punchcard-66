@@ -86,8 +86,18 @@ contains
     integer x,y
     integer(c_int32_t) raw(32)
     integer(c_int64_t),target :: event(16)
-    real(c_float) wx,wy
-    if(.not.project(renderer,(x+0.5)*rw/sw,(y+0.5)*rh/sh,wx,wy)) error stop 'window projection'
+    real(c_float) wx,wy,a,b,u,v
+    integer i
+    a=x+.5;b=y+.5
+    ! Invert the lens for the test injector only. Physical pointer events
+    ! always use the forward sampling transform in mouse_event.
+    if(fx_active)then
+       do i=1,10
+          u=a;v=b;call fx_pointer(u,v)
+          a=a+(x+.5-u);b=b+(y+.5-v)
+       enddo
+    endif
+    if(.not.project(renderer,a*rw/sw,b*rh/sh,wx,wy)) error stop 'window projection'
     raw=0; raw(1)=1025; raw(7)=65793
     raw(8)=transfer(wx,0); raw(9)=transfer(wy,0)
     event=transfer(raw,event)

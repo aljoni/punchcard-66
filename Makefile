@@ -16,7 +16,7 @@ MOD = -cpp $(PLATFORM) -Isrc -Ibuild -Jbuild
 CORE = src/address.f90 src/logic.f90 src/decks.f src/engine.f
 INC = src/machine.inc src/paint.inc src/survey.inc src/facilities.inc src/monitor.inc
 STORE = src/filesystem.f90 src/storage.f90
-GAME = $(CORE) $(STORE) src/glass.f90 src/monitors.f90 src/phosphor.f90 src/raster.f src/sprites.f src/synth.f src/panel.f90 \
+GAME = $(CORE) $(STORE) src/glass.f90 src/monitors.f90 src/scanlines.f90 src/phosphor.f90 src/raster.f src/sprites.f src/synth.f src/panel.f90 \
        src/layout.f90 src/search.f90 src/recordings.f90 src/projects.f90 src/format.f90 \
        src/library.f90 src/proofs.f90 src/editor.f90 src/patching.f90 src/navigation.f90 src/studio.f90 src/controls.f90 src/controller.f90 \
        src/cabinet.f90 src/schematic.f90 src/playfield.f90 src/workstation.f90 src/lab.f90 src/display.f90
@@ -52,7 +52,7 @@ build/world: $(GAME) $(INC) tests/world.f90 build/demo.inc
 build/reset: $(GAME) $(INC) tests/reset.f90 build/demo.inc
 	mkdir -p build/reset-modules
 	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/reset-modules -Ibuild -Jbuild/reset-modules $(GAME) tests/reset.f90 -o $@ $(SDL_LIBS)
-test: build/check build/interchange build/designer build/solver build/logic build/world build/reset build/parity
+test: build/optics build/check build/interchange build/designer build/solver build/logic build/world build/reset build/parity
 	./build/check
 	./build/interchange
 	./build/designer
@@ -61,6 +61,7 @@ test: build/check build/interchange build/designer build/solver build/logic buil
 	./build/world
 	./build/reset
 	./build/parity
+	./build/optics
 
 .PHONY: app art count
 build/prints: $(GAME) $(INC) tools/prints.f90 build/demo.inc
@@ -195,3 +196,21 @@ build/parity: $(GAME) $(INC) tests/parity.f90 build/demo.inc
 	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/parity-modules -Ibuild -Jbuild/parity-modules $(GAME) tests/parity.f90 -o $@ $(SDL_LIBS)
 parity: build/parity
 	./build/parity
+
+.PHONY: display-bench museum
+build/optics: $(GAME) $(INC) tests/optics.f90 build/demo.inc
+	mkdir -p build/optics-modules
+	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/optics-modules -Ibuild -Jbuild/optics-modules $(GAME) tests/optics.f90 -o $@ $(SDL_LIBS)
+
+build/photometer: $(GAME) $(INC) tests/photometer.f90 build/demo.inc
+	mkdir -p build/light-modules
+	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/light-modules -Ibuild -Jbuild/light-modules $(GAME) tests/photometer.f90 -o $@ $(SDL_LIBS)
+
+display-bench: build/photometer
+	./build/photometer
+
+build/museum: $(GAME) $(INC) tools/museum.f90 build/demo.inc
+	mkdir -p build/museum-modules
+	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/museum-modules -Ibuild -Jbuild/museum-modules $(GAME) tools/museum.f90 -o $@ $(SDL_LIBS)
+museum: build/museum
+	./build/museum

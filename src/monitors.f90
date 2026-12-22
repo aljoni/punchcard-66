@@ -6,7 +6,7 @@ module monitors
   integer,parameter :: dial_count=24,custom_slot=11
   character(24),parameter :: monitor_name(11)=[character(24)::'CLASSIC','SOFT BLOOM','COLOUR CRT',&
     'GREEN PHOSPHOR','AMBER PHOSPHOR','VINTAGE MONOCHROME LCD','EARLY COLOUR LCD',&
-    'PLASMA DISPLAY','VACUUM FLUORESCENT','MODERN LCD','CUSTOM']
+    'PLASMA DISPLAY','VACUUM FLUORESCENT VFD','MODERN LCD','CUSTOM']
   character(15),parameter :: pigments(9)=[character(15)::'ORIGINAL','COLOUR CRT','GREEN','AMBER',&
     'OLIVE LCD','COLOUR LCD','PLASMA','CYAN VFD','DIGITAL']
   character(16),parameter :: dials(24)=[character(16)::&
@@ -34,10 +34,10 @@ module monitors
   ! lines/pitch/beam/mask/cell/shade | persistence/dark/light/bend/round/detail
      1,5,0,5,5,0, 0,5,5,0,0,2, 0,1,5,0,0,0, 0,0,0,0,0,2,&
      1,5,0,5,5,0, 6,5,5,0,0,2, 0,1,5,0,0,1, 0,0,0,0,0,2,&
-     2,7,0,5,5,0, 6,4,4,2,1,3, 6,1,4,4,0,4, 3,0,0,3,3,2,&
+     2,7,0,5,5,0, 6,4,4,2,1,3, 6,1,4,4,0,4, 2,0,0,3,3,2,&
      3,6,0,5,5,0, 7,4,5,0,0,3, 4,1,5,0,0,5, 5,0,0,1,3,2,&
-     4,6,0,5,5,0, 7,4,6,0,0,3, 4,1,5,0,0,5, 6,0,0,1,3,2,&
-     5,5,0,5,5,0, 0,5,4,0,0,2, 0,1,5,0,7,4, 0,4,7,0,0,2,&
+     4,6,0,5,5,0, 7,4,6,0,0,3, 4,1,5,0,0,5, 5,0,0,1,3,2,&
+     5,5,0,5,5,0, 0,5,4,0,0,2, 0,1,5,0,7,4, 0,3,5,0,0,2,&
      6,5,0,5,5,0, 0,5,4,0,0,2, 0,1,5,2,4,3, 0,2,3,0,0,2,&
      7,6,0,5,5,0, 5,4,3,0,0,2, 0,1,5,0,9,2, 1,0,0,0,1,2,&
      8,6,0,5,5,0, 7,3,4,0,0,3, 1,1,6,0,4,4, 2,0,0,0,2,2,&

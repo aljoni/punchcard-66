@@ -30,7 +30,7 @@ program punchcard
      stop
   endif
   desk_smoke=arg=='--designer-smoke'.or.arg=='--logic-smoke'
-  smoke=desk_smoke.or.arg=='--smoke'.or.arg=='--smoke-portable'
+  smoke=desk_smoke.or.arg=='--smoke'.or.arg=='--smoke-portable'.or.arg=='--phosphor-smoke'
   if(arg=='--smoke-portable'.or.arg=='--check-upgrade') then
      call discover(files)
      if(.not.files%portable) error stop 'Missing portable flag'
@@ -45,6 +45,7 @@ program punchcard
         if(.not.load_ok) error stop 'missing custom bay'
         if(verification(reader%bays(1))/=creator_bay) error stop 'custom creator proof'
         if(exists(join(root,'old.p66run'))) call check_legacy
+        if(exists(join(root,'facilities.p66deck')))call check_facility
         print '(a)','PASS upgrade, all campaign records, sound setting and custom bay'
         stop
      endif
@@ -125,7 +126,9 @@ program punchcard
      now=SDL_GetTicksNS()
      due=max(due,now-4*step)
      do while(due<=now)
-        if(desk_smoke) then
+        if(arg=='--phosphor-smoke')then
+           call exercise_monitors
+        else if(desk_smoke) then
            call exercise_desk
         else if(smoke) then
            call exercise
@@ -368,6 +371,21 @@ contains
     enddo
     error stop 1
   end subroutine
+  subroutine check_facility
+    character(80) err
+    integer i
+    character(:),allocatable :: input
+    input=load_text(join(root,'facilities.p66deck'),max_file)
+    call unpack(input,reader,.false.,err)
+    if(err/=''.or.reader%n/=2)error stop 'v1.3.0 extended deck'
+    if(packed(reader,'DECK')/=input)error stop 'v1.3.0 round trip'
+    do i=1,2
+       if(.not.check_route(reader%bays(i)%plan,reader%bays(i)%computer))error stop 'v1.3.0 replay'
+    enddo
+    call decode_screen(load_text(join(files%config,'display.cfg'),32))
+    if(any(config/=[1,3,2,3,2,1]))error stop 'v1.3.0 screen'
+    print '(a)','PASS v1.3.0 display preferences, extended deck and recordings'
+  end subroutine
   subroutine check_legacy
     character(80) err
     logical bak
@@ -428,6 +446,60 @@ contains
     enddo
     config=default_screen; call update_display
     print '(a)','PASS screen sizes, scaling, timeout and confirm'
+  end subroutine
+  subroutine exercise_monitors
+    ! Real SDL windows and texture changes, with persistence disabled on disk.
+    select case(steps)
+    case(3)
+       hit(60)=.true.
+    case(10)
+       if(.not.lab_open)error stop 'open display lab'
+       call exercise_pointer(renderer,260,42)
+    case(17)
+       hit(right)=.true.
+    case(25)
+       if(.not.fx_active.or.fx_trial%area(1)%slot/=3)error stop 'CRT'
+       call exercise_pointer(renderer,139,227)
+    case(32)
+       if(lab_split/=50)error stop 'split'
+       call exercise_pointer(renderer,460,269)
+    case(40)
+       if(settings_open.or..not.fx_active.or.screens%area(2)%slot/=3)error stop 'apply'
+       call exercise_pointer(renderer,459,272)
+    case(47)
+       if(.not.settings_open)error stop 'curved pointer'
+       call exercise_pointer(renderer,399,30)
+    case(55)
+       if(.not.lab_open)error stop 'settings link'
+       call exercise_pointer(renderer,466,15)
+       call exercise_pointer(renderer,253,14)
+    case(61,68,75)
+       hit(right)=.true.
+    case(82)
+       if(fx_trial%area(2)%slot/=6.or.fx_trial%area(1)%slot/=3)error stop 'profile separation'
+       hit(enter)=.true.
+    case(96)
+       call start(8)
+    case(117)
+       if(chosen_screen%slot/=6)error stop 'game profile'
+       call check(SDL_SetWindowSize(window,915,661),'resize CRT')
+    case(135)
+       call open_settings;proposal(1)=2;screen_request=1
+    case(171)
+       if(.not.preview_mode)error stop 'borderless transition'
+       screen_request=3
+    case(206)
+       if(preview_mode.or.config(1)/=1)error stop 'borderless revert'
+       call settings_action(1602)
+    case(220:319)
+       if(mod(steps,10)==0)screens%area(2)%slot=2+(steps-220)/10
+    case(322)
+       hit(69)=.true.
+    case(330)
+       if(fx_active.or.any(screens%area%slot/=1))error stop 'Classic recovery'
+       print '(a)','PASS Display Lab, curved pointer, LCD, borderless revert, profiles and Classic'
+       quit=.true.
+    end select
   end subroutine
   subroutine exercise_desk
     select case(steps)

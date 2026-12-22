@@ -3,6 +3,7 @@
 ! glass at the final sample pitch. No dependency on the game or its clock.
 module phosphor
   use monitors
+  use scanlines
   use glass,only:sw,sh,pic
   implicit none
   private
@@ -15,12 +16,15 @@ module phosphor
   integer :: k(24),gw,gh,ow=0,oh=0,iw=0,ih=0,x0,y0,srcw,srch,last_epoch=-1
   integer :: previous(24)=-1,gamma_lut(0:255,3),colour(3,0:255)
   integer(8) :: last_ns=0,fx_bytes=0,fx_history=0,fx_cost(4)=0
-  real :: fx_bend=0
+  real :: fx_bend=0,frame_dt
+  integer(8) :: frame_ns
   logical :: fx_mono=.false.
   logical :: fx_reseed=.true.,fx_lit=.false.,fx_active=.false.,fx_timing=.false.,patch=.false.
   integer,parameter :: pad=12
 contains
-  subroutine fx_release
+  subroutine fx_release(reuse)
+    logical,optional :: reuse
+    if(.not.present(reuse))call finish_rows
     if(allocated(fx_pixels))deallocate(fx_pixels)
     if(allocated(address))deallocate(address)
     if(allocated(gain))deallocate(gain)
@@ -50,7 +54,7 @@ contains
     k=knobs(card)
     if(fx_active.and.ow==w.and.oh==h.and.sw==iw.and.sh==ih.and.all(k==previous)&
        .and.(patch.eqv.preview).and..not.present(budget))return
-    call fx_release
+    call fx_release(.true.)
     limit=384_8*1024*1024
     if(present(budget))limit=min(limit,budget)
     ok=.false.
@@ -75,7 +79,8 @@ contains
     fx_mono=any(k(1)==[3,4,5,7,8])
     fx_lit=blur;fx_bytes=cost;fx_history=hist;previous=k
     call calibration
-    call faceplate
+    fx_bend=.0035*k(22)*min(1.,max(0.,min(real(ow)/iw,real(oh)/ih)-1.))
+    call scan_rows(faceplate)
     if(blur)light=0
     ok=.true.;fx_active=.true.
   end subroutine
@@ -92,7 +97,7 @@ contains
     case(5)
        lo=[186,198,135];hi=[36,52,39]
     case(7)
-       lo=[24,5,9];hi=[255,107,39]
+       lo=[22,4,7];hi=[255,135,55]
     case(8)
        lo=[4,19,31];hi=[96,255,235]
     case default
@@ -122,18 +127,19 @@ contains
     a=2*x/iw-1;b=2*y/ih-1;r=1+fx_bend*(a*a+b*b)
     x=(1+a*r)*iw*.5;y=(1+b*r)*ih*.5
   end subroutine
-  subroutine faceplate
-    integer x,y,u,v,j,idx,f(3),p
+  recursive subroutine faceplate(band,bands)
+    integer,intent(in)::band,bands
+    integer x,y,u,v,idx,f(3),p
     real px,py,dx,dy,sx,sy,r,a,b,tx,ty,level,mask,grid,rows,wave,shade,rounding,hs,vs,g(3),z
     real,parameter :: pi=3.14159265
     hs=real(ow)/iw;vs=real(oh)/ih
     z=min(1.,max(0.,min(hs,vs)-1.))
-    fx_bend=.0035*k(22)*z
     mask=k(16)*.029*z
     grid=.045*k(17)*z
     if(k(1)==5)grid=.65*grid
+    if(k(1)==7)grid=1.3*grid
     rounding=.01*k(23)
-    do y=0,oh-1
+    do y=band*oh/bands,(band+1)*oh/bands-1
        py=(y+.5)/vs-y0;dy=py/srch*2-1
        ! Sample the sweep on physical rows. Fade at the sampling limit.
        rows=max(2.,vs)*k(14)
@@ -174,17 +180,17 @@ contains
              p=1+mod(x+merge(mod(y/2,2),0,k(1)==2),3)
              g=shade*(1.-mask*.48);g(p)=shade*(1.+mask)
           endif
-          f=min(255,max(0,nint(192*g)))
-          gain(x,y)=pack3(f)
+          f=min(511,max(0,nint(256*g)))
+          gain(x,y)=ishft(f(1),18)+ishft(f(2),9)+f(3)
           address(x,y)=idx
        enddo
     enddo
   end subroutine
-  pure integer function pack3(c)
+  recursive pure integer function pack3(c)
     integer,intent(in)::c(3)
     pack3=ishft(c(1),16)+ishft(c(2),8)+c(3)
   end function
-  pure function rgb(c) result(f)
+  recursive pure function rgb(c) result(f)
     integer,intent(in)::c
     integer f(3)
     f=[ibits(c,16,8),ibits(c,8,8),iand(c,255)]
@@ -245,19 +251,21 @@ contains
        enddo
     enddo
   end subroutine
-  subroutine respond(dt)
-    real,intent(in)::dt
-    integer x,y,u,v,c(3),j,i,q,l,shade
+  recursive subroutine respond(band,bands)
+    integer,intent(in)::band,bands
+    real dt
+    integer x,y,u,v,c(3),j,i,q,l,LHS(3),RHS(3),lap(3),edge(3),shift,bleed
     real dx,dy,h(3),out(3),up,down,decay,amp
     logical mono
+    dt=frame_dt
     mono=any(k(1)==[3,4,5,7,8])
     up=0;down=0;decay=0
     if(k(19)>0)decay=exp(-dt/(.017*k(19)))
     if(k(20)>0)down=exp(-dt/(.016*k(20)))
     if(k(21)>0)up=exp(-dt/(.016*k(21)))
     amp=k(7)*.018
-    i=0
-    do y=0,srch-1
+    i=(band*srch/bands)*srcw
+    do y=band*srch/bands,(band+1)*srch/bands-1
        v=pad+(y+2)/4-1;dy=(mod(y+2,4)+.5)*.25
        do x=0,srcw-1
           q=pic(x+x0,y+y0);c=rgb(q)
@@ -295,29 +303,45 @@ contains
                 out=out+(h-out)*merge(down,up,h>out)
                 if(decay>0)out=max(out,h*decay)
              endif
-             store(:,i)=out;c=nint(out)
+             ! A fast surface contribution keeps tiny moving glyphs readable.
+             ! Never feed it back into the slow state (which would make the
+             ! time constants dependent on presentation frequency).
+             store(:,i)=out
+             c=nint(.59*out+.41*c)
           endif
           lit(i)=pack3(c);i=i+1
        enddo
     enddo
-    if(fx_lit)light=0
     if(.not.allocated(softened))return
-    do y=0,srch-1
+    ! A sliding three-tap beam kernel. RGB edge shift is antisymmetric.
+    ! Chroma spread subtracts the common luminance of the Laplacian.
+    q=5*(k(12)-2)+3*k(11)
+    shift=11*k(11);bleed=6*k(10)
+    do y=band*srch/bands,(band+1)*srch/bands-1
+       i=y*srcw
+       RHS=rgb(lit(i));c=RHS
        do x=0,srcw-1
-          i=y*srcw+x
-          c=rgb(lit(i))
-          q=(k(12)-2)*2+k(11)
-          h=rgb(lit(max(i-x,i-1)));out=rgb(lit(min(i+srcw-x-1,i+1)))
-          c=nint(c+(h+out-2*c)*q/100.)
-          c(1)=nint(c(1)+(h(1)-c(1))*k(11)*.046)
-          c(3)=nint(c(3)+(out(3)-c(3))*k(11)*.046)
-          l=sum(c)/3
-          c=nint(c+(h+out-2*c-(sum(h)+sum(out)-6*l)/3.)*k(10)*.023)
-          softened(i)=pack3(max(0,min(255,c)))
+          LHS=c;c=RHS
+          if(x+1<srcw)RHS=rgb(lit(i+1))
+          lap=LHS+RHS-c*2
+          edge=lap*(q+bleed)-sum(lap)*(bleed/3)
+          edge(1)=edge(1)+(LHS(1)-c(1))*shift
+          edge(3)=edge(3)+(RHS(3)-c(3))*shift
+          softened(i)=pack3(max(0,min(255,c+shifta(edge+128,8))))
+          i=i+1
        enddo
     enddo
   end subroutine
-  subroutine expose(src,time)
+  recursive subroutine glass_band(band,bands)
+    integer,intent(in)::band,bands
+    if(allocated(softened))then
+       call expose(softened,frame_ns,band,bands)
+    else
+       call expose(lit,frame_ns,band,bands)
+    endif
+  end subroutine
+  recursive subroutine expose(src,time,band,bands)
+    integer,intent(in)::band,bands
     integer,intent(in)::src(0:)
     integer(8),intent(in)::time
     integer x,y,i,u,v,c(3),g(3),f,seed,row,divider
@@ -327,7 +351,26 @@ contains
        if(lab_split>0)divider=(x0+srcw*lab_split/100)*ow/iw
        if(lab_compare)divider=ow
     endif
-    do y=0,oh-1
+    ! Specialise the common path. A nine-bit gain times a colour byte fits easily
+    ! in a default integer and the three gains share one cache word.
+    if(.not.patch.and.k(6)==0)then
+       do y=band*oh/bands,(band+1)*oh/bands-1
+          do x=0,ow-1
+             i=address(x,y)
+             if(i<0)then
+                fx_pixels(x,y)=int(z'04090D')
+             else
+                u=src(i);v=gain(x,y)
+                c(1)=shiftr(shiftr(u,16)*shiftr(v,18)+128,8)
+                c(2)=shiftr(ibits(u,8,8)*ibits(v,9,9)+128,8)
+                c(3)=shiftr(iand(u,255)*iand(v,511)+128,8)
+                fx_pixels(x,y)=shiftl(min(255,c(1)),16)+shiftl(min(255,c(2)),8)+min(255,c(3))
+             endif
+          enddo
+       enddo
+       return
+    endif
+    do y=band*oh/bands,(band+1)*oh/bands-1
        v=((2*y+1)*ih)/(2*oh)
        row=ieor(seed,y*7771)
        do x=0,ow-1
@@ -338,18 +381,20 @@ contains
           else if(i<0)then
              fx_pixels(x,y)=int(z'04090D')
           else
-             g=rgb(gain(x,y));c=rgb(src(i))
+             u=gain(x,y);g=[shiftr(u,18),ibits(u,9,9),iand(u,511)];c=rgb(src(i))
              f=0
              if(k(6)>0)then
                 row=ieor(row,shiftl(row,13));row=ieor(row,shiftr(row,17));row=ieor(row,shiftl(row,5))
                 f=(iand(row,31)-16)*k(6)/16
              endif
-             c=min(255,max(0,(c*g+96)/192+f))
+             c=min(255,max(0,(c*g+128)/256+f))
              fx_pixels(x,y)=pack3(c)
           endif
        enddo
     enddo
-    if(patch.and.divider>=0.and.divider<ow)fx_pixels(divider,lab_y*oh/ih:(lab_y+lab_h)*oh/ih-1)=int(z'FFEAA4')
+    if(patch.and.divider>=0.and.divider<ow)then
+       fx_pixels(divider,max(lab_y*oh/ih,band*oh/bands):min((lab_y+lab_h)*oh/ih,(band+1)*oh/bands)-1)=int(z'FFEAA4')
+    endif
   end subroutine
   subroutine fx_process(now)
     integer(8),intent(in)::now
@@ -361,13 +406,11 @@ contains
     if(fx_timing)call system_clock(mark(1))
     if(fx_lit)call diffusion
     if(fx_timing)call system_clock(mark(2))
-    call respond(dt)
+    frame_dt=dt;frame_ns=now
+    call scan_rows(respond)
+    if(fx_lit)light=0
     if(fx_timing)call system_clock(mark(3))
-    if(allocated(softened))then
-       call expose(softened,now)
-    else
-       call expose(lit,now)
-    endif
+    call scan_rows(glass_band)
     if(fx_timing)then
        call system_clock(mark(4))
        fx_cost(1:3)=mark(2:)-mark(:3);fx_cost(4)=mark(4)-mark(1)
