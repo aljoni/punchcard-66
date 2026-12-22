@@ -8,7 +8,7 @@
        i=z
        if(viewport_valid)i=visible_parts(z)
        k=rack%c(i)%k
-       if(k<g_reader)cycle
+       if(.not.transport(k))cycle
        x=16*rack%c(i)%x+8-scrollx;y=16*rack%c(i)%y+8-scrolly
        if(x< -14.or.x>526.or.y<36.or.y>290)cycle
        if(within_reach(rack%c(i)))then

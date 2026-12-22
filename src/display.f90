@@ -69,6 +69,11 @@ contains
     call option(20,252,277,6,'SHUT DOWN')
     call box(308,238,204,50,ink)
     if(pad_hints())then
+       call keycap(2000,314,5,191,cap(ctx_nav,8,5)//'  MUSIC HALL',mint,hgt=20)
+    else
+       call keycap(2000,314,5,191,'H  MUSIC HALL',mint,hgt=20)
+    endif
+    if(pad_hints())then
        call keycap(1900,314,240,191,cap(ctx_nav,11,8)//'  PAPER PROGRAMMING',orange,hgt=21)
        call keycap(works,314,263,99,cap(ctx_nav,10,8)//' LOGIC',gold,hgt=20)
        call keycap(1600,416,263,89,cap(ctx_nav,9,5)//' SETTINGS',teal,hgt=20)
@@ -325,6 +330,8 @@ contains
        return
     endif
     select case(view)
+    case(music_hall,studio_mix,smf_view)
+       call music_screen
     case(solver_view)
        call search_screen
     case(studio_home)

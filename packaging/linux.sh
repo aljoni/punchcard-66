@@ -7,7 +7,7 @@ pkg=punchcard-66
 dist=/tmp/out/$pkg
 deb=/tmp/deb
 cp /src/VERSION /src/LICENSE /src/NOTICE /src/THIRD-PARTY.md .
-cp -R /src/src /src/tests /src/Makefile /src/packaging .
+cp -R /src/src /src/tests /src/music /src/tools /src/Makefile /src/packaging .
 make test test-storage
 make LDFLAGS="-Wl,--disable-new-dtags,-rpath,'\$\$ORIGIN/lib'" all test-pad-only test-social-preview
 mkdir -p "$dist/lib" "$dist/licenses" "$deb/DEBIAN" "$deb/opt" "$deb/usr/bin" \
@@ -150,6 +150,7 @@ xvfb-run -a /usr/bin/punchcard66 --smoke
 xvfb-run -a /usr/bin/punchcard66 --designer-smoke
 xvfb-run -a /usr/bin/punchcard66 --logic-smoke
 xvfb-run -a /usr/bin/punchcard66 --phosphor-smoke
+xvfb-run -a /usr/bin/punchcard66 --music-smoke
 if [ ! -e /opt/punchcard-66/portable.flag ]; then
     touch /opt/punchcard-66/portable.flag
     mkdir -p "$profile"

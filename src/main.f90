@@ -16,7 +16,7 @@ program punchcard
   integer(c_int32_t) :: words(32)
   integer(c_int64_t),parameter :: step=16666667_c_int64_t
   integer(c_int64_t) :: due,now,started,meter
-  integer(c_int16_t),target :: samples(800)
+  integer(c_int16_t),target :: samples(2,block_n)
   logical(c_bool) :: ok,full
   logical :: smoke,desk_smoke,read_fx
   type(monitor_card) :: chosen_screen
@@ -36,7 +36,7 @@ program punchcard
      stop
   endif
   desk_smoke=arg=='--designer-smoke'.or.arg=='--logic-smoke'
-  smoke=desk_smoke.or.arg=='--smoke'.or.arg=='--smoke-portable'.or.arg=='--phosphor-smoke'
+  smoke=desk_smoke.or.arg=='--music-smoke'.or.arg=='--smoke'.or.arg=='--smoke-portable'.or.arg=='--phosphor-smoke'
   if(arg=='--smoke-portable'.or.arg=='--check-upgrade') then
      call discover(files)
      if(.not.files%portable) error stop 'Missing portable flag'
@@ -65,6 +65,7 @@ program punchcard
   writing=.not.smoke
   if(writing) call recover
   if(writing) call studio_start
+  if(writing) call load_music_settings
   call loadrm(1)
   call check(SDL_Init(32),'video')
   window=SDL_CreateWindow("PUNCHCARD '66"//c_null_char,1024,576,8224_c_int64_t)
@@ -83,7 +84,7 @@ program punchcard
   if(.not.smoke)call station_start
   stream=c_null_ptr
   if(SDL_InitSubSystem(16)) then
-     spec=audio_spec(int(z'8010'),1,48000)
+     spec=audio_spec(int(z'8010'),2,48000)
      stream=SDL_OpenAudioDeviceStream(-1,c_loc(spec),c_null_funptr,c_null_ptr)
      if(c_associated(stream)) then
         if(.not.SDL_ResumeAudioStreamDevice(stream)) then
@@ -147,7 +148,9 @@ program punchcard
      now=SDL_GetTicksNS()
      due=max(due,now-4*step)
      do while(due<=now)
-        if(arg=='--phosphor-smoke')then
+        if(arg=='--music-smoke')then
+           call exercise_music
+        else if(arg=='--phosphor-smoke')then
            call exercise_monitors
         else if(desk_smoke) then
            call exercise_desk
@@ -165,23 +168,19 @@ program punchcard
            endif
         endif
         sample_tick=int(min(99999999_8,(SDL_GetTicksNS()-meter)/1000))
-        if(sound>0) pending=sound
+        ! Exactly one 48 kHz stereo packet per logical tick. Even without
+        ! an audio device, visiting the hall advances the very same clock.
+        call music_tick(samples,sound)
+        if(c_associated(stream))then
+           queued=SDL_GetAudioStreamQueued(stream)
+           if(queued>=0.and.queued<12800)then
+              ok=SDL_PutAudioStreamData(stream,c_loc(samples),3200)
+              if(ok)packets=packets+1
+           endif
+        endif
         due=due+step
         steps=steps+1
      enddo
-     ! Stream in bounded chunks, independent of the render rate.
-     if(c_associated(stream)) then
-        queued=SDL_GetAudioStreamQueued(stream)
-        do while(queued>=0.and.queued<3200)
-           call synth(samples,800,pending,mute,merge(1,0,view==paused))
-           if(((view==running.and..not.freeze).or.(live.and..not.halt)).and.mute==0.and.dead==0) &
-                call mix_tones(samples)
-           pending=0
-           ok=SDL_PutAudioStreamData(stream,c_loc(samples),1600)
-           if(.not.ok) exit
-           packets=packets+1; queued=queued+1600
-        enddo
-     endif
      call dialog_tick(window)
      call update_display
      meter=SDL_GetTicksNS()
@@ -643,6 +642,39 @@ contains
     call advance(15,i)
     if(holes(freight%bin(target_bin),1,1)/=0)error stop 'undo punch'
     print '(a)','PASS paper desk, physical punching, column 80, probe 12 and rewind'
+  end subroutine
+  subroutine exercise_music
+    ! Exercise the shipping stereo pipeline and projected window coordinates.
+    select case(steps)
+    case(8)
+       if(stage_number/=1.or.score_bus%starts/=1.or.maxval(abs(samples))==0)error stop 'title audio'
+       call paint;call exercise_pointer(renderer,411,14)
+    case(12)
+       if(view/=music_hall)error stop 'open hall'
+       call paint;call exercise_pointer(renderer,149,54)
+    case(16)
+       if(hall_page/=2)error stop 'rooms'
+       call paint;call exercise_pointer(renderer,465,115)
+    case(24)
+       if(house_choice/=2.or.ensemble%n/=13)error stop 'select Canon'
+       call paint;call exercise_pointer(renderer,337,53)
+    case(28)
+       if(hall_page/=4)error stop 'visit'
+       hit(kd)=.true.
+    case(36)
+       if(visitor/=1)error stop 'walk'
+       call paint;call exercise_pointer(renderer,56,54)
+    case(60)
+       if(hall_page/=1.or.score_bus%active/=1.or.hall_time/=44)error stop 'cello'
+       call paint;call exercise_pointer(renderer,220,222)
+    case(70)
+       if(view/=workbench.or.board%wiring%m/=56)error stop 'edit score'
+       call action(run_test)
+    case(100)
+       if(.not.live.or.live_bus%active/=1.or.maxval(abs(samples))==0)error stop 'live machine'
+       print '(a)','PASS Music Hall stereo, title, rooms, Canon, walk, editable performance'
+       quit=.true.
+    end select
   end subroutine
   subroutine exercise
     select case(steps)

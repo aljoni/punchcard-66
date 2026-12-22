@@ -2,7 +2,7 @@
   logical function has_paper(r)
     type(patch),intent(in) :: r
     has_paper=allocated(r%stock)
-    if(r%n>0)has_paper=has_paper.or.any(r%c(:r%n)%k>=g_reader)
+    if(r%n>0)has_paper=has_paper.or.any(transport(r%c(:r%n)%k))
   end function
   integer function stock_size(r)
     type(patch),intent(in) :: r
@@ -32,7 +32,7 @@
     integer k,lane
     type(bundle) b
     compatible=.false.
-    if(k<g_reader.or.lane<1.or.lane>3)return
+    if(.not.transport(k).or.lane<1.or.lane>3)return
     if(k>=g_bin.and.lane/=1)return
     if(k==g_bin.or.k==g_press)then
        compatible=.true.;return
@@ -227,6 +227,27 @@
              endif
              op=op_step
              if(freight%bin(h)%form/=loops.and.position_of(bits(i))==columns_of(freight%bin(h)))op=op_out
+          endif
+       endif
+       ! A continuous head exchanges cards on the same edge as column 80.
+       ! Each physical move is reversible by the ordinary transfer journal.
+       if(btest(edges,0).and.rack%c(i)%duty>1.and.op==op_step)then
+          if(freight%bin(h)%n==0)then
+             if(freight%bin(h-1)%n>0)call head_action(i,op_feed,u,ok)
+             cycle
+          else if(position_of(bits(i))==columns_of(freight%bin(h)).and.freight%bin(h)%form/=loops)then
+             if(rack%c(i)%duty==3.and.freight%bin(h-1)%n==0)then
+                call head_action(i,op_home,u,ok)
+             else
+                dest=merge(h-1,h+1,rack%c(i)%duty==3)
+                ok=transfer_one(h,dest)
+                if(ok)then
+                   bits(i)=iand(bits(i),not(shiftl(1048575_8,32)))
+                   if(freight%bin(h-1)%n>0)call head_action(i,op_feed,u,ok)
+                endif
+                if(.not.ok)bits(i)=ibset(bits(i),29)
+             endif
+             cycle
           endif
        endif
        if(op==op_out)then

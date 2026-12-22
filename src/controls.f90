@@ -1,6 +1,6 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module studio_controls
-  use studio
+  use bandstand
   use bindings
   implicit none
   ! Physical SDL scancodes. Edge pulses survive until a simulation tick.
@@ -17,6 +17,7 @@ module studio_controls
   character(24) :: paper_text=''
 contains
   include 'stock_controls.inc'
+  include 'hall_keys.inc'
   logical function reset_allowed()
     reset_allowed=.not.paper_open.and.((view==running.and..not.watching.and.replay==0).or. &
          (view==workbench.and.live.and..not.atlas_open)).and..not.settings_open.and. &
@@ -172,6 +173,8 @@ contains
     typing=view==details
     if(.not.yes) return
     select case(q)
+    case(2010:2012)
+       call confirm_music(q)
     case(delete_it)
        call erase_item
     case(discard_recovery)
@@ -236,6 +239,10 @@ contains
     if(question/=0) then
        if(id==apply.or.id==cancel) call confirm(id==apply)
        return
+    endif
+    if((id>=2000.and.id<=2117).or.(view>=music_hall.and.id==go_back))then
+       if(drag/=0.or.live)return
+       call hall_action(id);editor_sound=9;return
     endif
     if(view==workbench.and.id>=1700.and.id<1730)then
        call cancel_reset
@@ -306,7 +313,7 @@ contains
        call setup_board;call changed
        group_no=7;part_no=0;test_pin=1
        call tell(press_tips(id-1910))
-    case(1351:1358)
+    case(1351:1359)
        part_no=id-1350+44;anchor=0;chosen=.false.
     case(1201:1211)
        call blank_job; call begin_panel

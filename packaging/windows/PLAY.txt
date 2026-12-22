@@ -1,4 +1,4 @@
-PUNCHCARD '66   /   WINDOWS x86-64   /   1.6.0
+PUNCHCARD '66   /   WINDOWS x86-64   /   1.7.0
 
 Open punchcard66.exe to start the game. Keep the DLL files beside it.
 The portable and installed versions share your progress and best times

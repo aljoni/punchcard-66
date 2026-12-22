@@ -130,6 +130,12 @@ contains
     dy=merge(1,0,hit(down).or.hit(ks))-merge(1,0,hit(up).or.hit(kw))
     dx=merge(1,0,hit(right).or.hit(kd))-merge(1,0,hit(left).or.hit(ka))
     accept=hit(enter).or.hit(space).or.hit(88)
+    if(view>=music_hall)then
+       call hall_keyboard(dx,dy,accept);goto 90
+    endif
+    if((view==title.or.(view==workbench.and..not.live.and.drag==0)).and.hit(kh))then
+       call action(2000);goto 90
+    endif
     if(live.and.view==workbench) then
        call run_logic; goto 90
     endif

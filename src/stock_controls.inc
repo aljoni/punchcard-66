@@ -6,7 +6,7 @@
     integer i
     serviceable=.false.
     if(i<1.or.i>rack%n)return
-    if(rack%c(i)%k<g_reader)return
+    if(.not.transport(rack%c(i)%k))return
     serviceable=view==workbench.or.within_reach(rack%c(i))
   end function
   subroutine open_stock

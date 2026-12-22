@@ -49,6 +49,7 @@ function Smoke($path, $label, $option = '--smoke') {
   $err = $p.StandardError.ReadToEnd()
   $expectedOutput = 'ticks 451.*audio packets [1-9]'
   if ($option -eq '--phosphor-smoke') { $expectedOutput = '(?s)PASS Display Lab.*ticks 331.*audio packets [1-9]' }
+  if ($option -eq '--music-smoke') { $expectedOutput = '(?s)PASS Music Hall.*ticks 101.*audio packets [1-9]' }
   if ($option -eq '--logic-smoke') { $expectedOutput = '(?s)PASS scaled Workbench.*PASS paper desk.*ticks 256.*audio packets [1-9]' }
   if ($option -eq '--designer-smoke') { $expectedOutput = '(?s)PASS designer window.*ticks 181.*audio packets [1-9]' }
   Check (($p.ExitCode -eq 0) -and ($out -match $expectedOutput)) "Game failed in $path. $out $err"
@@ -165,6 +166,12 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
     Registered '1.5.0' $true
     Smoke $target 'Released v1.5.0 payload' '--smoke-portable'
   }
+  $previous160 = Join-Path $root 'build\upgrade160.exe'
+  if (Test-Path -LiteralPath $previous160) {
+    RunSetup $previous160 '/S'
+    Registered '1.6.0' $true
+    Smoke $target 'Released v1.6.0 payload' '--smoke-portable'
+  }
   $marker = Join-Path $target 'unrelated-test.txt'
   $other = Join-Path $target 'Licenses\unrelated-test.txt'
   foreach ($item in @($marker,$other)) { [IO.File]::WriteAllText($item,'must survive') }
@@ -181,6 +188,7 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
   $bayHash = (Get-FileHash -LiteralPath $bay).Hash
   Smoke $target 'Deck Designer scaled pointer and playtest' '--designer-smoke'
   Smoke $target 'Display Lab' '--phosphor-smoke'
+  Smoke $target 'Music Hall stereo' '--music-smoke'
   Smoke $target 'Workbench loop' '--logic-smoke'
   RunSetup $old '/S' 5
   Registered $versionNow $true

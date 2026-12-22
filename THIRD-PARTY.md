@@ -1,6 +1,24 @@
 # Third-party software in PUNCHCARD '66
 
-The following components keep their own terms. The game generates its own glyphs, sprites, backgrounds, score and effects. System fonts in Setup and native title bars come from the OS. No external font, music, sample or sprite collection is bundled.
+Third-party material keeps its own terms. The game synthesises its audio and draws its own glyphs, sprites and backgrounds. Setup and native title bars use system fonts.
+
+## Musical material
+
+Johann Pachelbel, **Canon per 3 Violini e Basso**, edition maintained by Michael Fischer v. Mollard for [The Mutopia Project, Mutopia-2015/09/02-2047](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047), is available under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Supplied as-is, without warranty. The five MIDI files in `music/canon` are unmodified. The card transcription in `src/canon.inc` and the corresponding musical arrangement are also provided under CC BY 4.0. The game licence's non-commercial restriction does not apply to this material. You may reuse it commercially with appropriate credit, a link to the licence and a statement of changes. Retain this attribution when sharing the music separately.
+
+The adaptation maps all four parts to electrical instruments, quantises timing to sixteen columns per crotchet, changes 55 BPM to 56.25 and encodes dynamics in eight steps. Each part occupies 45 cards. The game plays the hole patterns through its own machinery. No endorsement is implied.
+
+Erik Satie, [Gymnopédie No. 1](https://imslp.org/wiki/3_Gymnop%C3%A9dies_(Satie,_Erik)), 1888. New shortened interpretation of the public-domain composition, with electronic voicing and a new ending. No third-party transcription, MIDI or performance of this piece is included.
+
+## Name acknowledgement
+
+Softmiga is an original software synthesiser developed for PUNCHCARD '66.
+
+Its name is a playful homage to the era of vintage home computer music.
+
+Amiga is a trademark of its respective owner. PUNCHCARD '66 is an independent project and is not affiliated with, sponsored by or endorsed by Amiga Corporation.
+
+## Software
 
 | Component | Distribution and terms |
 | --- | --- |

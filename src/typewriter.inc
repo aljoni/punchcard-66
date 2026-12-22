@@ -30,6 +30,7 @@
        typed_exchange=.true.;letter_limit=64
        field_name='EXPORT '//trim(extension)
        if(dialog==1)field_name='IMPORT WITH EXTENSION'
+       if(dialog==3)field_name='MIDI FILE WITH EXTENSION'
        type_note='SHARED FOLDER / DECKS / EXCHANGE'
     case(5)
        field_name='CARD DETAILS';line_in=details_message;details_message='';letter_limit=len(line_in)
@@ -88,10 +89,12 @@
           folder=join(root,'exchange');type_note='CANNOT ACCESS DECKS / EXCHANGE'
           if(.not.make_dir(root))return
           if(.not.make_dir(folder))return
-          if(dialog==1.and..not.exists(join(folder,name)))then
+          if((dialog==1.or.dialog==3).and..not.exists(join(folder,name)))then
              type_note='NO SUCH FILE IN DECKS / EXCHANGE';return
           endif
-          if(paper_open)then
+          if(dialog==3)then
+             call midi_file(join(folder,name))
+          else if(paper_open)then
              call paper_file(join(folder,name))
           else
              call choose_path(join(folder,name))

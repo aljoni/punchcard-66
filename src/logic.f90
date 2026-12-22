@@ -15,15 +15,15 @@ module logic
        g_toggle=9,g_sr=10,g_d=11,g_delay=12,g_clock=13,g_timer=14,g_pulse=15,g_rise=16,g_fall=17,g_count=18, &
        g_high=19,g_low=20,g_key=21,g_button=22,g_plate=23,g_body=24,g_core=25,g_socket=26,g_tube=27, &
        g_card=28,g_ray=29,g_near=30,g_door=31,g_bridge=32,g_floor=33,g_lift=34,g_belt=35,g_beam=36, &
-       g_spike=37,g_lamp=38,g_rgb=39,g_digit=40,g_panel=41,g_tone=42,g_exit=43,g_joint=44
-  character(13),parameter :: device(52)=[character(13)::&
+       g_spike=37,g_lamp=38,g_rgb=39,g_digit=40,g_panel=41,g_tone=42,g_exit=43,g_joint=44,g_voice=53
+  character(13),parameter :: device(53)=[character(13)::&
        'AND','OR','NOT','NAND','NOR','XOR','XNOR','BUFFER','TOGGLE','SR LATCH','D FLIP FLOP','DELAY',&
        'CLOCK','TIMER','PULSE','RISING EDGE','FALLING EDGE','COUNTER','HIGH','LOW','SWITCH','BUTTON',&
        'PLATE','UNIT SENSOR','CORE SENSOR','SOCKET SENSOR','TUBE SENSOR','CARD SENSOR','LIGHT CURTAIN',&
        'PROXIMITY','DOOR','BRIDGE','PLATFORM','SHUTTLE DRIVE','TAPE DRIVE','LASER','HOT TILE','LAMP',&
        'COLOUR LAMP','HEX DIGIT','BIT PANEL','BUZZER','OUT LOCK','JUNCTION',&
-       'CARD READER','CARD PUNCH','TAPE READER','TAPE PUNCH','STORE','KEYPUNCH','CARD SUPPLY','TAPE SUPPLY']
-  character(64),parameter :: legend(52)=[character(64)::&
+       'CARD READER','CARD PUNCH','TAPE READER','TAPE PUNCH','STORE','KEYPUNCH','CARD SUPPLY','TAPE SUPPLY','SYNTH RACK']
+  character(64),parameter :: legend(53)=[character(64)::&
        'ALL INPUTS HIGH','ANY INPUT HIGH','REVERSES THE SIGNAL / TRY WIRING BACK TO ITSELF',&
        'LOW WHEN ALL INPUTS HIGH','HIGH WHEN ALL INPUTS LOW','ODD NUMBER OF HIGH INPUTS','EVEN NUMBER OF HIGH INPUTS',&
        'COPIES A SIGNAL AFTER ONE TICK','A RISING EDGE FLIPS Q / B RESETS','A SETS / B RESETS AND WINS TIES',&
@@ -47,7 +47,19 @@ module logic
        'STORE OR FEED MEDIA / EJECT SELECTS CHUTE A OR B',&
        'MANUAL PUNCH AND TAPE SPLICER / STAND NEARBY AND PRESS B',&
        'BLANK CARDS / STOCK THE TRAY OR ENABLE FREE SUPPLY',&
-       'BLANK TAPE / STOCK THE TRAY OR ENABLE FREE SUPPLY']
+       'BLANK TAPE / STOCK THE TRAY OR ENABLE FREE SUPPLY',&
+       '12 NOTE GATES / OPEN SOUND FOR PRESETS AND ENVELOPES']
+  integer,parameter :: instrument_count=18
+  character(15),parameter :: voice_name(instrument_count)=[character(15)::'FELT PIANO','TINE PIANO','GLASS BELL',&
+     'MUSIC BOX','DRAWBAR ORGAN','SILK STRINGS','PLUCK','BREATH FLUTE','CHIP LEAD','NARROW PULSE','SPACE CHOIR',&
+     'TRIANGLE BASS','RUBBER BASS','KICK','SNARE','CLOSED HAT','CYMBAL','WIRE GUITAR']
+  character(11),parameter :: shapes(0:9)=[character(11)::'SINE','TRIANGLE','PULSE','SAW','DRAWBARS','PHASE MOD',&
+     'STRINGS','NOISE','BASS DRUM','SNARE']
+  character(12),parameter :: sound_dial(16)=[character(12)::'INSTRUMENT','ROOT MIDI','READ AS','WAVE','FILTER',&
+     'DETUNE','GAIN','PAN','ECHO','VIBRATO','PULSE WIDTH','ROOM','ATTACK','DECAY','SUSTAIN','RELEASE']
+  integer,parameter :: knob_top(16)=[instrument_count-1,127,3,9,15,15,31,31,15,15,15,15,31,31,31,31]
+  integer,parameter :: knob_offset(16)=[9,0,7,14,18,22,0,5,10,14,18,22,0,5,10,15], &
+       knob_width(16)=[5,7,2,4,4,4,5,5,4,4,4,4,5,5,5,5]
   type chip
      integer :: id=0,k=0,x=0,y=0,rot=0,arg=1,duty=1,initial=0
   end type
@@ -64,17 +76,22 @@ module logic
   end type
   type gridmap
      integer,allocatable :: net(:),a(:),b(:)
+     logical :: buzzers=.false.
      integer :: motor(2)=0,bank=4
-     integer,allocatable :: stations(:),chute(:,:)
+     integer,allocatable :: stations(:),chute(:,:),instruments(:)
   end type
-  type(patch),save :: rack
-  type(gridmap),save :: wiring_map
+  type(patch),target,save :: game_rack
+  type(gridmap),target,save :: game_map
+  type(patch),pointer,save :: rack=>game_rack
+  type(gridmap),pointer,save :: wiring_map=>game_map
   integer(8),allocatable,save :: bits(:),history_bits(:,:),nextbits(:)
   integer,allocatable,save :: volts(:),manual(:),fields(:,:)
   integer :: layer=1
-  logical,save :: interlock=.true.
+  logical,save :: interlock=.true.,hall_bus=.false.
+  integer :: rack_epoch=0
 contains
   include 'transport.inc'
+  include 'instrument.inc'
   function standard_chip(k,x,y) result(p)
     integer k,x,y
     type(chip) p
@@ -90,6 +107,8 @@ contains
        p%arg=60; p%duty=30
     case(g_tone)
        p%arg=440
+    case(g_voice)
+       call set_patch(p,1,60,0)
     end select
   end function
   integer function minimum(k)
@@ -114,6 +133,8 @@ contains
        maximum=3600
     case(g_tone)
        maximum=1600
+    case(g_voice)
+       maximum=67108864
     end select
   end function
   integer function inputs(p)
@@ -131,6 +152,8 @@ contains
     case(g_reader:g_coil)
        inputs=5
        if(p%k==g_punch.or.p%k==g_tpunch)inputs=6+channels(p%k)
+    case(g_voice)
+       inputs=12
     case(g_high:g_near)
        inputs=0
     end select
@@ -139,7 +162,7 @@ contains
     type(chip) p
     outputs=merge(1,0,p%k<g_door.or.p%k==g_joint)
     if(p%k==g_count) outputs=p%arg
-    if(p%k>=g_reader)outputs=channels(p%k)+8
+    if(transport(p%k))outputs=channels(p%k)+8
   end function
   subroutine configure_budget
     character(16) value
@@ -273,6 +296,8 @@ contains
     select case(p%k)
     case(g_reader:g_tpunch)
        initial_limit=4*merge(80,max_roll,channels(p%k)==12)-1
+    case(g_voice)
+       initial_limit=1048575
     case(g_bin:g_coil)
        initial_limit=3
     case(1:11,g_key)
@@ -315,7 +340,14 @@ contains
          if(.not.r%wide.and.(p%x<0.or.p%x>=patch_width(r,width).or.p%y<2.or.p%y>=r%rows+2)) return
          if(p%arg<minimum(p%k).or.p%arg>maximum(p%k)) return
          if(p%initial<0.or.p%initial>initial_limit(p)) return
-         if(p%duty<1.or.p%duty>merge(p%arg-1,1,p%k==g_clock)) return
+         if(p%k==g_voice)then
+            if(p%duty<1.or.p%duty>67108864.or.p%initial>1048575)return
+            if(ibits(p%arg-1,9,5)>=instrument_count.or.ibits(p%arg-1,14,4)>9)return
+         else if(p%k==g_reader.or.p%k==g_tread)then
+            if(p%duty<1.or.p%duty>3)return
+         else
+            if(p%duty<1.or.p%duty>merge(p%arg-1,1,p%k==g_clock)) return
+         endif
          if(.not.r%wide.and.any(p%k==[g_door,g_floor,g_bridge,g_belt,g_lift]).and.(p%x>=width.or.p%y>15)) return
        end associate
     enddo
@@ -336,7 +368,7 @@ contains
          if(w%op<1.or.w%op>outputs(r%c(a)).or.w%ip<1.or.w%ip>inputs(r%c(b))) return
          if(w%ch<1.or.w%ch>5.or.w%bend<0.or.w%bend>1) return
          if(w%ch==5)then
-            if(min(r%c(a)%k,r%c(b)%k)<g_reader.or.w%op>2.or.w%ip/=1)return
+            if(.not.transport(r%c(a)%k).or..not.transport(r%c(b)%k).or.w%op>2.or.w%ip/=1)return
             if(paths(w%op,a))return
             if(.not.any([r%c(a)%k,r%c(b)%k]==g_bin).and..not.any([r%c(a)%k,r%c(b)%k]==g_press))then
                if(channels(r%c(a)%k)/=channels(r%c(b)%k))return
@@ -366,7 +398,12 @@ contains
        endif
        g%chute=0
        ! Persistent serials break simultaneous delivery ties, never draw order.
-       g%stations=pack(idx,r%c(idx)%k>=g_reader)
+       g%stations=pack(idx,transport(r%c(idx)%k))
+    endif
+    if(has_sound(r))g%bank=20
+    if(r%n>0)then
+       g%buzzers=any(r%c(:r%n)%k==g_tone)
+       if(any(r%c(:r%n)%k==g_voice))g%instruments=pack(idx,r%c(idx)%k==g_voice)
     endif
     allocate(g%net(2*g%bank*r%n),g%a(r%m),g%b(r%m),stat=stat)
     if(stat/=0) then
@@ -418,6 +455,7 @@ contains
     integer,allocatable :: forward(:),inverse(:),idx(:)
     logical ok
     same_patch=.false.
+    if(has_sound(r).neqv.has_sound(s))return
     if(r%wide.neqv.s%wide)return
     if(any(r%bounds/=s%bounds))return
     if(r%n/=s%n.or.(r%bench.neqv.s%bench)) return
@@ -440,7 +478,7 @@ contains
             if(a%k>=g_key.and.a%k<=g_spike.and.(a%x/=b%x.or.a%y/=b%y)) return
             if((a%k==g_beam.or.a%k==g_ray).and.a%rot/=b%rot) return
           end associate
-          if(r%c(i)%k>=g_reader)then
+          if(transport(r%c(i)%k))then
              if(i/=j.or.r%c(i)%x/=s%c(j)%x.or.r%c(i)%y/=s%c(j)%y)return
              if(any(g%chute(:,i)/=h%chute(:,j)))return
           endif
@@ -535,7 +573,8 @@ contains
     do i=1,rack%n
        associate(p=>rack%c(i))
          k=p%k
-         if(k<g_door.or.k>=g_reader) cycle
+         if(k<g_door.or.transport(k)) cycle
+         if(hall_bus.and.k/=g_voice.and.k/=g_tone.and.(k<g_lamp.or.k>g_panel))cycle
          if(k==g_lift) then
             do j=1,nl
                if(wiring_map%motor(j)/=i) cycle
@@ -581,25 +620,26 @@ contains
   end subroutine
   subroutine power_on
     integer i,j
+    rack_epoch=mod(rack_epoch,100000000)+1
     interlock=.true.
     if(rack%n==0) return
     manual=0
     if(allocated(freight%bin).or.allocated(wiring_map%stations))then
-       call forget_paper
+       if(.not.hall_bus)call forget_paper
        call load_stock(rack,freight)
        if(memory_error)return
     endif
     do i=1,rack%n
        associate(p=>rack%c(i))
          bits(i)=p%initial
-         if(p%k>=g_reader)then
+         if(transport(p%k))then
             bits(i)=0
             if(freight%bin(3*i-1)%n>0)bits(i)=shiftl(int(p%initial/4,8),32)
             call reader_signals(i)
          endif
          if(p%k==g_high) bits(i)=1
          if(p%k==g_clock) bits(i)=p%initial*2+merge(1,0,p%initial<p%duty)
-         if(p%k==g_lift) then
+         if(p%k==g_lift.and..not.hall_bus) then
             do j=1,nl
                if(lx(j)==tile*p%x.and.ly(j)==tile*p%y) wiring_map%motor(j)=i
             enddo
@@ -626,6 +666,8 @@ contains
        field_width=12
     case(g_reader:g_coil)
        field_width=64
+    case(g_voice)
+       field_width=12
     case(g_belt,g_panel,g_digit,g_rgb)
        field_width=4
     end select
@@ -682,7 +724,7 @@ contains
     type(patch) r
     integer i
     still_connected=.false.
-    if(allocated(wiring_map%stations))return
+    if(allocated(wiring_map%stations).or.has_sound(r).or.has_sound(rack))return
     if(r%n/=rack%n.or.r%m/=rack%m.or.r%n==0) return
     do i=1,r%n
        associate(p=>r%c(i),q=>rack%c(i))
@@ -700,6 +742,7 @@ contains
     type(patch) r
     integer n,i,h,w,stat
     type(gridmap) temp
+    rack_epoch=mod(rack_epoch,100000000)+1
     preview_valid=.false.;viewport_valid=.false.
     memory_error=.false.
     n=r%n
@@ -728,7 +771,9 @@ contains
     if(stat/=0) then
        memory_error=.true.; call unplug; return
     endif
+    wiring_map%buzzers=temp%buzzers
     wiring_map%bank=temp%bank
+    call move_alloc(temp%instruments,wiring_map%instruments)
     call move_alloc(temp%stations,wiring_map%stations)
     call move_alloc(temp%chute,wiring_map%chute)
     if(allocated(rack%stock))deallocate(rack%stock)
@@ -756,9 +801,9 @@ contains
   subroutine unplug
     preview_valid=.false.;viewport_valid=.false.
     if(allocated(freight%bin))then
-       freight=inventory();call forget_paper
+       freight=inventory();if(.not.hall_bus)call forget_paper
     endif
-    if(allocated(wiring_map%stations))wiring_map=gridmap()
+    wiring_map=gridmap()
     rack=patch(); interlock=.true.; wiring_map%motor=0; words_used=0; rewind_slots=900
   end subroutine
   logical function within_reach(p)
@@ -776,6 +821,9 @@ contains
        associate(p=>rack%c(i))
          k=p%k
          if(k>=g_door) cycle
+         if(hall_bus.and.k>=g_plate)then
+            nextbits(i)=0;cycle
+         endif
          u=sample_pins(i)
          a=iand(u,1); b=ibits(u,1,1); c=ibits(u,2,1)
          z=int(iand(bits(i),15_8)); d=z
@@ -827,7 +875,7 @@ contains
             trigger=manual(i)/=0.or.(exchange/=0.and.within_reach(p))
             if(k==g_button) d=merge(1,0,trigger)
             if(k==g_key.and.trigger) d=1-z
-            if(trigger) noise=5
+            if(trigger.and..not.hall_bus) noise=5
          case(g_plate)
             weight=touching(p,0).and.py==(p%y+1)*tile.and.ground/=0
             do j=1,nb
@@ -863,7 +911,7 @@ contains
     enddo
     manual(:rack%n)=0
     call energise(.true.)
-    if(clack>0.and.noise==0.and.mod(ticks,3)==0)noise=clack
+    if(.not.hall_bus.and.clack>0.and.noise==0.and.mod(ticks,3)==0)noise=clack
   end subroutine
   subroutine check_live
     integer i
@@ -875,7 +923,9 @@ contains
   subroutine mix_tones(samples)
     integer(2) samples(:)
     integer i,j,k,n
-    integer,save :: oscillator(3)=0
+    integer,save,target :: phase_bank(3,2)=0
+    integer,pointer :: oscillator(:)
+    oscillator=>phase_bank(:,merge(2,1,hall_bus))
     n=0
     do i=1,rack%n
        if(rack%c(i)%k/=g_tone.or.bits(i)==0) cycle

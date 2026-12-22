@@ -152,6 +152,13 @@ contains
   subroutine receive_drop(addr)
     integer(c_int64_t) addr
     type(c_ptr) p
+    if(dialog==0.and.question==0.and..not.paper_open.and..not.live.and.drag==0.and..not.recovery.and.&
+         any(view==[title,workbench,music_hall,studio_home]))then
+       p=transfer(addr,p)
+       if(is_midi(string_of(p)))then
+          import_source=view;call midi_file(string_of(p));return
+       endif
+    endif
     if((view/=title.and.view/=library.and.view/=studio_home).or.dialog/=0.or.recovery.or.question/=0) then
        call tell('DROP A FILE AT THE TITLE OR CUSTOM DECKS'); return
     endif
@@ -184,7 +191,9 @@ contains
     waiting=.false.
     if(c_associated(p)) then
        if(dialog==1.and.view/=library) from_list=view
-       if(paper_open)then
+       if(dialog==3)then
+          call midi_file(string_of(p))
+       else if(paper_open)then
           call paper_file(string_of(p))
        else
           call choose_path(string_of(p))
@@ -214,7 +223,7 @@ contains
     endif
     if(dialog==0.or.waiting.or.typed_exchange) return
     waiting=.true.; held=.false.; hit=.false.
-    if(dialog==1) then
+    if(dialog==1.or.dialog==3) then
        call choose(c_funloc(picked),c_null_ptr,window,c_null_ptr,0,c_null_ptr,.false._c_bool)
     else
        filename='Punchcard'//trim(extension)//c_null_char

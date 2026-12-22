@@ -82,6 +82,9 @@
        case(title,paused,index_view,guide,ending)
           if(i<=6)hit(k)=.true.
           if(view==title)then
+             if(i==8)then
+                call action(2000);return
+             endif
              if(i==10)hit(15)=.true.
              if(i==11)hit(5)=.true.
              if(i==12)call change_screen(guide,title)
@@ -145,7 +148,7 @@
        call action(id)
        if(id>=601.and.id<=604.and.view==details)call open_type(1)
        if(view==workbench.and.(id>=100.and.id<=119.or.id>=1101.and.id<=1144.or.&
-          id>=1351.and.id<=1358.or.any(id==[wire_tool,select_chip,del_chip,togglemode,run_test,sim_edit])))panel_mode=.false.
+          id>=1351.and.id<=1359.or.any(id==[wire_tool,select_chip,del_chip,togglemode,run_test,sim_edit])))panel_mode=.false.
     endif
   end subroutine
   subroutine restore_port()

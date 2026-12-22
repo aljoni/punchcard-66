@@ -29,6 +29,7 @@ export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy SDL_RENDER_DRIVER=software
 "$exe" --designer-smoke
 "$exe" --logic-smoke
 "$exe" --phosphor-smoke
+"$exe" --music-smoke
 touch portable.flag
 (cd .. && "$stage/$exe" --smoke-portable)
 test -s userdata/campaign.sav

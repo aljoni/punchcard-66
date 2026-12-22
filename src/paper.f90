@@ -41,8 +41,10 @@ module paper_stock
      type(ledger) :: log(900)
      integer :: slot=0,bytes=0
   end type
-  type(inventory),save :: freight
-  type(paper_tape),save :: journal
+  type(inventory),save,target :: game_freight
+  type(paper_tape),save,target :: game_log
+  type(inventory),pointer,save :: freight=>game_freight
+  type(paper_tape),pointer,save :: journal=>game_log
   integer,parameter :: journal_limit=33554432
   character(60) :: paper_message=''
   integer :: clack=0

@@ -4,7 +4,7 @@
     access_tray=a>freight%base
     if(access_tray.or.a<1)return
     i=(a+2)/3
-    access_tray=rack%c(i)%k>=g_reader.and..not.btest(rack%c(i)%initial,0).and.within_reach(rack%c(i))
+    access_tray=transport(rack%c(i)%k).and..not.btest(rack%c(i)%initial,0).and.within_reach(rack%c(i))
     if(rack%c(i)%k>=g_bin.and.mod(a-1,3)/=0)access_tray=.false.
   end function
   logical function allow_hand(e,creative)
@@ -28,7 +28,7 @@
     case(op_home:op_fire)
        if(e%a>freight%base)return
        i=(e%a+2)/3
-       if(rack%c(i)%k<g_reader)return
+       if(.not.transport(rack%c(i)%k))return
     case default
        if(creative)then
           allow_hand=.true.;return

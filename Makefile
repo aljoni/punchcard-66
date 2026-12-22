@@ -14,11 +14,11 @@ SDL_LIBS ?= -L$(SDL_PREFIX)/lib -lSDL3
 endif
 MOD = -cpp $(PLATFORM) -Isrc -Ibuild -Jbuild
 CORE = src/address.f90 src/paper.f90 src/logic.f90 src/decks.f src/engine.f
-INC = src/console.inc src/typewriter.inc src/routing.inc src/cabinets.inc src/stock_screen.inc src/stock_controls.inc src/printshop.inc src/paper_format.inc src/handling.inc src/transport.inc src/machine.inc src/paint.inc src/survey.inc src/facilities.inc src/monitor.inc
+INC = src/canon.inc src/hall_keys.inc src/hall_screen.inc src/instrument.inc src/console.inc src/typewriter.inc src/routing.inc src/cabinets.inc src/stock_screen.inc src/stock_controls.inc src/printshop.inc src/paper_format.inc src/handling.inc src/transport.inc src/machine.inc src/paint.inc src/survey.inc src/facilities.inc src/monitor.inc
 STORE = src/filesystem.f90 src/storage.f90
-GAME = $(CORE) $(STORE) src/glass.f90 src/monitors.f90 src/scanlines.f90 src/phosphor.f90 src/raster.f src/sprites.f src/synth.f src/panel.f90 \
-       src/layout.f90 src/search.f90 src/recordings.f90 src/projects.f90 src/format.f90 \
-       src/library.f90 src/proofs.f90 src/editor.f90 src/patching.f90 src/navigation.f90 src/studio.f90 src/bindings.f90 src/controls.f90 src/controller.f90 \
+GAME = $(CORE) $(STORE) src/glass.f90 src/monitors.f90 src/scanlines.f90 src/phosphor.f90 src/raster.f src/sprites.f src/synth.f src/voices.f90 src/panel.f90 \
+       src/layout.f90 src/search.f90 src/recordings.f90 src/projects.f90 src/press.f90 src/midi.f90 src/format.f90 \
+       src/library.f90 src/proofs.f90 src/editor.f90 src/patching.f90 src/navigation.f90 src/studio.f90 src/bandstand.f90 src/bindings.f90 src/controls.f90 src/controller.f90 \
        src/cabinet.f90 src/schematic.f90 src/playfield.f90 src/workstation.f90 src/lab.f90 src/display.f90 src/gamepads.f90 src/operator.f90
 SRC = $(GAME) src/dialogs.f90 src/sdl3.f90 src/cover.f90 src/social.f90 src/main.f90
 BIN = build/punchcard66$(if $(RES),.exe)
@@ -45,7 +45,7 @@ clean:
 
 # Compile a single bounds-checked engine for all diagnostic executables.
 # Keep its module files separate from the optimised and pilot builds.
-CHECKS = check world reset paper landings interchange designer logic parity optics seat
+CHECKS = check world reset paper landings interchange designer logic parity optics seat music
 build/checked/.ready: Makefile $(GAME) src/sdl3.f90 $(INC) build/demo.inc
 	mkdir -p build/checked
 	cd build/checked && $(FC) $(DEBUG) -cpp $(PLATFORM) -I../../src -I.. -c $(addprefix ../../,$(GAME) src/sdl3.f90)
@@ -57,7 +57,17 @@ test-pad-only: build/seat
 	@d=$$(mktemp -d build/pad-only.XXXXXX) && cd "$$d" && ../seat --pad-only
 test-operator: build/seat
 	@d=$$(mktemp -d build/operator.XXXXXX) && cd "$$d" && ../seat
-test: test-operator build/landings build/paper build/optics build/check build/interchange build/designer build/solver build/logic build/world build/reset build/parity
+build/cut-canon: tools/canon.f90 build/checked/.ready
+	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/checked -Ibuild -Jbuild/checked $< build/checked/*.o -o $@ $(SDL_LIBS)
+.PHONY: test-canon
+test-canon: build/cut-canon
+	./build/cut-canon
+	cmp src/canon.inc build/canon.inc
+.PHONY: test-music
+test-music: build/music build/seat
+	@d=$$(mktemp -d build/hall.XXXXXX) && cd "$$d" && ../seat --hall
+	@d=$$(mktemp -d build/music.XXXXXX) && cd "$$d" && ../music --press && ../music
+test: test-music test-canon test-operator build/landings build/paper build/optics build/check build/interchange build/designer build/solver build/logic build/world build/reset build/parity
 	./build/check
 	./build/interchange
 	./build/designer
@@ -233,3 +243,13 @@ social-preview-gallery: $(BIN)
 
 test-social-preview: $(BIN)
 	bash tests/social.sh $(BIN)
+
+# Media review tools produce no runtime assets.
+.PHONY: soundcheck
+build/soundcheck: $(GAME) $(INC) tools/soundcheck.f90 build/demo.inc
+	mkdir -p build/sound-modules
+	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/sound-modules -Ibuild -Jbuild/sound-modules $(GAME) tools/soundcheck.f90 -o $@ $(SDL_LIBS)
+soundcheck: build/soundcheck
+	./build/soundcheck
+build/concert: tools/concert.f90 build/checked/.ready
+	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/checked -Ibuild -Jbuild/checked $< build/checked/*.o -o $@ $(SDL_LIBS)

@@ -3,9 +3,9 @@ module schematic
   use cabinet
   implicit none
   integer,parameter :: lead_colour(5)=[mint,orange,sky,lilac,paper]
-  character(2),parameter :: glyph(52)=[character(2)::'A','O','!','NA','NO','X','NX','>','T','SR','D','DL','C','TM','P',&
+  character(2),parameter :: glyph(53)=[character(2)::'A','O','!','NA','NO','X','NX','>','T','SR','D','DL','C','TM','P',&
        '+','-','CT','1','0','S','B','P','U','C','SK','V','PC','IR','PR','DR','BR','PL','M','TP','LS','!!','L','CL',&
-       '7','BI','HZ','EX','+','CR','CP','TR','TP','IN','KP','CS','TS']
+       '7','BI','HZ','EX','+','CR','CP','TR','TP','IN','KP','CS','TS','SY']
   character(11),parameter :: layers(0:2)=[character(11)::'HIDDEN','ACTIVE','ENGINEERING']
   ! Long shared trunks are rasterised once per visible scanline. Each
   ! entry stores the furthest endpoint and its paint code at that start.
@@ -76,6 +76,13 @@ contains
     call box(x-h+2,y-h+1,z-5,1,merge(mint,steelc,on))
     r=max(2,h-3)
     select case(k)
+    case(g_voice)
+       call box(x-r,y-r,2*r+1,2*r+1,ink)
+       do i=0,11
+          u=x-r+i*(2*r+1)/12
+          call box(u,y,max(1,(2*r+1)/12),r,merge(gold,milk,btest(value,i)))
+          if(btest(value,i))call line(u,y-1,u,y-r,mint)
+       enddo
     case(g_reader:g_coil)
        call box(x-r-1,y-r,2*r+3,r*2+1,deep)
        if(channels(k)==8)then
@@ -318,9 +325,10 @@ contains
          if(x< -z.or.x>sw+z.or.y< -z.or.y>sh+z) cycle
          t=int(iand(bits(i),15_8))
          if(k<g_count.or.k==g_lift) t=iand(t,1)
-         if(k>=g_reader)t=merge(1,0,freight%bin(3*i-1)%n>0.or.freight%bin(3*i-2)%n>0)
+         if(k==g_voice)t=int(bits(i))
+         if(transport(k))t=merge(1,0,freight%bin(3*i-1)%n>0.or.freight%bin(3*i-2)%n>0)
          call draw_chip(p,x,y,z,t,mode==2)
-         if(k>=g_reader.and.z>=12)then
+         if(transport(k).and.z>=12)then
             if(btest(bits(i),29).or.btest(bits(i),30))call stamp(x-2,y-4,'!',1,red)
             if(freight%bin(3*i-1)%n>0)then
                u=position_of(bits(i))

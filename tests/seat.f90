@@ -67,6 +67,12 @@ program acceptance
   call at_root(files,'synthetic')
   if(.not.make_dir(files%data))error stop 'test directory'
   call studio_start;call loadrm(1)
+  if(opt=='--hall')then
+     if(.not.make_dir(root))error stop
+     if(.not.make_dir(join(root,'exchange')))error stop
+     if(.not.store_text(join(root,'exchange/SCORE.MID'),&
+          load_text('../../music/canon/canon_per_3_violini_e_basso.mid',midi_bytes),.false.))error stop
+  endif
   ok=SDL_Init(8192);if(.not.ok)error stop 'SDL init'
   call station_start(.true.)
   call tick
@@ -78,6 +84,26 @@ program acceptance
   call expect(units(current_pad)%instance==identity,'selected virtual pad')
   call expect(.not.units(current_pad)%rumble,'unsupported rumble')
   call meter_seat('idle pad')
+  if(opt=='--hall')then
+     call tap(11);call expect(view==music_hall,'visit music hall')
+     call pick_id(2033);call pick_id(2031);call expect(visitor==1,'walk')
+     call pick_id(2003);call pick_id(2020);call expect(levels(1)==62,'music volume')
+     call pick_id(2002);call pick_id(2007);call expect(house_choice==2,'canon')
+     call pick_id(2008);call expect(assignments(1)==2,'assign')
+     call pick_id(2010);call pick_id(apply);call expect(assignments(1)==1,'restore')
+     call pick_id(2027);call expect(typing_pad.and.typed_exchange,'MIDI path')
+     call type_chars('SCORE.MID');call tap(7)
+     call expect(view==smf_view.and.report_midi%n==1956,'read whole piece')
+     call pick_id(2105);call pick_id(2117);call expect(view==studio_mix,'voice settings')
+     call pick_id(2041);call pick_id(2072);call tap(2)
+     call expect(view==smf_view.and.knob(draft_midi%desk(2)%sound,1)==6,'override')
+     call pick_id(2116);call expect(view==workbench.and.board%wiring%n==13,'build from pad')
+     call tap(7);call expect(live,'run from pad')
+     ok=pad_DetachVirtualJoystick(identity);call pad_CloseJoystick(joy)
+     call station_end;call SDL_Quit
+     print '(a,i0,a,i0,a)','PASS Music Hall pad / ',cases,' checks / ',frame_no,' frames'
+     stop
+  endif
   call axis(1,3000);call tick
   call expect(.not.pad_recent,'drift')
   call axis(1,0);call tick

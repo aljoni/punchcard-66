@@ -11,7 +11,7 @@ module patching
   character(11),parameter :: drawer(7)=[character(11)::'INPUTS','LOGIC','MEMORY','TIMING','MACHINERY','OUTPUTS','PAPER']
   integer,parameter :: palette_ids(12,7)=reshape([19,20,21,22,23,24,25,26,27,28,29,30,&
        1,2,3,4,5,6,7,8,44,0,0,0,9,10,11,18,0,0,0,0,0,0,0,0,12,13,14,15,16,17,0,0,0,0,0,0,&
-       31,32,33,34,35,36,37,43,0,0,0,0,38,39,40,41,42,0,0,0,0,0,0,0,&
+       31,32,33,34,35,36,37,43,0,0,0,0,38,39,40,41,42,53,0,0,0,0,0,0,&
        45,46,47,48,49,50,51,52,0,0,0,0],[12,7])
   ! Signed terminal selector for precise, device-independent wiring at any zoom.
   integer :: exact_pin=0
@@ -273,6 +273,7 @@ contains
     integer field,step,i,d
     i=findloc(chosen,.true.,dim=1)
     if(i==0.or.i>board%wiring%n) return
+    if(board%wiring%c(i)%k==g_voice.and.field/=1)return
     call edit_begin
     associate(p=>board%wiring%c(i))
       d=step

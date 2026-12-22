@@ -4,6 +4,7 @@ module lab
   implicit none
 contains
   include 'survey.inc'
+  include 'hall_screen.inc'
   subroutine patch_catalogue
     integer i,x,y
     call nameplate('WORKBENCH')
@@ -169,7 +170,7 @@ contains
     if(.not.allocated(freight%bin))return
     f=test_pin
     if(f<1.or.f>rack%n)return
-    if(rack%c(f)%k<g_reader)return
+    if(.not.transport(rack%c(f)%k))return
     h=3*f-1;k=rack%c(f)%k;p=position_of(bits(f))
     call panel_box(8,218,383,44,steelc,slate,ink)
     call stamp(16,225,device(k),1,peach)
@@ -264,7 +265,11 @@ contains
     call mask_edges
     call box(0,0,sw,23,paper)
     call extra_tools
-    call stamp(8,8,merge('WORKBENCH  ','LOGIC WORKS',board%wiring%bench),1,ink)
+    if(live)then
+       call stamp(8,8,merge('WORKBENCH  ','LOGIC WORKS',board%wiring%bench),1,ink)
+    else
+       call keycap(2000,7,4,79,'MUSIC HALL',brown,'H / MIDI IMPORT, SOUNDTRACK AND EXAMPLES')
+    endif
     if(allocated(freight%bin))then
        call keycap(1902,90,4,88,'PAPER',teal,'STOCK, PUNCHING, MACHINE PINS AND CHUTES')
     else
@@ -342,10 +347,11 @@ contains
           associate(p=>rack%c(i))
             call stamp(9,248,device(p%k),1,peach)
             call logic_dial(91,62,1,faces(p%rot))
-            if(maximum(p%k)>1) then
+            if(p%k==g_voice)call keycap(2028,155,244,225,'SOUND / '//voice_name(knob(p,1)+1),teal)
+            if(maximum(p%k)>1.and.p%k/=g_voice) then
                field='IN '//num(p%arg)
-               if(p%k>=g_reader)field=num(p%arg)//' T'
-               if(p%k>=g_reader.and.p%arg==1)field='EDGE'
+               if(transport(p%k))field=num(p%arg)//' T'
+               if(transport(p%k).and.p%arg==1)field='EDGE'
                if(p%k==g_count) field=num(p%arg)//' BIT'
                if(p%k==g_tone) field=num(p%arg)//' HZ'
                if(any(p%k==[g_clock,g_delay,g_pulse,g_timer])) field=num(p%arg)//' T'
@@ -353,7 +359,12 @@ contains
                call logic_dial(155,83,2,field)
             endif
             if(p%k==g_clock) call logic_dial(240,76,3,'HI '//num(p%duty))
-            if(p%k>=g_reader)call keycap(1902,242,244,146,'B  STOCK AND PINS',teal)
+            if(p%k==g_reader.or.p%k==g_tread)then
+               call keycap(1902,242,244,68,'B STOCK',teal)
+               call keycap(2029,313,244,78,head_mode(p%duty),gold,'STEP EDGES / LEGACY, NEXT CARD OR LOOP')
+            else if(transport(p%k))then
+               call keycap(1902,242,244,146,'B  STOCK AND PINS',teal)
+            endif
             if(initial_limit(p)>0.and.p%k<g_reader) call logic_dial(317,76,4,'AT '//num(p%initial))
             msg=legend(p%k)
           end associate
