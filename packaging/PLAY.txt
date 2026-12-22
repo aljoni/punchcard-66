@@ -8,10 +8,10 @@ build the release. The game needs no network or administrator access.
 
 Enter selects. Use the arrows or A/D to move. Hold Space to jump high.
 Grab the gold card, then tap E to exchange A and B rails even in midair.
-Push striped blocks into gold sockets and touch purple relays. Reach OUT
-when green. Try for one optional vacuum tube per bay.
+Push cores onto arrow sockets. Touch lightning relays. Go through OUT
+when it opens. Try for one optional vacuum tube per bay.
 
-Hold Z to rewind, R to reset, H to see a solution and Escape to pause.
+Hold Z to rewind or R for 0.75 s to reset. H shows a solution. Esc pauses.
 F toggles full screen. M toggles sound. Progress lives in
 ${XDG_DATA_HOME:-$HOME/.local/share}/punchcard66/campaign.sav and settings
 in ${XDG_CONFIG_HOME:-$HOME/.config}/punchcard66/settings.cfg.
@@ -28,8 +28,9 @@ without scoring. Back up the decks folder with your saved game.
 
 Choose Logic Works with L on the title screen. Use E at switches and L
 to inspect wires. Deck Designer and Custom Decks both open Workbench.
-Pick an example or place a switch and a lamp. Choose Wire and drag gold
-to blue. F5 runs or edits. P pauses, period steps and Z rewinds.
+Pick an example or place a switch and a lamp. Choose Wire. Drag an output
+(gold or solid) to an input (blue or hollow) in Engineering view.
+F5 runs or edits. P pauses, period steps and Z rewinds.
 Workbenches share as .p66bay files. Keep the entire decks folder.
 
 Free for non-commercial use. Monetised gameplay videos and streams

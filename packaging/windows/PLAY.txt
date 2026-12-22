@@ -12,8 +12,8 @@ originals. Leave migration.done in place when resetting campaign.sav.
 
 Press Enter to select a menu item. Use Left and Right or A and D to move.
 Hold Space to jump high. Collect the gold card. Tap E to swap A and B
-rails in midair. Push cores onto gold sockets and touch purple relays.
-Reach OUT when it turns green. Bonus vacuum tubes are optional.
+rails in midair. Push cores onto arrow sockets. Touch lightning relays.
+Go through OUT when it opens. Bonus vacuum tubes are optional.
 
 Hold Z to rewind. Hold R for 0.75 seconds to restart. Release early to cancel.
 Press H to watch a solution or Esc to pause. Restart Bay in the pause menu is immediate.
@@ -32,8 +32,9 @@ without scoring. Back up the decks folder with your saved game.
 
 Choose Logic Works with L on the title screen. Use E at switches and L
 to inspect wires. Deck Designer and Custom Decks both open Workbench.
-Pick an example or place a switch and a lamp. Choose Wire and drag gold
-to blue. F5 runs or edits. P pauses, period steps and Z rewinds.
+Pick an example or place a switch and a lamp. Choose Wire. Drag an output
+(gold or solid) to an input (blue or hollow) in Engineering view.
+F5 runs or edits. P pauses, period steps and Z rewinds.
 Workbenches share as .p66bay files. Keep the entire decks folder.
 
 Free for non-commercial use. Monetised gameplay videos and streams
