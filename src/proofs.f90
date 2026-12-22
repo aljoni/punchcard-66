@@ -13,7 +13,7 @@ contains
     revision=revision+1
     proof_at=0; proof_source=0; recheck_delay=0; failure_tick=0
     failure=input_run(); stalled_at=0
-    search_status=idle
+    search_status=idle; examined=0; search_ms=0; total_tasks=0; best_tasks=0
   end subroutine
   subroutine new_checks
     call stop_search

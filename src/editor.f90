@@ -70,24 +70,28 @@ contains
        history(:undo_limit-1)=history(1:); level_undo=level_undo-1
     endif
     level_undo=level_undo+1; last_undo=level_undo
-    if(physical) call invalidate
+    if(physical.and..not.same_game(before%b,board)) call invalidate
     call save_state(history(level_undo))
     call changed
     editor_sound=9
   end subroutine
   subroutine undo(delta)
     integer delta
+    logical physical
     if(drag/=0.or.level_undo+delta<0.or.level_undo+delta>last_undo) return
     call save_state(history(level_undo))
     level_undo=level_undo+delta
+    physical=.not.same_game(board,history(level_undo)%b)
     call restore(history(level_undo))
     call clamp_camera
-    call invalidate
-    associate(h=>history(level_undo))
-      sheet%solution=h%human; sheet%computer=h%machine; sheet%personal=h%mine
-      sheet%best=h%best; sheet%found=h%found
-      if(allocated(h%human%keys).or.allocated(h%machine%keys)) recheck_delay=0
-    end associate
+    if(physical) then
+       call invalidate
+       associate(h=>history(level_undo))
+         sheet%solution=h%human; sheet%computer=h%machine; sheet%personal=h%mine
+         sheet%best=h%best; sheet%found=h%found
+         if(allocated(h%human%keys).or.allocated(h%machine%keys)) recheck_delay=0
+       end associate
+    endif
     call changed
     editor_sound=11
   end subroutine

@@ -321,10 +321,11 @@ contains
     if(tutorial==2) msg='2/4  PICK THE GOLD CARD AND PLACE IT IN THE YELLOW BOX'
     if(tutorial==3) msg='3/4  PRESS PLAY AND WALK RIGHT TO THE EXIT'
     if(tutorial==4) msg='4/4  VERIFIED! GIVE IT A TITLE AND PRESS SAVE'
+    if(tutorial==4.and..not.dirty) msg='4/4  SAVED! FIND YOUR BAY IN CUSTOM DECKS'
     if(tooltip/='') msg=tooltip
     if(issue/=''.and.tutorial==0.and.tooltip=='') msg='INVALID / '//issue
     call lamp(12,276,c)
-    call stamp(23,273,msg,1,milk)
+    call stamp(23,273,short(msg,65),1,milk)
     call stamp(420,273,two(gx+1)//' / '//two(gy+1),1,sky)
     call keycap(view_run,466,268,39,'WATCH',slate,'WATCH THE VERIFIED CREATOR RECORDING')
   end subroutine
@@ -639,7 +640,11 @@ contains
     call lamp(34,109,clr)
     call stamp(47,106,state,1,clr)
     call stamp(32,124,'STATES '//num(examined),1,paper)
-    call stamp(179,124,num(search_ms)//' MS',1,paper)
+    if(search_ms==0.and.examined>0) then
+       call stamp(179,124,'<1 MS',1,paper)
+    else
+       call stamp(179,124,num(search_ms)//' MS',1,paper)
+    endif
     call stamp(295,124,'OBJECTIVES '//num(best_tasks)//' / '//num(total_tasks),1,ice)
     call leds(428,122,8,clock60,mint)
     call box(32,138,446,4,blue)
@@ -647,6 +652,7 @@ contains
     call stamp(32,151,'COMPUTER SOLUTION',1,gold)
     if(allocated(sheet%computer%keys)) call stamp(153,151,watch(len(sheet%computer%keys)),1,milk)
     call stamp(258,151,'CREATOR',1,mint)
+    if(.not.allocated(sheet%solution%keys)) call stamp(325,151,'NO RUN',1,frost)
     if(allocated(sheet%solution%keys)) call stamp(325,151,watch(len(sheet%solution%keys)),1,milk)
     if(failure_tick>0) then
        call stamp(32,172,'FAILED RUN / CHECK TICK '//num(failure_tick),1,peach)

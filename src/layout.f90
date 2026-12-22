@@ -69,6 +69,28 @@ contains
        end associate
     enddo
   end function
+  logical function same_game(a,b)
+    ! Compare the ordered simulation inputs, ignoring captions, cabinet
+    ! finish, editor serials and wall ornaments. No hash-based equality.
+    type(layout),intent(in) :: a,b
+    integer i,j
+    same_game=.false.
+    if(a%width/=b%width) return
+    j=0
+    do i=1,a%n
+       if(a%obj(i)%k>car) cycle
+       do
+          j=j+1
+          if(j>b%n) return
+          if(b%obj(j)%k<=car) exit
+       enddo
+       associate(p=>a%obj(i),q=>b%obj(j))
+         if(p%k/=q%k.or.p%x/=q%x.or.p%y/=q%y.or.p%w/=q%w.or.p%d/=q%d.or.&
+              p%travel/=q%travel.or.p%duration/=q%duration) return
+       end associate
+    enddo
+    same_game=all(b%obj(j+1:b%n)%k>car)
+  end function
   logical function fits(p,width)
     type(component) p
     integer width

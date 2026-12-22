@@ -114,7 +114,10 @@ contains
   subroutine lesson_step
     integer i
     if(tutorial==0) return
-    if(tutorial==4.and.allocated(sheet%solution%keys)) return
+    if(tutorial==4.and.allocated(sheet%solution%keys)) then
+       if(.not.dirty) tutorial=0
+       return
+    endif
     tutorial=1
     do i=11,16
        if(locate(board,i,15)==0) return
