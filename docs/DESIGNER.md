@@ -7,7 +7,7 @@
 1. On the title screen choose **Deck Designer → Start Guided Build**. The first card already has a starting point and a door. Look for the six missing floor tiles.
 2. Choose the cream **Steel** tile at the top left of Parts. Drag across the gap on the bottom row. A whole brush stroke costs one undo. If you overshoot, right-drag to erase.
 3. Select the gold **Punch Card**. Place it just above your bridge on the robot's walking line.
-4. Click **Play** or press **F5**. Walk right through the card and into the green OUT door. F5 returns to the same desk. A successful run from the real start gets checked automatically.
+4. Click **Play** or press **F5**. Walk right through the card and into the green OUT door. Hold **R** for 0.75 seconds to try again. Release early to cancel. F5 returns to the same desk. A successful run from the real start gets checked automatically.
 5. Choose **Title** to name the bay. Add a description, difficulty from 1 to 5, tags and an optional creator name. The game never fills these fields from your account. Click **Save**.
 6. Try adding a tube somewhere that needs a jump. Pause for a moment. Does the old recording still work? A verified crossing can lose its tube. **Solve → Include Tube** will look for a different route.
 
@@ -15,7 +15,7 @@
 
 ## Building a bay
 
-**Create New Bay** offers a blank card, the twelve campaign templates and three examples. Try *Night Mail* for conveyors and a beam, *Park and Ride* for magnetic cores and *Ferry Service* for a moving platform. Each opens as a new copy. The original bays are read-only.
+**Create New Bay** offers a blank card, the twelve campaign templates, three small examples and two [extended tours](ADDRESS-SPACE.md). Try *Night Mail* for conveyors and a beam, *Park and Ride* for magnetic cores and *Ferry Service* for a moving platform. Each opens as a new copy. The original bays are read-only.
 
 ![Selected shuttle, travel path and property controls](designer.png)
 
@@ -53,7 +53,7 @@ Use **Command** on Mac and **Ctrl** on Windows or Linux for the shortcuts marked
 | Zoom and pan | Wheel or ±, middle-drag or pan buttons | = and − to zoom, move the grid pointer to scroll |
 | Travel | Map, Go To, Find or a bookmark | F9, Mod+G or Mod+F. Home goes to zero, Shift+Home to the entrance. |
 | Grid and connections | Grid or Links | G or L |
-| Test from start or pointer | Play or Test At | F5 or Shift+F5. R restarts. Z rewinds. F5 leaves a test. |
+| Test from start or pointer | Play or Test At | F5 or Shift+F5. Hold R for 0.75 seconds to restart. Z rewinds. F5 leaves a test. |
 | Save or save a new copy | Save or Save As | Mod+S or Mod+Shift+S |
 | Navigate | Click a labelled control | Tab or Shift+Tab, Enter to activate, F1 for the desk guide, Esc to go back |
 
@@ -95,6 +95,6 @@ Play in Custom Decks to record progress. The deck remembers the next bay and tra
 
 ## Watching a run
 
-Choose **Solution**, **Computer Run** or **My Run**. During custom play, H watches an available recording and H or Esc returns to your attempt. Space pauses, left and right select half, normal, double or quadruple speed, R restarts, a full stop advances one tick and I toggles the input display. Recordings include manual rewind and automatic recovery. The desk records up to 36,000 ticks, ten minutes at 60 Hz. A longer play can still finish without producing a tape.
+Choose **Solution**, **Computer Run** or **My Run**. During custom play, H watches an available recording and H or Esc returns to your attempt. Space pauses, left and right select half, normal, double or quadruple speed, a tap of R restarts playback immediately, a full stop advances one tick and I toggles the input display. Recordings include manual rewind and automatic recovery. The desk records up to 36,000 ticks, ten minutes at 60 Hz. A longer play can still finish without producing a tape.
 
 See [storage and recovery](USER-DATA.md), [the route solver](SOLVER.md) and [the interchange specification](FORMAT.md).

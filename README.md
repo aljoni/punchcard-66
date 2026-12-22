@@ -98,7 +98,7 @@ The six views come directly from the game renderer. The windows below show the o
 | --- | --- | --- |
 | [![Cold Start on macOS](docs/macos.png)](docs/macos.png) | [![Return Address on Windows 11](docs/windows.png)](docs/windows.png) | [![Cold Start on Debian with Openbox](docs/linux.png)](docs/linux.png) |
 
-Alex captured the Windows window during personal playtesting. The Mac and Linux windows show automated playback. Linux used Openbox on a virtual X11 display.
+These native window captures show earlier builds with the old R hint. Hold R for 0.75 seconds in v1.3. Alex captured the Windows window during personal playtesting. The Mac and Linux windows show automated playback. Linux used Openbox on a virtual X11 display.
 
 ## Controls
 
@@ -108,7 +108,7 @@ Alex captured the Windows window during personal playtesting. The Mac and Linux 
 | Space, Up or W | Jump. Tap for a short hop or hold for maximum height. |
 | E or X | After picking up the card, exchange the A and B rails. Works in midair. |
 | Z | Hold to rewind the last 15 seconds at triple speed. The blue line shows stored history. |
-| R | Restart this bay, including its clock. Also available after a clear. |
+| Hold R for 0.75 seconds | Restart the current bay from the entrance, clearing its clock and checkpoint. Release early to cancel. |
 | H | Watch this bay's solution when available. H or Esc returns to your original position. |
 | Esc | Pause or go back. Choose **Title Screen** in the original campaign or **Leave Bay** in a custom run. |
 | Arrows, Enter or Space | Navigate menus and confirm. On a clear, Enter goes forward. |
@@ -121,6 +121,10 @@ Alex captured the Windows window during personal playtesting. The Mac and Linux 
 | P / F5 | In the designer, change layers or run the creation. In a live Workbench, P pauses and F5 returns to editing. |
 | I / . / Z | In a live Workbench, toggle the analyser, advance one tick or rewind. |
 | M | Toggle music and effects together. |
+
+The orange bar fills while you hold **R**. You can keep moving and swapping rails. Pausing, opening another screen or switching away cancels the hold. For an immediate restart, choose **Esc → Restart Bay**. A tap still retries a cleared bay, restarts a custom recording or rotates a selected device while editing.
+
+![The segmented orange reset indicator and release instruction below the playing field](docs/reset.png)
 
 ## Reading the circuit
 
@@ -178,9 +182,9 @@ For distributions without SDL3, `make linux-amd64` or `make linux-arm64` uses Do
 ## Tests and architecture
 
 * `make test` retains the 22,149 original checks. The controller plays 7,916 ticks of recorded inputs across all 12 bays, collecting all 12 tubes. The tests also check collisions, rewind, solution playback, rendering and audio synthesis.
-* The same target runs 8,117 interchange checks and 151 editor checks, plus a blind [19-bay search benchmark](docs/SOLVER.md). It compares all thirty simulation registers on every original campaign tick after a save and reload.
+* The same target runs 8,117 interchange checks and 153 editor checks, plus a blind [19-bay search benchmark](docs/SOLVER.md). It compares all thirty simulation registers on every original campaign tick after a save and reload.
 * Logic Works adds 11,281 checks in the measured full run, including gate tables, feedback, the reference evaluator, restored circuit states, legacy creations, all eight challenges and display-independent playback. `make logic-art` regenerates the circuit images and animations. `make scale` measures the circuit engine.
-* Extended Address Space adds 6,592 checks covering sparse coordinates, checkpoints, legacy data, the four examples and display-independent replay. `make parity` adds 6,468 comparisons of complete machine state. `make distance` compares four separations. `make world-art` captures the new screens and gameplay clip.
+* Extended Address Space adds 6,592 checks covering sparse coordinates, checkpoints, legacy data, the four examples and display-independent replay. The same run includes 28 hold-to-reset checks and 6,468 comparisons of complete machine state. `make distance` compares four separations. `make world-art` captures the new screens and gameplay clip.
 * `make test-storage` exercises isolated synthetic profiles, migration, corrupt data, portable mode and failed writes.
 * `make smoke` opens a short automated game session, resizes the window and checks playback and pause without loading your campaign. [Test methods and manual checks](docs/TESTING.md)
 * `make designer-art` regenerates the editor stills and demonstration.

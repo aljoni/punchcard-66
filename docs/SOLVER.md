@@ -4,7 +4,7 @@
 
 In Deck Designer, choose **Solve**. Pick **Any Completion**, **Include Tube** or **Beat Best Time**. The last option needs a recording to beat. It seeks a strictly shorter crossing and may leave a tube behind. Choose a budget and press **Start Search**. You can stop with Esc. The desk shows elapsed milliseconds, attempted states, the leading objective and the greatest number of objectives reached.
 
-Choose **Watch Computer** for a successful search. Space pauses, a full stop steps, arrows change playback speed, I shows controller inputs, R restarts and Esc returns. Save the bay to retain that route alongside your creator recording. Use **Export Computer Run** before searching again to keep a separate copy. An unsuccessful or cancelled search leaves the previous checked route alone. A computer run never awards a best time, player tube or creator completion.
+Choose **Watch Computer** for a successful search. Space pauses, a full stop steps, arrows change playback speed, I shows controller inputs, a tap of R restarts the recording and Esc returns. Save the bay to retain that route alongside your creator recording. Use **Export Computer Run** before searching again to keep a separate copy. An unsuccessful or cancelled search leaves the previous checked route alone. A computer run never awards a best time, player tube or creator completion.
 
 ## How it searches
 

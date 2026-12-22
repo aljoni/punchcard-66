@@ -9,6 +9,10 @@ Build across multiple floors, put a counter a million cells away and follow its 
 * Empty creations now expand in every direction. Use the wheel, middle-drag, F to fit, Shift+F for a selection or Home to get back. Use **Map** to jump by coordinates, label a device, name a region or follow a wire.
 * Place a **Flag** above steel or tape to bank the current world. On a loss the game restores the last flag. Rewind goes back as far as the flag or the end of the tape. Use **Fence** and **Fall Limit** to set the safe area.
 
+## A safer restart
+
+Hold **R** for **0.75 seconds** in a bay, playtest or live Workbench. Release before the orange bar fills to keep playing. The hold resets once, even if you keep the key down. Pausing, switching screens or losing focus cancels it. E still swaps immediately. **Restart Bay** in the pause menu, **Retry** after a clear, playback restart and editor rotation stay immediate.
+
 ## Compatibility and limits
 
 Back up the whole profile before upgrading. Keep the same storage mode. Replace the Mac application or portable game files without removing userdata or portable.flag. On Windows run the newer installer under the same user. Debian packages upgrade in place. Existing bounded worlds keep their behaviour. Save a copy before expanding one. A deck with an expanded member needs v1.3 or later. Sharing unverified creations is still allowed.

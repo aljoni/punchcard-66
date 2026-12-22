@@ -38,6 +38,8 @@ A native GNU Fortran main program owns the window loop. It pumps SDL3 events, ad
 
 The fixed-form entry point is `cycle(dir,jump,swap)`. A direction of −1, 0 or 1, a jump level, and a one-tick phase pulse specify the entire input. Event polling keeps held keys separate from fresh presses. This lets a quick tap survive until the next tick. A late presentation can catch up by several ticks. The driver caps the backlog at four intervals so a stall cannot cause a long burst of unseen play. Losing keyboard focus pauses a live game.
 
+The window supplies monotonic nanosecond timestamps to the controller. Only a fresh R press in a playable bay or live Workbench arms the reset. Key release checks the interval even between ticks. At 750 ms the controller consumes one request and ignores repeats until the next press. A pause, change of screen or focus loss clears it. The meter belongs to the interface. It never enters the simulation registers, solver, rewind or recording format. `tests/reset.f90` drives the same path with controlled timestamps.
+
 On wired boards `clock_board` samples pre-motion contacts and the E pulse, evaluates a full synchronous step and applies driven tiles before movement. Unit-free sheets still run the circuit and loose cores. The fixed-step driver can fall behind wall time. It never advances a logical counter to compensate for a missed frame.
 
 1. Move the shuttle under a standing robot by the difference between two samples of its triangle wave. Each end has a short dwell.
@@ -110,12 +112,12 @@ All game implementation is Fortran. Run `make count` for physical lines, includi
 | Source category | Files | Lines |
 | --- | ---: | ---: |
 | Fixed-form game and includes | 7 | 1,115 |
-| Free-form game and includes, with bindings | 30 | 9,869 |
-| Fortran tests and route generator | 11 | 2,350 |
-| Fortran artwork and capture tools | 4 | 282 |
-| **All Fortran** | **52** | **13,616** |
+| Free-form game and includes, with bindings | 30 | 9,948 |
+| Fortran tests and route generator | 12 | 2,508 |
+| Fortran artwork and capture tools | 4 | 290 |
+| **All Fortran** | **53** | **13,861** |
 | Shell scripts | 7 | 509 |
-| Makefile | 1 | 192 |
+| Makefile | 1 | 197 |
 | PowerShell | 1 | 190 |
 | NSIS | 1 | 235 |
 | Windows resources | 1 | 36 |
