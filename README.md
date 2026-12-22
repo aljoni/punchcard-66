@@ -23,10 +23,14 @@ Recover each bay's gold Key Card, rewire its platforms and reach the **OUT** doo
 | Tune the controls | Pick a terminal, wire it and follow its signal |
 | --- | --- |
 | ![Using the pad to adjust response, rebind an action and check both sticks](docs/operator/operator.gif) | ![Selecting the twelfth output, connecting a lamp and preparing stock](docs/operator/wire.gif) |
+| **Check the sticks and triggers** | **Give your creation a name** |
+| ![Live Test showing stick travel, triggers and active contacts](docs/operator/diagnostics.png) | ![Typing SHIFT 6 on the built-in operator keyboard](docs/operator/typing.png) |
 
 * Connect an SDL3 gamepad and press **Menu** on the title screen. Choose **Input** with the west face button, or press **F4** on a keyboard. Adjust both sticks, change bindings or try a short vibration test.
 * Use the D-pad for one cell at a time, the right stick for fine positioning and **View** for editor commands. Name creations, jump to coordinates and share through the local exchange folder with the built-in keyboard.
 * **Lost the picture?** Hold **View + Menu** together for 1.2 seconds or press **F12** for Safe Classic. Keep holding to 3.5 seconds to reach the fixed input controls.
+
+The demonstrations use virtual SDL gamepads and frames drawn by the game. Physical controller testing is pending. Labels, battery status and vibration depend on your device and its driver.
 
 [Illustrated controller guide, troubleshooting and hardware checklist](docs/CONTROLLER.md) · [How the game renders its own promotional artwork in Fortran](DEVELOPMENT.md#let-the-game-print-its-own-cover)
 
@@ -135,7 +139,7 @@ Choose **Deck Designer → Start Guided Build**. Unit 06 walks you through your 
 
 ## Download and play
 
-Choose the version you want under **Releases** and expand **Assets**. This branch describes the v1.6.0 development candidate. Check the version before downloading. Gamepad controls need v1.6.0 or later. The source archives are for developers. Players need one of the following downloads.
+Choose the version you want under **Releases** and expand **Assets**. Choose v1.6.0 or later for gamepad support. The source archives are for developers. Players need one of the following downloads.
 
 | System | Download | Start the game |
 | --- | --- | --- |

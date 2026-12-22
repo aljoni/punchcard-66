@@ -11,7 +11,7 @@ stage=build/win-stage/Punchcard66
 # A unique staging root prevents old DLLs surviving a rebuild.
 if [[ -e build/win-stage ]]; then mv build/win-stage "$(mktemp -d build/old-stage.XXXXXX)/previous"; fi
 mkdir -p "$stage/Licenses"
-make test test-storage all
+make test test-storage all test-pad-only test-social-preview
 cp build/punchcard66.exe "$stage/"
 strip --strip-debug "$stage/punchcard66.exe"
 cp packaging/windows/PLAY.txt LICENSE NOTICE THIRD-PARTY.md "$stage/"

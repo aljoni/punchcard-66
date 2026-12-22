@@ -2,6 +2,8 @@
 
 You can run the night shift from the sofa. Connect a gamepad, jump for a lift, punch a card and wire its reader into a circuit. Give the machine a name and save it without getting up.
 
+![Wiring a clock, a reader and a lamp using a virtual controller](https://raw.githubusercontent.com/aljoni/punchcard-66/v1.6.0/docs/operator/wire.gif)
+
 ## Start here
 
 * **Press Menu at the title.** The west face button opens Operator Input. Check a stick in Live Test, change a binding or adjust how quickly menus repeat. North opens Display Lab from Settings.
@@ -12,7 +14,7 @@ You can run the night shift from the sofa. Connect a gamepad, jump for a lift, p
 
 **Need to recover?** Hold View + Menu for 1.2 seconds for Safe Classic. Hold to 3.5 seconds to open Input, release, then tap Menu twice to restore all controls. Keyboard users can press F12 or open Input with F4 and press F1 twice.
 
-The [illustrated controller guide](docs/CONTROLLER.md) covers the default layout, wiring and troubleshooting. Controller labels, battery readings and vibration depend on the SDL mapping and driver. Automated checks use virtual controllers. Physical feel and device-specific support need hardware testing. Some existing keyboard legends remain on engineering controls.
+The [illustrated controller guide](https://github.com/aljoni/punchcard-66/blob/v1.6.0/docs/CONTROLLER.md) covers the default layout, wiring and troubleshooting. Controller labels, battery readings and vibration depend on the SDL mapping and driver. Automated checks use virtual controllers. Physical feel and device-specific support need hardware testing. Some existing keyboard legends remain on engineering controls.
 
 For developers, `make social-preview` prints the game's own cover with the Fortran renderer. The new controls reuse the existing simulation. The 28 bays, recording formats, lift contact rules and original keyboard routes are retained.
 

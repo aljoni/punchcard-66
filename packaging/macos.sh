@@ -6,7 +6,7 @@ app="PUNCHCARD '66.app"
 out=dist/PUNCHCARD-66-macOS-arm64.zip
 version=$(cat VERSION)
 mkdir -p dist build
-make FC="${FC:-gfortran}" test test-storage app
+make FC="${FC:-gfortran}" test test-storage app test-pad-only test-social-preview
 test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$version"
 test "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" = "$version"
 # Archive the bundle alone, without Finder metadata or portable profiles.

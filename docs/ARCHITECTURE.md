@@ -161,7 +161,7 @@ All game implementation is Fortran. Run `make count` for physical lines, includi
 | Fortran artwork and capture tools | 6 | 555 |
 | **All Fortran** | **83** | **22,349** |
 | Shell scripts | 10 | 764 |
-| Makefile | 1 | 233 |
+| Makefile | 1 | 235 |
 | PowerShell | 1 | 234 |
 | NSIS | 1 | 235 |
 | Windows resources | 1 | 36 |

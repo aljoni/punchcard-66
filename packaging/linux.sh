@@ -9,7 +9,7 @@ deb=/tmp/deb
 cp /src/VERSION /src/LICENSE /src/NOTICE /src/THIRD-PARTY.md .
 cp -R /src/src /src/tests /src/Makefile /src/packaging .
 make test test-storage
-make LDFLAGS="-Wl,--disable-new-dtags,-rpath,'\$\$ORIGIN/lib'"
+make LDFLAGS="-Wl,--disable-new-dtags,-rpath,'\$\$ORIGIN/lib'" all test-pad-only test-social-preview
 mkdir -p "$dist/lib" "$dist/licenses" "$deb/DEBIAN" "$deb/opt" "$deb/usr/bin" \
     "$deb/usr/share/applications" "$deb/usr/share/icons/hicolor/256x256/apps"
 cp build/punchcard66 "$dist/"

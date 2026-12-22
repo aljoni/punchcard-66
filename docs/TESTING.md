@@ -21,7 +21,7 @@ Run `make test test-storage test-social-preview` in a clean checkout. The v1.5.0
 
 [The virtual controller](../tests/seat.f90) uses SDL joystick attachment and button and axis updates. It polls events, calls the production input tick and draws the UI on every frame. It can read the current focus, robot and tool state for navigation and assertions. It drives the first bay by translating existing recorded commands into button levels. The driver enters the paper bays, punches a card and loads the reader using the on-screen controls. The full test also captures a keyboard key and mouse button, checks prompt switching and focus loss and tests thirty editor size and UI scale combinations. Threshold tests cover one unit below, at and above each integer percentage from 1 to 99.
 
-For a dedicated controller-only run use a fresh directory each time.
+Run `make test-pad-only` to repeat the dedicated controller-only route that runs in every package build. To run the test binary directly, use a fresh directory each time.
 
 ```sh
 make build/seat

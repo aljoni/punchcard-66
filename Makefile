@@ -52,7 +52,9 @@ build/checked/.ready: Makefile $(GAME) src/sdl3.f90 $(INC) build/demo.inc
 	touch $@
 $(addprefix build/,$(CHECKS)): build/%: tests/%.f90 build/checked/.ready
 	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/checked -Ibuild -Jbuild/checked $< build/checked/*.o -o $@ $(SDL_LIBS)
-.PHONY: test-operator
+.PHONY: test-operator test-pad-only
+test-pad-only: build/seat
+	@d=$$(mktemp -d build/pad-only.XXXXXX) && cd "$$d" && ../seat --pad-only
 test-operator: build/seat
 	@d=$$(mktemp -d build/operator.XXXXXX) && cd "$$d" && ../seat
 test: test-operator build/landings build/paper build/optics build/check build/interchange build/designer build/solver build/logic build/world build/reset build/parity
