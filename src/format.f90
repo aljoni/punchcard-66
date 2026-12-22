@@ -3,7 +3,7 @@ module deck_format
   use recordings
   use pc_files
   implicit none
-  integer,parameter :: max_file=1600000
+  integer,parameter :: max_file=2000000
   character,parameter :: lf=achar(10)
   character(*),parameter :: sim='1'
 contains
@@ -87,13 +87,15 @@ contains
          enddo
          id=checkword(buf(start_at:n))
          if(kind=='RUN'.and.allocated(p%personal%keys)) then
-            call put_route(p%personal)
+            call put_route(p%personal,'PLAYER')
+            call put('UNVERIFIED')
          else
-            call put_route(p%solution)
+            call put_route(p%solution,'CREATOR')
+            call put_route(p%computer,'COMPUTER')
          endif
          if(kind=='LOCAL') then
             call put(num(p%best)//' '//num(p%found))
-            call put_route(p%personal)
+            call put_route(p%personal,'PLAYER')
          endif
        end associate
     enddo
@@ -110,10 +112,11 @@ contains
       call put(trim(a%name)); call put(trim(a%author)); call put(trim(a%note))
       call put(trim(a%tags)); call put(num(a%rating))
     end subroutine
-    subroutine put_route(r)
-      type(route) r
+    subroutine put_route(r,origin)
+      character(*) origin
+      type(input_run) r
       if(allocated(r%keys)) then
-         call put('RUN '//num(id)//' '//r%keys)
+         call put(merge('REPLAY ','DIRECT ',r%rechecked)//origin//' '//num(id)//' '//r%keys)
       else
          call put('UNVERIFIED')
       endif
@@ -131,7 +134,7 @@ contains
     logical ok
     character(:),allocatable :: s
     character(5) kind
-    err='EMPTY OR TOO LARGE / USE A P66 FILE UNDER 1.6 MB'
+    err='EMPTY OR TOO LARGE / USE A P66 FILE UNDER 2 MB'
     if(len(data)<20.or.len(data)>max_file) return
     ok=.true.; pos=1
     call take(24)
@@ -176,14 +179,15 @@ contains
          if(.not.safe_layout(b)) return
          id=checkword(data(first:pos-1))
          err='RECORDING DOES NOT MATCH THIS BAY'
-         call read_route(p%solution)
-         if(kind=='RUN'.and..not.allocated(p%solution%keys)) return
+         call read_route(p%solution,'CREATOR')
+         call read_route(p%computer,'COMPUTER')
+         if(kind=='RUN'.and..not.allocated(p%solution%keys).and..not.allocated(p%computer%keys)) return
          if(.not.ok) return
          if(local) then
             call numbers(2)
             if(.not.ok.or.a(2)>1.or.a(1)>99999999) return
             p%best=a(1); p%found=a(2)
-            call read_route(p%personal)
+            call read_route(p%personal,'PLAYER')
             if(.not.ok) return
          endif
        end associate
@@ -197,6 +201,9 @@ contains
        associate(p=>v%bays(i))
          if(allocated(p%solution%keys)) then
             if(.not.check_route(p%plan,p%solution)) return
+         endif
+         if(allocated(p%computer%keys)) then
+            if(.not.check_route(p%plan,p%computer)) return
          endif
          if(allocated(p%personal%keys)) then
             if(.not.check_route(p%plan,p%personal)) return
@@ -245,13 +252,20 @@ contains
       call take(48); meta%tags=s; ok=ok.and.printable(s)
       call numbers(1); meta%rating=a(1); ok=ok.and.a(1)>=1.and.a(1)<=5
     end subroutine
-    subroutine read_route(r)
-      type(route) r
+    subroutine read_route(r,origin)
+      character(*) origin
+      type(input_run) r
       integer k
       character(:),allocatable :: prefix
-      call take(max_ticks+16)
+      call take(max_ticks+32)
       if(.not.ok.or.s=='UNVERIFIED') return
-      prefix='RUN '//num(id)//' '; k=len(prefix)
+      r%rechecked=index(s,'REPLAY ')==1
+      prefix=merge('REPLAY ','DIRECT ',r%rechecked)//origin//' '//num(id)//' '
+      if(kind=='RUN'.and.origin=='CREATOR'.and.index(s,'DIRECT PLAYER ')==1) then
+         prefix='DIRECT PLAYER '//num(id)//' '
+         r%rechecked=.true.
+      endif
+      k=len(prefix)
       ok=.false.
       if(len(s)<=k.or.len(s)>k+max_ticks) return
       if(s(:k)/=prefix) return

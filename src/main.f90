@@ -3,6 +3,7 @@ program punchcard
   use iso_c_binding
   use sdl3
   use display
+  use desktop_input
   use controller
   implicit none
   type(c_ptr) :: window,renderer,texture,stream
@@ -14,7 +15,7 @@ program punchcard
   integer(c_int64_t) :: due,now,started
   integer(c_int16_t),target :: samples(800)
   logical(c_bool) :: ok,full
-  logical :: smoke
+  logical :: smoke,desk_smoke
   integer :: key,pending,frames,queued,packets,steps
   character(40) :: arg
   call get_command_argument(1,arg)
@@ -22,16 +23,28 @@ program punchcard
      include 'version.inc'
      stop
   endif
-  smoke=arg=='--smoke'.or.arg=='--smoke-portable'
-  if(arg=='--smoke-portable') then
+  desk_smoke=arg=='--designer-smoke'
+  smoke=desk_smoke.or.arg=='--smoke'.or.arg=='--smoke-portable'
+  if(arg=='--smoke-portable'.or.arg=='--check-upgrade') then
      call discover(files)
      if(.not.files%portable) error stop 'Missing portable flag'
      call read_profile(files,bests,bottles,mute)
      if(files%blocked) error stop 'Portable data unavailable'
      print '(a)', 'PASS portable path'
+     if(arg=='--check-upgrade') then
+        if(any(bests<=0).or.any(bottles/=1).or.mute/=1) error stop 'old synthetic profile'
+        call studio_start
+        call read_index
+        call preview_file
+        if(.not.load_ok) error stop 'missing custom bay'
+        if(verification(reader%bays(1))/=creator_bay) error stop 'custom creator proof'
+        print '(a)','PASS upgrade, all campaign records, sound setting and custom bay'
+        stop
+     endif
   endif
   writing=.not.smoke
   if(writing) call recover
+  if(writing) call studio_start
   call loadrm(1)
   call check(SDL_Init(32),'video')
   window=SDL_CreateWindow("PUNCHCARD '66"//c_null_char,1024,576,8224_c_int64_t)
@@ -65,7 +78,15 @@ program punchcard
         words=transfer(event,words)
         select case(words(1))
         case(256,close_request)
-           quit=.true.
+           call request_close
+        case(1024:1027)
+           call mouse_event(renderer,event)
+        case(771)
+           call receive_text(event(4))
+        case(4096)
+           call receive_drop(event(6))
+        case(file_event)
+           call dialog_event(event)
         case(focus_lost)
            if(.not.smoke) call focus_pause
         case(key_down,key_up)
@@ -74,12 +95,15 @@ program punchcard
            if(words(1)==key_down) then
               if(.not.held(key).and.ibits(words(10),8,8)==0) hit(key)=.true.
               held(key)=.true.
+              ! Snapshot modifiers on the event even for a very short chord.
+              if(iand(words(9),int(z'0CC0'))/=0) hit(224)=.true.
+              if(iand(words(9),3)/=0) hit(225)=.true.
            else
               held(key)=.false.
            endif
         end select
      enddo
-     if(hit(fkey).or.hit(68)) then
+     if((hit(fkey).or.hit(68)).and..not.typing.and.dialog==0) then
         full=.not.full
         ok=SDL_SetWindowFullscreen(window,full)
         if(.not.ok) full=.not.full
@@ -87,7 +111,11 @@ program punchcard
      now=SDL_GetTicksNS()
      due=max(due,now-4*step)
      do while(due<=now)
-        if(smoke) call exercise
+        if(desk_smoke) then
+           call exercise_desk
+        else if(smoke) then
+           call exercise
+        endif
         call step_game
         if(sound>0) pending=sound
         due=due+step
@@ -104,6 +132,7 @@ program punchcard
            packets=packets+1; queued=queued+1600
         enddo
      endif
+     call dialog_tick(window)
      call paint
      pixels=pic
      call check(SDL_UpdateTexture(texture,c_null_ptr,c_loc(pixels),2048),'upload')
@@ -135,6 +164,40 @@ contains
        write(*,'(a)',advance='no') message(j)
     enddo
     error stop 1
+  end subroutine
+  subroutine exercise_desk
+    select case(steps)
+    case(8)
+       call exercise_pointer(renderer,82,227)
+    case(20)
+       if(view/=studio_home) error stop 'missing desk'
+       call exercise_pointer(renderer,110,78)
+    case(35)
+       if(view/=catalogue) error stop 'missing templates'
+       call exercise_pointer(renderer,379,177)
+    case(46)
+       if(view/=workbench) error stop 'missing canvas'
+       call check(SDL_SetWindowSize(window,512,288),'minimum size')
+    case(67)
+       call exercise_pointer(renderer,420,180)
+    case(80)
+       call exercise_pointer(renderer,254,196)
+       if(count(marks)/=1) error stop 'minimum size selection'
+       call check(SDL_SetWindowSize(window,915,661),'non-integral size')
+    case(114)
+       call exercise_pointer(renderer,454,229)
+    case(130)
+       if(.not.testing.or.view/=running) error stop 'letterboxed playtest'
+       hit(62)=.true.
+    case(148)
+       if(view/=workbench.or.count(marks)/=1) error stop 'restore selection'
+       call check(SDL_SetWindowSize(window,1024,576),'restore size')
+    case(180)
+       call exercise_pointer(renderer,418,60)
+       if(tool/=1) error stop 'palette selection'
+       print '(a)','PASS designer window, pointer, selection and playtest'
+       quit=.true.
+    end select
   end subroutine
   subroutine exercise
     select case(steps)

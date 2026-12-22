@@ -1,16 +1,15 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module controller
-  use panel
+  use studio_controls
   implicit none
-  ! Physical SDL scancodes. Edge pulses survive until a simulation tick.
-  logical :: held(0:511)=.false.,hit(0:511)=.false.
-  integer,parameter :: ka=4,kd=7,ke=8,kh=11,km=16,kr=21,ks=22,kw=26,kx=27,kz=29, &
-       enter=40,esc=41,space=44,fkey=9,right=79,left=80,down=81,up=82
-  integer :: sound=0
 contains
   subroutine focus_pause
     held=.false.; hit=.false.
+    if(drag/=0) call stroke_end
     if(view/=running) return
+    if(watching) then
+       freeze=.true.; return
+    endif
     if(replay>0) call stop_demo
     call show_screen(paused)
   end subroutine
@@ -28,10 +27,41 @@ contains
     integer dy,dx,dir,jump,swap,n,old
     logical accept
     clock60=clock60+1; scene_time=scene_time+1
-    notice=max(0,notice-1); sound=0
+    notice=max(0,notice-1); sound=editor_sound; editor_sound=0
+    toast_ticks=max(0,toast_ticks-1)
+    if(dialog/=0) goto 90
+    if(question/=0) then
+       if(hit(esc).or.hit(17)) call confirm(.false.)
+       if(hit(28)) call confirm(.true.)
+       goto 90
+    endif
+    if(export_alert) then
+       if(hit(esc)) call action(cancel)
+       if(hit(enter)) call action(proceed_export)
+       if(hit(62)) call action(test_instead)
+       if(hit(22)) call action(check_instead)
+       goto 90
+    endif
+    if(view==workbench.and.drag==0) call validate_slice
+    if(dirty.and.drag==0.and.job%n>0) then
+       since_save=since_save+1
+       if(since_save>=1800) then
+          accept=save_job(.false.,.true.)
+          since_save=0
+       endif
+    endif
     dy=merge(1,0,hit(down).or.hit(ks))-merge(1,0,hit(up).or.hit(kw))
     dx=merge(1,0,hit(right).or.hit(kd))-merge(1,0,hit(left).or.hit(ka))
     accept=hit(enter).or.hit(space).or.hit(88)
+    if(view>=studio_home.and.view/=custom_end) then
+       call studio_keys(dx,dy,accept)
+       if(view==workbench) call lesson_step
+       if(view==solver_view) call solve_tick
+       goto 90
+    endif
+    if(custom.and.hit(62).and.testing) then
+       call exit_custom; goto 90
+    endif
     if(hit(km)) then
        mute=1-mute; notice=64
        call persist(.true.)
@@ -39,13 +69,13 @@ contains
     endif
     if(view/=running.and.accept) sound=10
     if(view==title.or.view==paused) then
-       n=merge(4,5,view==title)
+       n=merge(6,5,view==title)
        cursor=modulo(cursor-1+dy,n)+1
        if(dy/=0) sound=9
     endif
     select case(view)
     case(title)
-       if(hit(esc)) cursor=4
+       if(hit(esc)) cursor=6
        if(accept) then
           select case(cursor)
           case(1)
@@ -53,8 +83,12 @@ contains
           case(2)
              call bay_index
           case(3)
-             call change_screen(guide,title)
+             call library_open(0)
           case(4)
+             call show_screen(studio_home)
+          case(5)
+             call change_screen(guide,title)
+          case(6)
              quit=.true.
           end select
        endif
@@ -70,24 +104,49 @@ contains
     case(guide)
        if(accept.or.hit(esc)) call show_screen(return_to)
     case(paused)
-       if(hit(esc)) then
+       if(hit(14).and.custom.and.job%collection.and..not.testing) then
+          call action(skip_bay)
+       else if(hit(esc)) then
           call show_screen(running)
        else if(accept) then
           select case(cursor)
           case(1)
              call show_screen(running)
           case(2)
-             n=room; call start(n)
+             if(custom) then
+                call restart_custom
+             else
+                n=room; call start(n)
+             endif
           case(3)
              call change_screen(guide,paused)
           case(4)
-             call play_demo
+             call solution
           case(5)
-             call show_screen(title)
+             if(custom) then
+                call exit_custom
+             else
+                call show_screen(title)
+             endif
           end select
        endif
     case(running)
-       if(replay/=0) then
+       if(watching) then
+          if(hit(kh).or.hit(esc)) then
+             call leave_film
+          else
+             if(hit(space)) freeze=.not.freeze
+             if(hit(kr)) call rewind_film
+             if(dx>0) speed=min(4,max(1,speed*2))
+             if(dx<0) speed=speed/2
+             if(hit(12)) show_input=.not.show_input
+             if(hit(55)) then
+                freeze=.true.; step_film=.true.
+             endif
+             call project_frame(sound)
+          endif
+          if(.not.watching.and.watch_return/=0) call exit_custom
+       else if(replay/=0) then
           if(hit(kh).or.hit(esc)) then
              call stop_demo
           else
@@ -98,41 +157,43 @@ contains
        else if(hit(esc)) then
           call show_screen(paused)
        else if(hit(kr)) then
-          n=room; call start(n)
+          if(custom) then
+             call restart_custom
+          else
+             n=room; call start(n)
+          endif
           sound=10
        else if(hit(kh).and.dead==0) then
-          call play_demo
-       else if(held(kz).or.hit(kz)) then
-          if(rewinding==0.and.available>0) sound=11
-          call back(3)
-          elapsed=elapsed+1
-       else if(dead/=0) then
-          error_time=error_time+1
-          elapsed=elapsed+1
-          if(error_time>=27) then
-             ! Start before takeoff, not in free fall over a live wire.
-             call back(36)
-             do while(ground==0.and.available>0)
-                call back(1)
-             enddo
-             call back(9)
-             sound=11
-          endif
+          call solution
        else
-          rewinding=max(0,rewinding-1)
-          elapsed=elapsed+1
           dir=merge(1,0,held(right).or.held(kd).or.hit(right).or.hit(kd)) - &
               merge(1,0,held(left).or.held(ka).or.hit(left).or.hit(ka))
           jump=merge(1,0,held(space).or.held(up).or.held(kw).or.hit(space).or.hit(kw).or.hit(up))
           swap=merge(1,0,hit(ke).or.hit(kx))
-          call record_frame
-          call cycle(dir,jump,swap)
-          if(noise/=0) sound=noise
-          if(dead/=0) death_count=death_count+1
-          if(won/=0) call finish_room
+          n=dir+1+4*jump+8*swap
+          if(held(kz).or.hit(kz)) n=15
+          if(custom.and.elapsed<max_ticks) captured(elapsed+1:elapsed+1)=alphabet(n+1:n+1)
+          call advance(n,sound)
+          if(won/=0) then
+             if(custom) then
+                call complete_custom
+             else
+                call finish_room
+             endif
+          endif
        endif
+    case(custom_end)
+       if(accept.or.hit(esc)) call exit_custom
     case(cleared)
-       if(accept.and.scene_time>15) then
+       if(custom) then
+          if(accept.and.scene_time>15) then
+             call custom_next
+          else if(hit(kr)) then
+             call restart_custom
+          else if(hit(esc)) then
+             call exit_custom
+          endif
+       else if(accept.and.scene_time>15) then
           if(room==nroom) then
              call show_screen(ending)
              sound=12
@@ -148,6 +209,19 @@ contains
        if(accept) call bay_index
        if(hit(esc)) call show_screen(title)
     end select
-    hit=.false.
+90  hit=.false.
+  end subroutine
+  subroutine solution
+    if(.not.custom) then
+       call play_demo
+    else if(allocated(sheet%solution%keys).and..not.from_here) then
+       call watch_route(sheet%solution)
+    else if(allocated(sheet%computer%keys).and..not.from_here) then
+       call watch_route(sheet%computer,.true.)
+    else if(allocated(sheet%personal%keys).and..not.from_here) then
+       call watch_route(sheet%personal)
+    else
+       call tell('NO RECORDING FOR THIS START')
+    endif
   end subroutine
 end module

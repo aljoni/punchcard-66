@@ -7,8 +7,9 @@ module panel
   include 'demo.inc'
   integer,parameter :: title=1,index_view=2,guide=3,running=4,paused=5,cleared=6,ending=7
   integer,parameter :: studio_home=8,workbench=9,library=10,catalogue=11,binder=12,designer_help=13
-  integer,parameter :: custom_end=14,details=15
+  integer,parameter :: custom_end=14,details=15,solver_view=16
   logical :: custom=.false.,testing=.false.,previewing=.false.,watching=.false.,freeze=.false.
+  logical :: computer_film=.false.,failed_film=.false.,show_input=.false.,step_film=.false.
   integer :: speed=1,scrollx=0,watch_at=0
   integer :: view=title,cursor=1,sel=1,clock60=0,unlocked=1,bests(nroom)=0,bottles(nroom)=0
   integer :: scene_time=0,return_to=title,replay=0,remaining=0,saved(nreg),replay_end=0

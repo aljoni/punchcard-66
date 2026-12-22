@@ -32,13 +32,14 @@ module layouts
      integer :: width=32,style=1,serial=1,n=0
      type(component) :: obj(capacity)
   end type
-  type route
+  type input_run
      character(:),allocatable :: keys
      integer :: prize=0
+     logical :: rechecked=.false.
   end type
   type page
      type(layout) :: plan
-     type(route) :: solution,personal
+     type(input_run) :: solution,personal,computer
      integer :: best=0,found=0
   end type
   type volume

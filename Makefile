@@ -17,9 +17,10 @@ CORE = src/decks.f src/engine.f
 INC = src/machine.inc src/paint.inc
 STORE = src/filesystem.f90 src/storage.f90
 GAME = $(CORE) $(STORE) src/raster.f src/sprites.f src/synth.f src/panel.f90 \
-       src/layout.f90 src/recordings.f90 src/format.f90 \
-       src/cabinet.f90 src/playfield.f90 src/display.f90 src/controller.f90
-SRC = $(GAME) src/sdl3.f90 src/main.f90
+       src/layout.f90 src/search.f90 src/recordings.f90 src/format.f90 \
+       src/library.f90 src/proofs.f90 src/editor.f90 src/studio.f90 src/controls.f90 src/controller.f90 \
+       src/cabinet.f90 src/playfield.f90 src/workstation.f90 src/display.f90
+SRC = $(GAME) src/dialogs.f90 src/sdl3.f90 src/main.f90
 BIN = build/punchcard66$(if $(RES),.exe)
 DEBUG = -std=legacy -O1 -g -fcheck=all -ftrapv -ffpe-trap=invalid,zero,overflow
 .PHONY: all run test smoke clean
@@ -45,9 +46,11 @@ clean:
 build/check: $(GAME) $(INC) tests/check.f90 build/demo.inc
 	mkdir -p build/test-modules
 	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/test-modules -Ibuild -Jbuild/test-modules $(GAME) tests/check.f90 -o $@ $(SDL_LIBS)
-test: build/check build/interchange
+test: build/check build/interchange build/designer build/solver
 	./build/check
 	./build/interchange
+	./build/designer
+	./build/solver 2 2
 
 .PHONY: app art count
 build/prints: $(GAME) $(INC) tools/prints.f90 build/demo.inc
@@ -122,3 +125,23 @@ test-storage: $(STORE) tests/storage.f90 | build
 build/interchange: $(GAME) $(INC) tests/interchange.f90 build/demo.inc
 	mkdir -p build/format-modules
 	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/format-modules -Ibuild -Jbuild/format-modules $(GAME) tests/interchange.f90 -o $@ $(SDL_LIBS)
+
+build/designer: $(GAME) $(INC) tests/designer.f90 build/demo.inc
+	mkdir -p build/desk-modules
+	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/desk-modules -Ibuild -Jbuild/desk-modules $(GAME) tests/designer.f90 -o $@ $(SDL_LIBS)
+.PHONY: designer-art
+designer-art: build/designer
+	./build/designer --capture
+	@set -e; for name in designer desk solver; do \
+	  ffmpeg -v error -y -i build/$$name.ppm -vf scale=1024:576:flags=neighbor -compression_level 9 docs/$$name.png; \
+	done
+	ffmpeg -v error -y -f rawvideo -pixel_format bgr0 -video_size 512x288 -framerate 12 \
+	  -i build/edit.bgr0 -vf "split[p][q];[p]palettegen=max_colors=160[pal];[q][pal]paletteuse=dither=none:diff_mode=rectangle" -loop 0 docs/edit.gif
+	$(RM) build/edit.bgr0
+
+.PHONY: benchmark
+benchmark: build/solver
+	./build/solver 2 2
+build/solver: $(GAME) $(INC) tests/solver.f90 build/demo.inc
+	mkdir -p build/solver-modules
+	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/solver-modules -Ibuild -Jbuild/solver-modules $(GAME) tests/solver.f90 -o $@ $(SDL_LIBS)

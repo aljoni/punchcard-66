@@ -213,8 +213,8 @@ contains
     call box(0,0,512,27,ink)
     call box(0,26,512,1,steelc)
     call soft(6,5,32,16,orange)
-    call center(22,9,two(room),1,ink)
-    call stamp(46,9,label,1,milk)
+    call center(22,9,merge('DD',two(room),custom),1,ink)
+    call stamp(46,9,label(:20),1,milk)
     x=182
     if(phase==0) then
        call frame(x-8,8,16,10,steelc)
@@ -255,7 +255,7 @@ contains
     if(custom.and.dead==0.and.rewinding==0) then
        msg='COLLECT THE CARD AND OPEN OUT'
        if(ready()) msg='CIRCUIT LIVE   REACH THE GREEN EXIT'
-       if(testing) msg='F5 EDIT    R RESET    Z REWIND'
+       if(testing) msg='F5 EDIT    Z REWIND'
     endif
     call stamp(10,271,msg,1,merge(peach,paper,dead/=0))
     call stamp(371,271,'R RESET',1,frost)
@@ -263,8 +263,22 @@ contains
     if(custom.and.tx<0) call box(296,1,55,24,ink)
     if(watching) then
        call box(0,263,512,24,ink)
-       call stamp(9,271,merge('PAUSED  ','PLAYBACK',freeze)//'  '//two(speed)//'X',1,gold)
-       call stamp(110,271,'SPACE PAUSE   ARROWS SPEED   R RESTART   ESC BACK',1,mint)
+       call stamp(9,271,merge('PAUSED  ','PLAYBACK',freeze),1,gold)
+       call stamp(62,271,merge('0.5X',two(speed)//'X ',speed==0),1,ice)
+       call stamp(97,271,'SPACE PAUSE  ARROWS SPEED  . STEP  I KEYS  R RESTART  ESC BACK',1,mint)
+       if(computer_film.or.failed_film.or.show_input) then
+          call box(0,0,512,26,ink)
+          call stamp(9,9,merge('COMPUTER SOLUTION','RECORDED PLAYBACK',computer_film),1,gold)
+          if(failed_film) call stamp(126,9,'FAILED TAPE',1,red)
+          if(show_input) then
+             call stamp(210,9,'LEFT',1,merge(milk,blue,mod(walkmask,4)==0))
+             call stamp(246,9,'RIGHT',1,merge(milk,blue,mod(walkmask,4)==2))
+             call stamp(288,9,'JUMP',1,merge(milk,blue,btest(walkmask,2)))
+             call stamp(324,9,'SWAP',1,merge(orange,blue,btest(walkmask,3)))
+             if(walkmask==15) call stamp(364,9,'REWIND',1,sky)
+          endif
+          call stamp(444,9,watch(watch_at),1,paper)
+       endif
     else if(replay>0) then
        call box(0,263,512,24,ink)
        call stamp(9,271,'PLAYBACK',1,gold)

@@ -37,6 +37,27 @@ program interchange
        call require(err/='','false completion')
      end associate
   enddo
+  a%bays(1)%solution%keys=repeat('1',max_ticks+1)
+  call unpack(packed(a,'BAY'),b,.false.,err)
+  call require(err/='','oversized replay')
+  a%bays(1)%solution=input_run()
+  a%bays(1)%plan%obj(1)%serial=a%bays(1)%plan%obj(2)%serial
+  call unpack(packed(a,'BAY'),b,.false.,err)
+  call require(err/='','duplicate component identity')
+  call template(a%bays(1)%plan,1)
+  a%bays(1)%plan%width=65
+  call unpack(packed(a,'BAY'),b,.false.,err)
+  call require(err/='','width bound')
+  a%bays(1)%plan%width=32
+  a%bays(1)%plan%obj(1)%k=17
+  call unpack(packed(a,'BAY'),b,.false.,err)
+  call require(err/='','unknown device')
+  bad='P66 BAY 1 1'//lf//'1 1 0'//lf//'TITLE'//repeat(lf,4)//'1'//lf//'32 1 999 945'//lf
+  call unpack(bad,b,.false.,err)
+  call require(index(err,'INVALID BAY')>0,'count rejected before indexing')
+  bad='P66 DECK 1 1'//lf//'13 1 1'//lf//'BAD'//lf
+  call unpack(bad,b,.false.,err)
+  call require(index(err,'DECK SIZE')>0,'campaign limit')
   call require(total==7916,'all campaign ticks')
   do i=1,len(data),19
      call unpack(data(:i-1),b,.false.,err)

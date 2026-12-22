@@ -1,11 +1,12 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module display
-  use playfield
+  use workstation
   implicit none
 contains
   subroutine option(x,y,w,n,txt)
     integer x,y,w,n
     character(*) txt
+    call region(700+n,x,y,w,17)
     if(cursor==n) then
        call soft(x,y,w,17,orange)
        call stamp(x+8,y+5,'>',1,ink)
@@ -55,17 +56,19 @@ contains
     call racks(clock60,1)
     call console(clock60)
     call logo(19,17)
-    call panel_box(20,174,276,88,steelc,deep,ink)
+    call panel_box(15,169,287,104,steelc,deep,ink)
     main='START MACHINE'
     if(unlocked>1) main='CONTINUE  /  BAY '//two(unlocked)
     if(finished) main='PLAY AGAIN'
-    call option(26,179,264,1,main)
-    call option(26,199,264,2,'BAY SELECT')
-    call option(26,219,264,3,'OPERATOR GUIDE')
-    call option(26,239,264,4,'SHUT DOWN')
-    call box(0,267,298,21,ink)
-    call stamp(20,274,'UP / DOWN   SELECT',1,frost)
-    call stamp(192,274,merge('M   SOUND ON ','M   SOUND OFF',mute==0),1,peach)
+    call option(20,172,277,1,main)
+    call option(20,188,277,2,'BAY SELECT')
+    call option(20,204,277,3,'CUSTOM DECKS')
+    call option(20,220,277,4,'DECK DESIGNER')
+    call option(20,236,277,5,'OPERATOR GUIDE')
+    call option(20,252,277,6,'SHUT DOWN')
+    call box(0,274,302,14,ink)
+    call stamp(20,277,'UP / DOWN   SELECT',1,frost)
+    call stamp(192,277,merge('M   SOUND ON ','M   SOUND OFF',mute==0),1,peach)
   end subroutine
   subroutine overlay
     integer i,j
@@ -82,6 +85,7 @@ contains
     call stamp(42,31,txt,2,ink)
     call stud(473,38,brown)
     call box(39,239,433,1,blue)
+    call region(820,33,243,95,20)
     call stamp(41,250,'ESC   BACK',1,frost)
   end subroutine
   subroutine index_screen
@@ -90,6 +94,7 @@ contains
     call banner('BAY SELECT')
     do i=1,nroom
        x=40+mod(i-1,4)*110; y=67+(i-1)/4*48
+       if(i<=unlocked) call region(800+i,x,y,101,40)
        c=merge(blue,slate,i<=unlocked)
        if(sel==i) c=orange
        call soft(x,y,101,40,c)
@@ -118,7 +123,7 @@ contains
     character(12),parameter :: keys(8)=[character(12) :: 'SPACE / W','E / X','PUSH','RELAYS','Z','H','R','TUBES']
     call racks(clock60,2)
     call banner('OPERATOR GUIDE')
-    call stamp(41,65,'REPAIR ALL 12 BAYS. POWER EACH CIRCUIT AND REACH THE GREEN EXIT.',1,mint)
+    call stamp(41,65,'PLAY 12 BAYS OR BUILD YOUR OWN IN DECK DESIGNER. F5 TESTS YOUR BAY.',1,mint)
     do i=1,8
        y=83+19*(i-1)
        call soft(41,y,85,15,slate)
@@ -136,7 +141,11 @@ contains
     call option(142,130,228,2,'RESTART BAY')
     call option(142,150,228,3,'OPERATOR GUIDE')
     call option(142,170,228,4,'WATCH SOLUTION')
-    call option(142,190,228,5,'TITLE SCREEN')
+    call option(142,190,228,5,merge('LEAVE BAY   ','TITLE SCREEN',custom))
+    if(custom.and.job%collection.and..not.testing) then
+       call keycap(skip_bay,142,211,228,'K   SKIP BAY / NO CREDIT',rust,hgt=19)
+       return
+    endif
     call center(256,219,merge('M   SOUND ON ','M   SOUND OFF',mute==0),1,frost)
   end subroutine
   subroutine clear_screen
@@ -180,7 +189,26 @@ contains
     call center(256,269,"PUNCHCARD '66   /   END OF JOB",1,frost)
   end subroutine
   subroutine paint
+    nports=0; tooltip=''
     select case(view)
+    case(solver_view)
+       call search_screen
+    case(studio_home)
+       call home_screen
+    case(catalogue)
+       call templates_screen
+    case(workbench)
+       call bench_screen
+    case(library)
+       call library_screen
+    case(binder)
+       call book_screen
+    case(details)
+       call form_screen
+    case(designer_help)
+       call help_screen
+    case(custom_end)
+       call racks(clock60,3); call result_screen
     case(title)
        call front
     case(index_view)
@@ -190,7 +218,14 @@ contains
     case(running,paused,cleared)
        call level
        if(view==paused) call pause_screen
-       if(view==cleared) call clear_screen
+       if(view==cleared) then
+          if(custom) then
+             call result_screen
+          else
+             call clear_screen
+             call region(821,100,185,136,31)
+          endif
+       endif
     case(ending)
        call finale
     end select
@@ -203,6 +238,7 @@ contains
           call center(256,273,files%message,1,peach)
        endif
     endif
+    call messages
     if(notice>0) then
        call soft(195,34,122,21,ink)
        call center(256,41,merge('SOUND ON ','SOUND OFF',mute==0),1,gold)

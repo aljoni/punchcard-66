@@ -33,16 +33,21 @@ module pc_files
       import
       character(c_char) name(*)
     end function
-    function get_bytes(name,n) bind(c,name="SDL_LoadFile") result(p)
+    function open_reader(name,mode) bind(c,name="SDL_IOFromFile") result(p)
       import
-      character(c_char) name(*)
-      integer(c_size_t) n
+      character(c_char) name(*),mode(*)
       type(c_ptr) p
     end function
-    subroutine release(p) bind(c,name="SDL_free")
+    integer(c_size_t) function read_bytes(p,bytes,n) bind(c,name="SDL_ReadIO")
       import
       type(c_ptr),value :: p
-    end subroutine
+      character(c_char) bytes(*)
+      integer(c_size_t),value :: n
+    end function
+    logical(c_bool) function close_reader(p) bind(c,name="SDL_CloseIO")
+      import
+      type(c_ptr),value :: p
+    end function
     logical(c_bool) function put_bytes(name,bytes,n) bind(c,name="SDL_SaveFile")
       import
       character(c_char) name(*),bytes(*)
@@ -229,23 +234,19 @@ contains
     type(path_info) meta
     type(c_ptr) p
     integer(c_size_t) n
-    character(c_char),pointer :: buf(:)
-    integer i
+    character(:),allocatable :: buf
     text=''
     cap=4096
     if(present(limit)) cap=limit
     if(.not.info(file//c_null_char,meta)) return
     if(meta%category/=1.or.meta%bytes>cap.or.meta%bytes<1) return
-    p=get_bytes(file//c_null_char,n)
+    ! Bound even a file replaced or extended between the stat and the read.
+    allocate(character(int(meta%bytes)+1)::buf)
+    p=open_reader(file//c_null_char,'rb'//c_null_char)
     if(.not.c_associated(p)) return
-    if(n==meta%bytes) then
-      text=repeat(' ',int(n))
-      call c_f_pointer(p,buf,[int(n)])
-      do i=1,int(n)
-        text(i:i)=buf(i)
-      enddo
-    endif
-    call release(p)
+    n=read_bytes(p,buf,len(buf,kind=c_size_t))
+    if(.not.close_reader(p)) return
+    if(n==meta%bytes) text=buf(:int(n))
   end function
   function suffix() result(s)
     character(:),allocatable :: s

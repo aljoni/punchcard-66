@@ -3,6 +3,9 @@ module recordings
   use layouts
   implicit none
   character(*),parameter :: alphabet='0123456789ABCDEF'
+  integer,parameter :: invalid_bay=1,unknown_bay=2,machine_bay=3,creator_bay=4,replayed_bay=5
+  character(17),parameter :: badges(0:5)=[character(17)::'ALL STATES','INVALID','UNVERIFIED',&
+       'MACHINE VERIFIED','CREATOR VERIFIED','REPLAY VERIFIED']
   character(max_ticks) :: captured
   character(:),allocatable :: film
   integer :: return_regs(nreg),return_tape(nreg,900),return_state(6),end_hold
@@ -41,7 +44,7 @@ contains
   end subroutine
   logical function check_route(b,r)
     type(layout) b
-    type(route) r
+    type(input_run) r
     integer i,m,s
     check_route=.false.; r%prize=0
     if(.not.allocated(r%keys)) return
@@ -57,21 +60,48 @@ contains
     check_route=won==1.and.dead==0
     if(check_route) r%prize=tube
   end function
+  integer function verification(p) result(code)
+    type(page) p
+    code=invalid_bay
+    if(fault(p%plan)/='') return
+    code=unknown_bay
+    if(allocated(p%computer%keys)) code=merge(replayed_bay,machine_bay,p%computer%rechecked)
+    if(allocated(p%solution%keys)) then
+       if(.not.p%solution%rechecked) then
+          code=creator_bay
+       else if(code/=machine_bay) then
+          code=replayed_bay
+       endif
+    endif
+  end function
   function status_of(p) result(state)
     type(page) p
-    character(21) state
-    state='DRAFT'
-    if(fault(p%plan)/='') return
-    state='VALID / UNVERIFIED'
-    if(.not.allocated(p%solution%keys)) return
-    state='VERIFIED'
-    if(p%solution%prize==1) state='VERIFIED + TUBE'
+    character(25) state
+    state=badges(verification(p))
+    if(max(p%solution%prize,p%computer%prize)==1) state=trim(state)//' + TUBE'
   end function
-  subroutine watch_route(r)
-    type(route) r
+  integer function deck_status(v) result(code)
+    type(volume) v
+    integer i,k
+    code=invalid_bay
+    if(v%n==0) return
+    code=verification(v%bays(1))
+    do i=2,v%n
+       k=verification(v%bays(i))
+       if(k==replayed_bay.and.code>=3) code=k
+       if(code==replayed_bay.and.k>=3) cycle
+       code=min(code,k)
+    enddo
+  end function
+  subroutine watch_route(r,computer,failed)
+    logical,optional :: computer,failed
+    type(input_run) r
     if(.not.allocated(r%keys)) return
     return_regs=regs; return_tape=tape
     return_state=[head,available,elapsed,rewinding,error_time,death_count]
+    computer_film=.false.; failed_film=.false.; step_film=.false.
+    if(present(computer)) computer_film=computer
+    if(present(failed)) failed_film=failed
     film=r%keys; speed=1; freeze=.false.; watching=.true.
     call rewind_film
     call show_screen(running)
@@ -81,22 +111,28 @@ contains
     end_hold=0; watch_at=0; freeze=.false.
   end subroutine
   subroutine leave_film
-    watching=.false.; regs=return_regs; tape=return_tape
+    watching=.false.; computer_film=.false.; failed_film=.false.; regs=return_regs; tape=return_tape
     head=return_state(1); available=return_state(2); elapsed=return_state(3)
     rewinding=return_state(4); error_time=return_state(5); death_count=return_state(6)
   end subroutine
   subroutine project_frame(s)
     integer i,s
-    if(freeze) return
+    if(freeze.and..not.step_film) return
+    if(speed==0.and.mod(clock60,2)==1.and..not.step_film) return
     if(watch_at>=len(film)) then
+       if(failed_film) then
+          freeze=.true.; step_film=.false.; return
+       endif
        end_hold=end_hold+1
        if(end_hold>72) call leave_film
        return
     endif
-    do i=1,speed
+    do i=1,merge(1,max(1,speed),step_film)
        watch_at=watch_at+1
-       call advance(index(alphabet,film(watch_at:watch_at))-1,s)
+       walkmask=index(alphabet,film(watch_at:watch_at))-1
+       call advance(walkmask,s)
        if(watch_at==len(film)) exit
     enddo
+    step_film=.false.
   end subroutine
 end module

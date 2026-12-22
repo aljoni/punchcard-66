@@ -1,0 +1,363 @@
+! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
+module editor
+  use proofs
+  implicit none
+  integer,parameter :: undo_limit=128,canvas_x=8,canvas_y=46
+  integer,parameter :: select_tool=0,eraser=17,picker=18
+  type snapshot
+     type(layout) :: b
+     type(input_run) :: human,machine,mine
+     integer :: best,found
+     logical :: marks(capacity)=.false.
+  end type
+  type(snapshot),save :: history(0:undo_limit),before
+  type(layout),pointer :: board=>null()
+  type(layout) :: clipboard
+  integer :: level_undo=0,last_undo=0,tool=1,gx=2,gy=14,zoom=12,panx=0,pany=2
+  integer :: drag=0,ax=0,ay=0,lastx=0,lasty=0,mx=-1,my=-1,pan_from=0,pan_top=0
+  integer :: tutorial=0,guide_page=1,hover_x=0,hover_y=0
+  logical :: marks(capacity)=.false.,grid_on=.true.,diagram=.false.,bad_drop=.false.,pointing=.false.
+  logical :: from_here=.false.
+contains
+  subroutine save_state(state)
+    type(snapshot) state
+    state%b=board; state%marks=marks
+    state%human=sheet%solution; state%machine=sheet%computer; state%mine=sheet%personal
+    state%best=sheet%best; state%found=sheet%found
+  end subroutine
+  subroutine restore(state)
+    type(snapshot) state
+    board=state%b; marks=state%marks
+  end subroutine
+  subroutine clamp_camera
+    panx=max(0,min(panx,board%width-384/zoom))
+    pany=max(2,min(pany,16-168/zoom))
+    gx=min(board%width-1,max(0,gx)); gy=min(15,max(2,gy))
+  end subroutine
+  subroutine reveal
+    panx=min(gx,max(gx+1-384/zoom,panx))
+    pany=min(gy,max(gy+1-168/zoom,pany))
+    call clamp_camera
+  end subroutine
+  subroutine set_zoom(change)
+    integer change,z
+    z=zoom; zoom=merge(24,12,change>0)
+    if(change==0) zoom=z
+    panx=gx-(gx-panx)*z/zoom; pany=gy-(gy-pany)*z/zoom
+    call clamp_camera
+  end subroutine
+  subroutine setup_board
+    call new_checks
+    sheet=>job%bays(1); board=>sheet%plan
+    marks=.false.; level_undo=0; last_undo=0; drag=0; zoom=12; panx=0; pany=2
+    gx=2; gy=14; tool=1; tutorial=0; bad_drop=.false.; pointing=.false.
+    call save_state(history(0))
+    call show_screen(workbench)
+  end subroutine
+  subroutine edit_begin
+    call save_state(before)
+    bad_drop=.false.
+  end subroutine
+  subroutine commit_edit(physical)
+    logical physical
+    if(.not.safe_layout(board)) then
+       call restore(before)
+       call tell('PART LIMIT OR PATH OUT OF RANGE')
+       return
+    endif
+    history(level_undo)=before
+    if(level_undo==undo_limit) then
+       history(:undo_limit-1)=history(1:); level_undo=level_undo-1
+    endif
+    level_undo=level_undo+1; last_undo=level_undo
+    if(physical) call invalidate
+    call save_state(history(level_undo))
+    call changed
+    editor_sound=9
+  end subroutine
+  subroutine undo(delta)
+    integer delta
+    if(drag/=0.or.level_undo+delta<0.or.level_undo+delta>last_undo) return
+    call save_state(history(level_undo))
+    level_undo=level_undo+delta
+    call restore(history(level_undo))
+    call clamp_camera
+    call invalidate
+    associate(h=>history(level_undo))
+      sheet%solution=h%human; sheet%computer=h%machine; sheet%personal=h%mine
+      sheet%best=h%best; sheet%found=h%found
+      if(allocated(h%human%keys).or.allocated(h%machine%keys)) recheck_delay=0
+    end associate
+    call changed
+    editor_sound=11
+  end subroutine
+  subroutine strip(b,index_no)
+    type(layout) b
+    integer index_no
+    if(index_no<1.or.index_no>b%n) return
+    b%obj(index_no:b%n-1)=b%obj(index_no+1:b%n)
+    b%n=b%n-1
+  end subroutine
+  subroutine cut_marks
+    integer i
+    if(.not.any(marks)) return
+    call edit_begin
+    do i=board%n,1,-1
+       if(marks(i)) call strip(board,i)
+    enddo
+    marks=.false.
+    call commit_edit(.true.)
+  end subroutine
+  subroutine copy_marks
+    integer i
+    if(.not.any(marks)) return
+    clipboard=layout()
+    do i=1,board%n
+       if(marks(i)) call add_part(clipboard,board%obj(i))
+    enddo
+    call tell('COPIED '//num(clipboard%n)//' PARTS / POINT AND PASTE')
+  end subroutine
+  subroutine paste_at(x,y)
+    integer x,y,i,u,v
+    type(component) p
+    if(clipboard%n==0) return
+    call edit_begin
+    u=minval(clipboard%obj(:clipboard%n)%x)
+    v=minval(clipboard%obj(:clipboard%n)%y)
+    marks=.false.
+    if(board%n+clipboard%n>capacity) goto 80
+    do i=1,clipboard%n
+       p=clipboard%obj(i); p%x=p%x+x-u; p%y=p%y+y-v
+       if(.not.fits(p,board%width)) goto 80
+       if(locate(board,p%x,p%y)/=0) goto 80
+       call add_part(board,p); marks(board%n)=.true.
+    enddo
+    if(.not.safe_layout(board)) goto 80
+    tool=select_tool; call commit_edit(.true.); return
+80  call restore(before)
+    call tell('PASTE NEEDS FREE SPACE AND AVAILABLE PARTS')
+  end subroutine
+  subroutine duplicate
+    integer u,v,w
+    if(.not.any(marks)) return
+    call copy_marks
+    associate(p=>clipboard%obj(:clipboard%n))
+      u=minval(p%x); v=minval(p%y); w=maxval(p%x+p%w)-u
+    end associate
+    toast_ticks=0; toast=''
+    call paste_at(u+w,v)
+    if(index(toast,'PASTE NEEDS')==1) call paste_at(u,v-1)
+  end subroutine
+  subroutine shift_marks(dx,dy)
+    integer dx,dy,i,j
+    call restore(before)
+    bad_drop=.false.
+    do i=1,board%n
+       if(.not.marks(i)) cycle
+       associate(p=>board%obj(i))
+         p%x=p%x+dx; p%y=p%y+dy
+         if(.not.fits(p,board%width)) goto 80
+         j=locate(before%b,p%x,p%y)
+         if(j>0) then
+            if(.not.marks(j)) goto 80
+         endif
+       end associate
+    enddo
+    return
+80  bad_drop=.true.; call restore(before)
+  end subroutine
+  subroutine nudge(dx,dy)
+    integer dx,dy
+    call edit_begin
+    call shift_marks(dx,dy)
+    if(.not.bad_drop) call commit_edit(.true.)
+    bad_drop=.false.
+  end subroutine
+  function brush(k,x,y) result(p)
+    integer k,x,y
+    type(component) p
+    p=component(0,k,x,y)
+    if(k==car) then
+       p%w=min(3,board%width-x); p%travel=4
+       if(x+p%w+4>board%width) p%d=3
+    else if(k==laser) then
+       p%w=min(4,16-y)
+    endif
+  end function
+  logical function placeable(p)
+    type(component) p
+    integer i
+    placeable=.false.
+    if(.not.fits(p,board%width)) return
+    if(board%n>=capacity.or.board%serial>=99999999) return
+    if(quota(p%k)>1.and.count(board%obj(:board%n)%k==p%k)>=quota(p%k)) return
+    do i=1,board%n
+       associate(q=>board%obj(i))
+         if(q%k>car.or.p%k>car) cycle
+         if(p%k<=5.and.q%k<=5) cycle
+         if(q%k==p%k.and.quota(p%k)==1) cycle
+         if(p%x+merge(1,p%w,p%k==laser)<=q%x.or.q%x+merge(1,q%w,q%k==laser)<=p%x) cycle
+         if(p%y+merge(p%w,1,p%k==laser)<=q%y.or.q%y+merge(q%w,1,q%k==laser)<=p%y) cycle
+         return
+       end associate
+    enddo
+    placeable=.true.
+  end function
+  subroutine dab(x,y,k)
+    integer x,y,k,i
+    type(component) p
+    if(x<0.or.x>=board%width.or.y<2.or.y>15) return
+    i=locate(board,x,y)
+    if(k==eraser) then
+       if(i>0) then
+          call strip(board,i); marks=.false.; editor_sound=2
+       endif
+       return
+    endif
+    if(k<1.or.k>16) return
+    p=brush(k,x,y)
+    if(.not.placeable(p)) then
+       call tell('NO ROOM OR PART LIMIT / SELECT A PART TO MOVE IT'); return
+    endif
+    if(quota(k)==1) then
+       i=findloc(board%obj(:board%n)%k,k,dim=1)
+       if(i/=0) then
+          board%obj(i)%x=x; board%obj(i)%y=y
+          marks=.false.; marks(i)=.true.; return
+       endif
+    endif
+    if(i>0) then
+       if(board%obj(i)%k==k) return
+       if(board%obj(i)%k<=5.and.k<=5) call strip(board,i)
+    endif
+    call add_part(board,p)
+    marks=.false.; marks(board%n)=.true.; editor_sound=9
+  end subroutine
+  subroutine stroke_start(button,shift,multi)
+    integer button,i,k,j,xx
+    logical shift,multi
+    if(drag/=0) return
+    ax=gx; ay=gy; lastx=ax; lasty=ay
+    call edit_begin
+    i=locate(board,gx,gy)
+    k=tool
+    if(button==3) k=eraser
+    if(button==2) then
+       drag=5; pan_from=panx; pan_top=pany; ax=mx; ay=my; return
+    endif
+    if(k==picker) then
+       if(i>0) tool=board%obj(i)%k
+    else if(k==select_tool.or.shift) then
+       if(i==0) then
+          if(.not.shift) marks=.false.
+          drag=3
+       else
+          if(.not.shift.and..not.marks(i)) marks=.false.
+          marks(i)=.not.shift.or..not.marks(i)
+          if(multi.and.board%obj(i)%k<=5) then
+             do k=-1,1,2
+                xx=gx+k
+                do
+                   j=locate(board,xx,gy)
+                   if(j==0) exit
+                   if(board%obj(j)%k/=board%obj(i)%k) exit
+                   marks(j)=.true.; xx=xx+k
+                enddo
+             enddo
+          endif
+          drag=4
+       endif
+       before%marks=marks
+    else
+       drag=merge(2,1,k==eraser)
+       call dab(ax,ay,k)
+    endif
+  end subroutine
+  subroutine stroke_move
+    integer i,n
+    if(drag==5) then
+       panx=pan_from+(ax-mx)/zoom; pany=pan_top+(ay-my)/zoom
+       call clamp_camera
+       return
+    endif
+    if(gx==lastx.and.gy==lasty) return
+    select case(drag)
+    case(1,2)
+       if(drag==1.and.tool>5.and.tool<=14) return
+       n=max(abs(gx-lastx),abs(gy-lasty),1)
+       do i=1,n
+          call dab(lastx+(gx-lastx)*i/n,lasty+(gy-lasty)*i/n,merge(eraser,tool,drag==2))
+       enddo
+    case(3)
+       marks=before%marks
+       do i=1,board%n
+          associate(p=>board%obj(i))
+            if(p%x<=max(ax,gx).and.p%x+merge(1,p%w,p%k==laser)>min(ax,gx).and.&
+               p%y<=max(ay,gy).and.p%y+merge(p%w,1,p%k==laser)>min(ay,gy)) marks(i)=.true.
+          end associate
+       enddo
+    case(4)
+       call shift_marks(gx-ax,gy-ay)
+    end select
+    lastx=gx; lasty=gy
+  end subroutine
+  subroutine stroke_end
+    logical modified
+    if(drag==0) return
+    modified=before%b%n/=board%n.or.before%b%serial/=board%serial
+    if(.not.modified) modified=any(before%b%obj(:board%n)%x/=board%obj(:board%n)%x).or.&
+         any(before%b%obj(:board%n)%y/=board%obj(:board%n)%y)
+    if(modified.and.drag/=5) call commit_edit(.true.)
+    drag=0; bad_drop=.false.
+  end subroutine
+  subroutine adjust(field,step)
+    integer field,step,i
+    call edit_begin
+    i=findloc(marks,.true.,dim=1)
+    select case(field)
+    case(5)
+       board%style=modulo(board%style-1+step,4)+1
+    case(6)
+       board%width=max(32,min(64,board%width+step*4))
+    case default
+       if(i==0) return
+       associate(p=>board%obj(i))
+         select case(field)
+         case(1)
+            if(p%k<=5) then
+               call resize_row(i,step)
+            else if(p%k==laser.or.p%k==car) then
+               p%w=p%w+step
+            endif
+         case(2)
+            p%d=modulo(p%d-1+step,4)+1
+         case(3)
+            p%travel=p%travel+step
+         case(4)
+            p%duration=p%duration+step*5
+         case(7)
+            if(p%k<=5) p%k=modulo(p%k-1+step,5)+1
+         end select
+       end associate
+    end select
+    call commit_edit(field/=5)
+    call clamp_camera
+  end subroutine
+  subroutine resize_row(i,step)
+    integer i,step,j,x,y,k,last
+    x=board%obj(i)%x; y=board%obj(i)%y; k=board%obj(i)%k
+    last=i
+    do
+       j=locate(board,x+1,y)
+       if(j==0) exit
+       if(board%obj(j)%k/=k) exit
+       x=x+1; last=j
+    enddo
+    if(step>0) then
+       if(j==0.and.x+1<board%width) call add_part(board,component(0,k,x+1,y))
+    else
+       call strip(board,last); marks=.false.
+       if(i/=last) marks(merge(i,i-1,i<last))=.true.
+    endif
+  end subroutine
+end module
