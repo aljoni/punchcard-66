@@ -296,7 +296,7 @@ contains
           end associate
        else
           call stamp(9,248,'CHIPS '//num(rack%n)//'    WIRES '//num(rack%m),1,frost)
-          if(.not.board%wiring%bench) call stamp(238,248,status_of(sheet),1,mint)
+          if(.not.board%wiring%bench) call stamp(238,248,status_of(sheet,editor_issue),1,mint)
        endif
        if(part_no==-1) msg='DRAG GOLD TO BLUE. USE THE SAME GATE FOR FEEDBACK. RIGHT CLICK TO CUT.'
        if(pointing.and.n/=0.and.part_no==0) call inspect_device(n,msg)
@@ -307,7 +307,9 @@ contains
     if(.not.live) call keycap(statistics,456,267,49,'STATS',slate,'VIEW RESOURCE USE AND WORKSPACE POSITION')
     dock_x=0; dock_y=0
     if(diagnostic) then
-       call panel_box(11,49,348,70,frost,ink,blue)
+       if(occupied_regions<0)call count_regions
+       call panel_box(11,49,348,80,frost,ink,blue)
+       call stamp(17,115,'OCCUPIED 32 X 32 REGIONS '//num(occupied_regions),1,ice)
        call stamp(17,55,num(rack%n)//' DEVICES   '//num(rack%m)//' LEADS',1,milk)
        call stamp(17,65,'AT '//num(gx)//' / '//num(gy)//'    '//num(60*runs(lab_speed)/divs(lab_speed))//' HZ TARGET',1,ice)
        call stamp(17,75,'TAPE '//num(8*words_used*min(900,tape_budget/max(8,words_used*8))/1024)//' KIB',1,gold)

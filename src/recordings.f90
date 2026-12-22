@@ -92,10 +92,15 @@ contains
     check_route=won==1.and.dead==0
     if(check_route) r%prize=tube
   end function
-  integer function verification(p) result(code)
+  integer function verification(p,issue) result(code)
+    character(*),optional :: issue
     type(page) p
     code=invalid_bay
-    if(fault(p%plan)/='') return
+    if(present(issue))then
+       if(issue/='')return
+    else
+       if(fault(p%plan)/='')return
+    endif
     code=unknown_bay
     if(allocated(p%computer%keys)) code=merge(replayed_bay,machine_bay,p%computer%rechecked)
     if(allocated(p%solution%keys)) then
@@ -106,10 +111,11 @@ contains
        endif
     endif
   end function
-  function status_of(p) result(state)
+  function status_of(p,issue) result(state)
+    character(*),optional :: issue
     type(page) p
     character(25) state
-    state=badges(verification(p))
+    state=badges(verification(p,issue))
     if(p%plan%wiring%bench) state='WORKBENCH'
     if(max(p%solution%prize,p%computer%prize)==1) state=trim(state)//' + TUBE'
   end function

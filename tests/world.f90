@@ -226,6 +226,23 @@ program world_test
   call close_map
   config=default_screen;call surface(.true.,ok)
   call paint
+  call new_canvas(0)
+  do i=1,8192
+     call add_part(board,component(0,1,i-4096,-32))
+  enddo
+  call count_regions
+  call require(occupied_regions==257,'signed block count')
+  marks(:8192)=.true.
+  call copy_marks;call paste_at(-2048,1000000)
+  call require(board%n==16384.and.count(marks)==8192,'large steel assembly')
+  call nudge(1,32)
+  call require(board%obj(8193)%x==-2047.and.board%obj(8193)%y==1000032,'large translation')
+  call cut_marks;call require(board%n==8192,'compact steel')
+  call undo(-1);call require(board%n==16384.and.count(marks)==8192,'restore steel')
+  call undo(1);call require(board%n==8192,'redo cut')
+  call edit_begin;board%serial=99999999;call commit_edit(.false.)
+  call paste_at(0,-3600000)
+  call require(board%n==8192,'atomic rejection at serial limit')
   ! The full 900 slots will not fit at the minimum budget. Two different
   ! local settings must still agree on how far a recorded rewind goes.
   call new_canvas(0)

@@ -169,3 +169,17 @@ logic-art: build/logic
 	@set -e; for f in count logic; do \
 	  ffmpeg -v error -y -f rawvideo -pixel_format bgr0 -video_size 512x288 -framerate 15 -i build/$$f.bgr0 \
 	    -vf "split[p][q];[p]palettegen=max_colors=192[pal];[q][pal]paletteuse=dither=none:diff_mode=rectangle" -loop 0 docs/$$f.gif; done
+
+.PHONY: distance world-art
+build/distance: $(GAME) $(INC) tests/distance.f90 build/demo.inc
+	mkdir -p build/distance-modules
+	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/distance-modules -Ibuild -Jbuild/distance-modules $(GAME) tests/distance.f90 -o $@ $(SDL_LIBS)
+distance: build/distance
+	./build/distance
+world-art: build/world
+	./build/world --capture
+	@set -e; for f in atlas floor ascent district index bank large; do \
+	  z=512x288; case "$$f" in bank|large) z=1024x576;; esac; \
+	  ffmpeg -y -v error -f rawvideo -pixel_format bgr0 -video_size $$z -i build/$$f.raw -frames:v 1 docs/$$f.png; done
+	ffmpeg -y -v error -f rawvideo -pixel_format bgr0 -video_size 512x288 -framerate 15 -i build/tower.raw \
+	  -vf "split[p][q];[p]palettegen=max_colors=192[pal];[q][pal]paletteuse=dither=none:diff_mode=rectangle" -loop 0 docs/tower.gif

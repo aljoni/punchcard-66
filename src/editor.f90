@@ -21,9 +21,42 @@ module editor
   logical :: marks(capacity)=.false.,grid_on=.true.,diagram=.false.,bad_drop=.false.,pointing=.false.
   logical :: from_here=.false.,patching_mode=.false.
   logical,allocatable :: chosen(:)
-  type(cell_map) :: device_cells
+  type(cell_map) :: device_cells,parts_at
+  integer :: occupied_regions=0
   character(62) :: editor_issue=''
 contains
+  ! The last object in drawing order owns the hit, as in locate().
+  logical function part_index(b,map,extra)
+    type(layout) b
+    type(cell_map) map
+    integer extra,i,j
+    part_index=prepare(map,b%n+extra+56)
+    if(.not.part_index)return
+    do i=1,b%n
+       associate(p=>b%obj(i))
+         do j=0,p%w-1
+            call assign_cell(map,p%x+merge(0,j,p%k==laser),p%y+merge(j,0,p%k==laser),i)
+         enddo
+       end associate
+    enddo
+  end function
+  subroutine count_regions
+    type(cell_map) blocks
+    integer i
+    occupied_regions=-1
+    if(.not.prepare(blocks,board%n+board%wiring%n))return
+    do i=1,board%n
+       associate(p=>board%obj(i))
+         call assign_cell(blocks,shifta(p%x,5),shifta(p%y,5),1)
+       end associate
+    enddo
+    do i=1,board%wiring%n
+       associate(p=>board%wiring%c(i))
+         call assign_cell(blocks,shifta(p%x,5),shifta(p%y,5),1)
+       end associate
+    enddo
+    occupied_regions=count(blocks%value/=0)
+  end subroutine
   ! Cache the immutable desk between edits. Running, replay, solver and library
   ! mounts all invalidate it. A stroke may change between two paint calls.
   subroutine prepare_desk
@@ -32,6 +65,7 @@ contains
     call install_layout(board)
     if(memory_error)return
     editor_issue=fault(board)
+    if(.not.part_index(board,parts_at,0))return
     if(.not.prepare(device_cells,board%wiring%n))return
     do i=1,board%wiring%n
        associate(p=>board%wiring%c(i))
@@ -57,6 +91,7 @@ contains
   subroutine restore(state)
     type(snapshot) state
     preview_valid=.false.
+    occupied_regions=-1
     board=state%b; marks=.false.; marks(:board%n)=state%marks; chosen=.false.
     chosen(:board%wiring%n)=state%picked
   end subroutine
@@ -133,6 +168,8 @@ contains
     level_undo=level_undo-k; last_undo=level_undo
   end subroutine
   subroutine setup_board
+    integer i
+    occupied_regions=-1
     preview_valid=.false.
     call new_checks
     sheet=>job%bays(1); board=>sheet%plan
@@ -142,6 +179,18 @@ contains
     chosen=.false.; patching_mode=board%wiring%bench.or.board%wiring%n>0
     marks=.false.; level_undo=0; last_undo=0; drag=0; zoom=12; panx=0; pany=2
     gx=2; gy=14; tool=1; tutorial=0; bad_drop=.false.; pointing=.false.
+    ! A newly opened remote sheet should show something its author placed.
+    if(board%wiring%wide.and.(board%n>0.or.board%wiring%n>0))then
+       i=findloc(board%obj(:board%n)%k,robot,dim=1)
+       if(i>0.or.board%wiring%n==0)then
+          i=max(1,i);gx=board%obj(i)%x;gy=board%obj(i)%y
+       else
+          gx=board%wiring%c(1)%x;gy=board%wiring%c(1)%y
+       endif
+       if(gx<0.or.gx>31.or.gy<2.or.gy>15)then
+          panx=gx-8;pany=gy-7
+       endif
+    endif
     call save_state(history(0))
     call show_screen(workbench)
   end subroutine
@@ -188,6 +237,7 @@ contains
     endif
     level_undo=level_undo+1; last_undo=level_undo
     if(physical.and..not.same_game(before%b,board)) call invalidate
+    occupied_regions=-1
     call save_state(history(level_undo))
     call prune_undo
     call changed
@@ -221,41 +271,50 @@ contains
     b%n=b%n-1
   end subroutine
   subroutine cut_marks
-    integer i
+    integer i,j
     if(.not.any(marks)) return
     call edit_begin
-    do i=board%n,1,-1
-       if(marks(i)) call strip(board,i)
+    j=0
+    do i=1,board%n
+       if(marks(i))cycle
+       j=j+1
+       if(i/=j)board%obj(j)=board%obj(i)
     enddo
-    marks=.false.
+    board%n=j;marks=.false.
     call commit_edit(.true.)
   end subroutine
   subroutine copy_marks
     integer i
     if(.not.any(marks)) return
     clipboard=layout()
+    if(.not.reserve_parts(clipboard,count(marks(:board%n))))then
+       call tell('LOW MEMORY / COPY CANCELLED');return
+    endif
     do i=1,board%n
        if(marks(i)) call add_part(clipboard,board%obj(i))
     enddo
     call tell('COPIED '//num(clipboard%n)//' PARTS / POINT AND PASTE')
   end subroutine
   subroutine paste_at(x,y)
-    integer x,y,i,u,v
+    integer x,y,i,u,v,j
+    type(cell_map) occupied
     type(component) p
     if(clipboard%n==0) return
     call edit_begin
     u=minval(clipboard%obj(:clipboard%n)%x)
     v=minval(clipboard%obj(:clipboard%n)%y)
     marks=.false.
+    if(board%serial+clipboard%n>99999999)goto 80
     if(.not.reserve_parts(board,board%n+clipboard%n))goto 80
+    if(.not.part_index(board,occupied,clipboard%n))goto 80
     do i=1,clipboard%n
        p=clipboard%obj(i); p%x=p%x+x-u; p%y=p%y+y-v
        if(.not.fits(p,board%width,board%wiring%wide)) goto 80
-       if(locate(board,p%x,p%y)/=0) goto 80
-       if(.not.reserve_parts(board,board%n+1))then
-       call tell('TILE BUDGET FULL / SAVE A COPY');return
-    endif
-    call add_part(board,p); marks(board%n)=.true.
+       if(query(occupied,p%x,p%y)/=0)goto 80
+       call add_part(board,p);marks(board%n)=.true.
+       do j=0,p%w-1
+          call assign_cell(occupied,p%x+merge(0,j,p%k==laser),p%y+merge(j,0,p%k==laser),board%n)
+       enddo
     enddo
     if(.not.safe_layout(board)) goto 80
     tool=select_tool; call commit_edit(.true.); return
@@ -266,6 +325,7 @@ contains
     integer u,v,w
     if(.not.any(marks)) return
     call copy_marks
+    if(clipboard%n==0)return
     associate(p=>clipboard%obj(:clipboard%n))
       u=minval(p%x); v=minval(p%y); w=maxval(p%x+p%w)-u
     end associate
@@ -275,14 +335,16 @@ contains
   end subroutine
   subroutine shift_marks(dx,dy)
     integer dx,dy,i,j
+    type(cell_map) occupied
     call restore(before)
+    if(.not.part_index(before%b,occupied,0))goto 80
     bad_drop=.false.
     do i=1,board%n
        if(.not.marks(i)) cycle
        associate(p=>board%obj(i))
          p%x=p%x+dx; p%y=p%y+dy
          if(.not.fits(p,board%width,board%wiring%wide)) goto 80
-         j=locate(before%b,p%x,p%y)
+         j=query(occupied,p%x,p%y)
          if(j>0) then
             if(.not.marks(j)) goto 80
          endif
@@ -322,10 +384,18 @@ contains
     placeable=.false.
     if(.not.fits(p,board%width,board%wiring%wide)) return
     if(board%n>=part_limit.or.board%serial>=99999999) return
-    if(quota(p%k)>1.and.count(board%obj(:board%n)%k==p%k)>=quota(p%k)) return
+    if(quota(p%k)>1.and.quota(p%k)<max_parts)then
+       if(count(board%obj(:board%n)%k==p%k)>=quota(p%k))return
+    endif
+    if(preview_valid.and.drag==0.and.p%w==1)then
+       i=query(parts_at,p%x,p%y)
+       if(i==0)then
+          placeable=.true.;return
+       endif
+    endif
     do i=1,board%n
        associate(q=>board%obj(i))
-         if(q%k>car.or.p%k>car) cycle
+         if((q%k>car.and.q%k/=flag_part).or.(p%k>car.and.p%k/=flag_part)) cycle
          if(p%k<=5.and.q%k<=5) cycle
          if(q%k==p%k.and.quota(p%k)==1) cycle
          if(p%x+merge(1,p%w,p%k==laser)<=q%x.or.q%x+merge(1,q%w,q%k==laser)<=p%x) cycle
@@ -371,6 +441,7 @@ contains
   end subroutine
   subroutine stroke_start(button,shift,multi)
     integer button,i,k,j,xx
+    type(cell_map) row_index
     logical shift,multi
     if(drag/=0) return
     ax=gx; ay=gy; lastx=ax; lasty=ay
@@ -391,10 +462,11 @@ contains
           if(.not.shift.and..not.marks(i)) marks=.false.
           marks(i)=.not.shift.or..not.marks(i)
           if(multi.and.board%obj(i)%k<=5) then
+             if(.not.part_index(board,row_index,0))return
              do k=-1,1,2
                 xx=gx+k
                 do
-                   j=locate(board,xx,gy)
+                   j=query(row_index,xx,gy)
                    if(j==0) exit
                    if(board%obj(j)%k/=board%obj(i)%k) exit
                    marks(j)=.true.; xx=xx+k
@@ -482,10 +554,12 @@ contains
   end subroutine
   subroutine resize_row(i,step)
     integer i,step,j,x,y,k,last
+    type(cell_map) row_index
+    if(.not.part_index(board,row_index,0))return
     x=board%obj(i)%x; y=board%obj(i)%y; k=board%obj(i)%k
     last=i
     do
-       j=locate(board,x+1,y)
+       j=query(row_index,x+1,y)
        if(j==0) exit
        if(board%obj(j)%k/=k) exit
        x=x+1; last=j

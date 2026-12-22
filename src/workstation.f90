@@ -113,6 +113,8 @@ contains
           tx0=cell_of(sx)-6;ty0=cell_of(sy)-10
        else if(rack%n>0)then
           tx0=rack%c(1)%x-4;ty0=rack%c(1)%y-6
+       else if(b%n>0)then
+          tx0=b%obj(1)%x-4;ty0=b%obj(1)%y-6
        endif
     endif
     wide=merge(zoom*32,w,editing);tall=merge(zoom*14,h,editing)
@@ -251,6 +253,7 @@ contains
     do i=1,board%n
        associate(p=>board%obj(i))
          x=8+(p%x-panx)*z; y=46+(p%y-pany)*z; k=p%k
+         if(.not.diagram.and.k/=car.and..not.marks(i))cycle
          w=merge(1,p%w,k==laser)*z; h=merge(p%w,1,k==laser)*z
          if(k==car) then
             u=x+p%travel*ud(p%d)*z; v=y+p%travel*vd(p%d)*z
@@ -407,11 +410,13 @@ contains
     call keycap(solve_now,458,246,47,'SOLVE',gold,'FIND OR WATCH A COMPUTER SOLUTION',17)
     issue=editor_issue; msg=issue; c=peach
     if(issue=='') then
-       c=mint; msg=trim(status_of(sheet))//' / '//num(board%n)//' PARTS'
+       c=mint; msg=trim(status_of(sheet,editor_issue))//' / '//num(board%n)//' PARTS'
     endif
-    if(allocated(sheet%computer%keys).and..not.allocated(sheet%solution%keys)) msg=trim(status_of(sheet))//' / COMPUTER'
+    if(allocated(sheet%computer%keys).and..not.allocated(sheet%solution%keys)) &
+         msg=trim(status_of(sheet,editor_issue))//' / COMPUTER'
     if(recheck_delay>0) msg='RECHECKING THE LAST TAPE...'
-    if(failure_tick/=0.and.recheck_delay==0) msg=trim(status_of(sheet))//' / FAILED '//num(failure_tick)//' / SOLVE TO INSPECT'
+    if(failure_tick/=0.and.recheck_delay==0) &
+         msg=trim(status_of(sheet,editor_issue))//' / FAILED '//num(failure_tick)//' / SOLVE TO INSPECT'
     if(tutorial==1) msg='1/4  DRAG STEEL ACROSS THE YELLOW GAP'
     if(tutorial==2) msg='2/4  PICK THE GOLD CARD AND PLACE IT IN THE YELLOW BOX'
     if(tutorial==3) msg='3/4  PRESS PLAY AND WALK RIGHT TO THE EXIT'
@@ -436,7 +441,7 @@ contains
     call keycap(manage,21,141,198,'MANAGE CAMPAIGNS',blue,'CHANGE THE RUNNING ORDER OR PLAY A DECK',21)
     call keycap(bring,21,169,96,'IMPORT',blue,'OPEN A BAY, DECK OR RUN',20)
     call keycap(send,123,169,96,'EXPORT',blue,'SHARE A SAVED CREATION',20)
-    call keycap(handbook,21,194,198,'DESIGNER GUIDE',slate,'THREE PAGES OF SHORTCUTS AND TIPS',20)
+    call keycap(handbook,21,194,198,'DESIGNER GUIDE',slate,'FOUR PAGES OF SHORTCUTS AND TIPS',20)
     call panel_box(235,54,255,162,frost,slate,ink)
     call box(240,59,245,90,ink)
     do i=0,1
@@ -634,7 +639,7 @@ contains
   end subroutine
   subroutine help_screen
     integer i
-    character(70),parameter :: notes(9,3)=reshape([character(70)::&
+    character(70),parameter :: notes(9,4)=reshape([character(70)::&
       '01  BUILD YOUR FIRST BAY','CHOOSE EMPTY BAY OR A TEMPLATE. PICK STEEL AND DRAG A FLOOR.',&
       'PUT UNIT 06 ONE CELL ABOVE IT. ADD A CARD AND AN OUT DOOR.',&
       'THE GOLD TUBE IS OPTIONAL. PLAY WITH F5. F5 AGAIN RETURNS.',&
@@ -658,13 +663,21 @@ contains
       'ADD THE BAYS IN ORDER. SELECT A ROW TO REORDER OR PREVIEW.',&
       'CUSTOM DECKS KEEPS YOUR LAST RUN AND BEST TIME SEPARATE.',&
       'EXPORT RUN TO SHARE IT. DROP FILES ON THE LIBRARY TO IMPORT.',&
-      'H WATCHES A SOLUTION. SPACE PAUSES IT. ARROWS CHANGE SPEED.'],[9,3])
+      'H WATCHES A SOLUTION. SPACE PAUSES IT. ARROWS CHANGE SPEED.',&
+      '04  EXTENDED ADDRESS SPACE','BUILD LEFT, RIGHT, UP OR DOWN. AN OLD BAY? MAP THEN EXPAND.',&
+      'F FITS ALL. SHIFT F FITS A SELECTION. HOME RETURNS TO ZERO.',&
+      'SHIFT HOME FINDS UNIT 06. F9 OPENS MAP EVEN WHILE RUNNING.',&
+      'TRY GO TO AND TYPE -1000,8. CLICK A DOT TO TRAVEL BACK.',&
+      'BOOKMARK A SELECTION. NAME A CHIP. FIND BY NAME, TYPE OR ID.',&
+      'FOLLOW A WIRE WITH SOURCE OR OUTPUT. GOLD SENDS. BLUE RECEIVES.',&
+      'FLAG ABOVE STEEL OR TAPE SAVES A CHECKPOINT WHEN YOU LAND.',&
+      'FENCE SETS PLAY EDGES. FALL LIMIT STOPS LONG DROPS.'],[9,4])
     call nameplate('DESIGNER GUIDE')
     do i=1,9
        call stamp(27,44+i*19,notes(i,guide_page),1,merge(peach,milk,i==1))
     enddo
     call keycap(prev_guide,25,240,106,'< PREVIOUS',blue,hgt=21)
-    call center(255,247,two(guide_page)//' / 03',1,mint)
+    call center(255,247,two(guide_page)//' / 04',1,mint)
     call keycap(next_guide,380,240,106,'NEXT >',blue,hgt=21)
   end subroutine
   subroutine result_screen

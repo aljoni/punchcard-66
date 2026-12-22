@@ -266,6 +266,9 @@ contains
        endif
        if(testing) msg='F5 EDIT    Z REWIND'
     endif
+    if(wide_world.and.rewind_slots<900.and.ticks<180.and.dead==0)then
+       write(msg,'(a,i0,a)')'LARGE CIRCUIT   REWIND LIMITED TO ',rewind_slots,' TICKS'
+    endif
     if(wide_world.and.station%id>0)then
        if(ticks-station%state(21)<90)msg='CHECKPOINT STORED   Z REWINDS TO THIS FLAG'
        if(dead/=0)msg='SIGNAL LOST    RETURNING TO CHECKPOINT'

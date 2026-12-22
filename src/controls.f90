@@ -166,6 +166,7 @@ contains
        call fit_area(shift_down())
     case(statistics)
        diagnostic=.not.diagnostic
+       if(diagnostic)call count_regions
     case(stretch_x,stretch_y)
        call edit_begin
        associate(r=>board%wiring)
@@ -352,7 +353,8 @@ contains
        if(id==scroll_down) pany=pany+2*k
        call clamp_camera
     case(cut_parts)
-       call copy_marks; call cut_marks
+       call copy_marks
+       if(clipboard%n==count(marks(:board%n)))call cut_marks
     case(copy_parts)
        call copy_marks
     case(paste_parts)
@@ -368,7 +370,7 @@ contains
     case(handbook)
        help_return=view; guide_page=1; call show_screen(designer_help)
     case(next_guide,prev_guide)
-       guide_page=modulo(guide_page-1+merge(1,-1,id==next_guide),3)+1
+       guide_page=modulo(guide_page-1+merge(1,-1,id==next_guide),4)+1
     case(by_status)
        verify_filter=mod(verify_filter+1,6); pick=1; look=1; call browse
     case(solve_now)
