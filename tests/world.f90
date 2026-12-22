@@ -111,7 +111,11 @@ program world_test
   call action(1803)
   call paint;call click(195,12)
   call require(atlas_open,'map pointer')
-  call paint;call click(372,96);call map_text('1000000,8',.false.);hit(enter)=.true.;call step_game
+  call paint;call click(372,96);call map_text('1000000,8',.false.)
+  call tell('THIS MUST NOT COVER THE ADDRESS');call paint
+  call require(pic(40,268)==paper.or.pic(40,268)==ink,'entry colour')
+  call require(pic(300,270)==paper,'no toast over coordinate field')
+  hit(enter)=.true.;call step_game
   call require(gx==1000000.and.gy==8.and..not.atlas_open,'go to')
   call paint
   call action(run_test);manual(1)=1

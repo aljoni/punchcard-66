@@ -801,7 +801,7 @@ contains
        call keycap(apply,271,150,155,'Y   CONFIRM',rust,hgt=24)
     else if(export_alert) then
        call export_notice
-    else if(toast_ticks>0) then
+    else if(toast_ticks>0.and..not.(atlas_open.and.view==workbench)) then
        call soft(21,265,470,20,ink)
        call center(256,271,toast,1,gold)
     endif

@@ -434,7 +434,15 @@ contains
        hit(66)=.true.;call step_game;call paint
        call exercise_pointer(renderer,map_u(board%wiring%c(1)%x)+2,map_v(board%wiring%c(1)%y))
        if(atlas_open.or.abs(gx+1000000)>12)error stop 'map snap'
-       print '(a)','PASS scaled map, keyboard return and distant pointer travel'
+       call action(run_test);call paint
+       call exercise_pointer(renderer,205,11)
+       if(.not.atlas_open.or..not.live)error stop 'live map'
+       call paint;call exercise_pointer(renderer,242,216)
+       if(atlas_open.or.gx/=1000000.or.gy/=8)error stop 'east bookmark'
+       call paint;call exercise_pointer(renderer,205,11);call paint
+       call exercise_pointer(renderer,92,216)
+       if(atlas_open.or.gx/=-1000000.or.gy/=8)error stop 'west bookmark'
+       print '(a)','PASS scaled map, keyboard return, live bookmarks and distant pointer travel'
        quit=.true.
     end select
   end subroutine

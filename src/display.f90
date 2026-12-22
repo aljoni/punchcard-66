@@ -289,7 +289,7 @@ contains
        call finale
     end select
     dock_x=0; dock_y=0
-    if(failed_save.and.view/=cleared) then
+    if(failed_save.and.view/=cleared.and..not.(atlas_open.and.view==workbench)) then
        if(view==running) then
           call box(0,263,365,22,ink)
           call stamp(8,271,files%message,1,peach)
