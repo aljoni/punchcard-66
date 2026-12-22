@@ -89,6 +89,7 @@ contains
     logical powered
     x=ex/16-scrollx; y=ey/16-scrolly
     powered=ready()
+    if(fx_lit.and..not.previewing)call fx_spill(x,y-25,merge(mint,red,powered),13)
     c=merge(mint,red,powered)
     call soft(x-16,y-38,32,39,ink)
     call soft(x-14,y-36,28,36,steelc)
@@ -119,6 +120,11 @@ contains
     do i=1,nf
        x=fx(i)/16-scrollx; y=fy(i)/16-scrolly; v=fy2(i)/16-scrolly
        if(danger()) then
+          if(fx_lit.and..not.previewing.and.abs(x)<544)then
+             do j=max(y,-32),min(v,320),8
+                call fx_spill(x,j,red,9)
+             enddo
+          endif
           call box(x-2,y,5,v-y,berry)
           call box(x-1,y,3,v-y,red)
           call box(x,y,1,v-y,peach)
@@ -183,6 +189,7 @@ contains
     x=tx/16-scrollx; y=ty/16-scrolly-u
     if(tube==0) then
        call glow(x,y,17,peach,40)
+       if(fx_lit.and..not.previewing)call fx_spill(x,y,peach,32)
        call valve(x,y)
        call glint(x-7,y-6,mod(ticks/12,3),milk)
     else if(ticks-spark<25) then
@@ -190,6 +197,7 @@ contains
     endif
     if(.not.has_unit)return
     x=px/16-scrollx; y=py/16-scrolly
+    if(fx_lit.and.dead==0)call fx_spill(x,y-15,ice,9)
     k=0
     if(abs(vx)>0) k=1
     if(contact==1) k=3
@@ -266,6 +274,12 @@ contains
        endif
        if(testing) msg='F5 EDIT    Z REWIND'
     endif
+    if(fx_mono)then
+       if(msg=='TOUCH BOTH PURPLE RELAYS TO CUT THE RED BEAM')msg='TOUCH BOTH LIGHTNING RELAYS TO CUT THE BEAM'
+       if(msg=='CIRCUIT LIVE   REACH THE GREEN EXIT')msg='CIRCUIT LIVE   REACH THE OPEN EXIT'
+       if(msg=='FIND THE GOLD CARD TO POWER THE STRIPED RAILS')msg='FIND THE CARD TO POWER THE STRIPED RAILS'
+       if(msg=='BELTS MOVE YOU AND CORES   PUSH ONTO THE GOLD SOCKET')msg='BELTS MOVE YOU AND CORES   PUSH ONTO THE SOCKET'
+    endif
     if(wide_world.and.rewind_slots<900.and.ticks<180.and.dead==0)then
        write(msg,'(a,i0,a)')'LARGE CIRCUIT   REWIND LIMITED TO ',rewind_slots,' TICKS'
     endif
@@ -331,6 +345,7 @@ contains
        x=dxwall(i)*16+8-scrollx; y=dywall(i)*16+8-scrolly
        if(dwtype(i)==15) then
           call soft(x-6,y-6,13,13,ink)
+          if(fx_lit.and..not.previewing)call fx_spill(x,y,mint,24)
           call disk(x,y,4,mint)
           call glow(x,y,16,mint,68)
        else
@@ -356,6 +371,7 @@ contains
              k=query(flags,x,y)
              if(k==0)cycle
              u=x*16-scrollx+6;v=y*16-scrolly
+             if(fx_lit.and..not.previewing)call fx_spill(u,v-8,mint,14)
              call flag_icon(u,v,k==station%id.and..not.previewing)
           enddo
        enddo

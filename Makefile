@@ -14,9 +14,9 @@ SDL_LIBS ?= -L$(SDL_PREFIX)/lib -lSDL3
 endif
 MOD = -cpp $(PLATFORM) -Isrc -Ibuild -Jbuild
 CORE = src/address.f90 src/logic.f90 src/decks.f src/engine.f
-INC = src/machine.inc src/paint.inc src/survey.inc src/facilities.inc
+INC = src/machine.inc src/paint.inc src/survey.inc src/facilities.inc src/monitor.inc
 STORE = src/filesystem.f90 src/storage.f90
-GAME = $(CORE) $(STORE) src/glass.f90 src/raster.f src/sprites.f src/synth.f src/panel.f90 \
+GAME = $(CORE) $(STORE) src/glass.f90 src/monitors.f90 src/phosphor.f90 src/raster.f src/sprites.f src/synth.f src/panel.f90 \
        src/layout.f90 src/search.f90 src/recordings.f90 src/projects.f90 src/format.f90 \
        src/library.f90 src/proofs.f90 src/editor.f90 src/patching.f90 src/navigation.f90 src/studio.f90 src/controls.f90 src/controller.f90 \
        src/cabinet.f90 src/schematic.f90 src/playfield.f90 src/workstation.f90 src/lab.f90 src/display.f90

@@ -59,8 +59,59 @@ contains
     display_note='ARROWS CHANGE VALUES. ENTER TO APPLY. ESC TO CANCEL.'
     pointing=.false.; focus=0
   end subroutine
+  integer function area_now()
+    area_now=1
+    if(any(view==[running,paused,cleared,custom_end]))area_now=2
+    if(view==workbench)area_now=merge(4,3,patching_mode.or.live)
+  end function
+  subroutine persist_monitors
+    logical saved_ok
+    if(.not.writing)return
+    saved_ok=.false.
+    if(allocated(files%config))then
+       if(len(files%config)>0)then
+          if(make_dir(files%config))saved_ok=store_text(join(files%config,'phosphor.cfg'),pack_screens(screens),.true.)
+       endif
+    endif
+    if(.not.saved_ok)call tell('EFFECTS FOR THIS SESSION ONLY / CHECK WRITE ACCESS')
+  end subroutine
+  subroutine visual_keys
+    integer n
+    if(hit(esc))then
+       call settings_action(1602);return
+    else if(hit(enter))then
+       call settings_action(1601);return
+    endif
+    if(hit(43))call tune_dial(2001+mod(lab_area,4))
+    if(hit(15))call tune_dial(2000)
+    if(hit(19))call tune_dial(2009)
+    if(hit(6))call tune_dial(2010)
+    if(hit(ks))call tune_dial(2011)
+    if(hit(47))lab_split=max(5,lab_split-5)
+    if(hit(48))lab_split=min(95,lab_split+5)
+    if(hit(kr))call tune_dial(2012)
+    if(hit(75))call tune_dial(2007)
+    if(hit(78))call tune_dial(2008)
+    if(hit(down))lab_row=mod(lab_row+1,7)
+    if(hit(up))lab_row=modulo(lab_row-1,7)
+    n=merge(2005,2020+lab_row,lab_row==0)
+    if(hit(left))call tune_dial(n)
+    if(hit(right))call tune_dial(n+merge(1,10,lab_row==0))
+  end subroutine
   subroutine settings_action(id)
     integer id,j
+    if(lab_open)then
+       if(id==1601.or.id==1602)then
+          if(id==1601)then
+             screens=fx_trial;call persist_monitors
+          endif
+          lab_open=.false.;lab_drag=.false.;nports=0;call cut_video
+          settings_open=.false.
+       else
+          call tune_dial(id)
+       endif
+       return
+    endif
     if(preview_mode) then
        if(id==1601)screen_request=2
        if(id==1602)screen_request=3
@@ -71,6 +122,8 @@ contains
        screen_request=1
     case(1602)
        settings_open=.false.; nports=0
+    case(1605)
+       call enter_lab(area_now());nports=0
     case(1603)
        proposal=[1,7,7,7,1,1]
     case(1611:1616,1621:1626)
@@ -279,10 +332,12 @@ contains
     case(sim_step)
        halt=.true.; single=.true.
     case(sim_back)
+       call cut_video
        halt=.true.; call back(1); if(allocated(manual)) manual=0
     case(sim_rate)
        lab_speed=mod(lab_speed,5)+1
     case(sim_reset)
+       call cut_video
        call begin_tape; halt=.true.; latched=0
     case(probe_key)
        analysing=.not.analysing
@@ -585,6 +640,13 @@ contains
     if(dialog/=0) return
     mx=x; my=y; key_mode=.false.
     if(settings_open) then
+       if(lab_open)then
+          if(button==1.and.edge==1.and.inside(lab_x,lab_y,lab_w,lab_h))lab_drag=.true.
+          if(edge==-1)lab_drag=.false.
+          if(lab_drag)then
+             lab_compare=.false.;lab_split=max(2,min(98,100*(x-lab_x)/lab_w));return
+          endif
+       endif
        if(edge/=1.or.button/=1)return
        do i=nports,1,-1
           if(.not.inside(ports(2,i),ports(3,i),ports(4,i),ports(5,i)))cycle

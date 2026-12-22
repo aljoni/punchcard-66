@@ -37,6 +37,7 @@ contains
        error_time=error_time+1
        if(error_time>=27) then
           if(station%id>0)then
+             call cut_video
              regs=station%state;falling=station%drops
              if(rack%n>0)call restore_board(station%circuit)
              head=0;available=0;error_time=0;rewinding=9;event_sound=11

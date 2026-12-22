@@ -108,6 +108,7 @@ contains
     if(words(1)/=1027) then
        if(.not.convert(renderer,xy(8),xy(9),x,y)) return
        x=x*sw/rw; y=y*sh/rh
+       if(fx_active)call fx_pointer(x,y)
     endif
     select case(words(1))
     case(1024)

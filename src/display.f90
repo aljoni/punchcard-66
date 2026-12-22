@@ -3,6 +3,7 @@ module display
   use lab
   implicit none
 contains
+  include 'monitor.inc'
   subroutine option(x,y,w,n,txt)
     integer x,y,w,n
     character(*) txt
@@ -216,7 +217,7 @@ contains
     call panel_box(25,12,462,262,steelc,deep,ink)
     call box(28,15,456,33,paper)
     call stamp(41,25,'DISPLAY SETTINGS',2,ink)
-    call leds(393,30,13,clock60,teal)
+    call keycap(1605,307,20,166,'F3  VISUAL EFFECTS',orange,hgt=24)
     value=[modes(proposal(1)),preset(proposal(2)),preset(proposal(3)),preset(proposal(4)),&
          ui(proposal(5)),ratio(proposal(6))]
     do i=1,6
@@ -251,7 +252,12 @@ contains
     if(.not.associated(pic))pic=>classic
     nports=0; tooltip=''
     if(settings_open.and..not.preview_mode) then
-       call screen_options; return
+       if(lab_open)then
+          call display_lab
+       else
+          call screen_options
+       endif
+       return
     endif
     select case(view)
     case(solver_view)

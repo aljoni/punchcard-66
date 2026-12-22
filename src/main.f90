@@ -17,7 +17,10 @@ program punchcard
   integer(c_int64_t) :: due,now,started,meter
   integer(c_int16_t),target :: samples(800)
   logical(c_bool) :: ok,full
-  logical :: smoke,desk_smoke
+  logical :: smoke,desk_smoke,read_fx
+  type(monitor_card) :: chosen_screen
+  integer :: shown_w=0,shown_h=0,prev_view=-1,last_camera(2)=0,old_tick=0,old_zoom=0,prev_room=0
+  logical :: was_live=.false.,was_atlas=.false.,was_movie=.false.
   integer :: key,pending,frames,queued,packets,steps
   character(40) :: arg
   call configure_budget
@@ -60,6 +63,7 @@ program punchcard
   call monitor
   if(writing.and.allocated(files%config)) then
      if(len(files%config)>0)call decode_screen(load_text(join(files%config,'display.cfg'),32))
+     if(len(files%config)>0)read_fx=unpack_screens(load_text(join(files%config,'phosphor.cfg'),card_bytes),screens)
      if(.not.change_window())call safe_window
   endif
   call update_display
@@ -94,6 +98,7 @@ program punchcard
         case(file_event)
            call dialog_event(event)
         case(focus_lost)
+           lab_drag=.false.;call cut_video
            if(.not.smoke.and..not.settings_open) call focus_pause
         case(key_down,key_up)
            key=words(7)
@@ -153,11 +158,16 @@ program punchcard
      call update_display
      meter=SDL_GetTicksNS()
      call paint
-     call magnify
+     if(fx_active)then
+        call monitor_frame
+     else
+        call magnify
+     endif
      sample_render=int(min(99999999_8,(SDL_GetTicksNS()-meter)/1000))
      upload_ptr=c_loc(pic(0,0))
      if(allocated(expanded))upload_ptr=c_loc(expanded(0,0))
-     call check(SDL_UpdateTexture(texture,c_null_ptr,upload_ptr,rw*4),'upload')
+     if(fx_active)upload_ptr=c_loc(fx_pixels(0,0))
+     call check(SDL_UpdateTexture(texture,c_null_ptr,upload_ptr,tw*4),'upload')
      call check(SDL_RenderClear(renderer),'clear')
      call check(SDL_RenderTexture(renderer,texture,c_null_ptr,c_null_ptr),'copy')
      call check(SDL_RenderPresent(renderer),'present')
@@ -171,6 +181,7 @@ program punchcard
   call SDL_DestroyTexture(texture)
   call SDL_DestroyRenderer(renderer)
   call SDL_DestroyWindow(window)
+  call fx_release
   call SDL_Quit()
 contains
   subroutine monitor
@@ -223,14 +234,50 @@ contains
     preview_mode=.false.; settings_open=.true.; proposal=config; nports=0
     display_note='PREVIOUS DISPLAY RESTORED. TRY ANOTHER MODE OR SIZE.'
   end subroutine
+  subroutine monitor_frame
+    ! Scene cuts and jumps are discontinuities, independent of elapsed time.
+    integer camera(2)
+    camera=0
+    if(view==running)camera=[scrollx,scrolly]
+    if(view==workbench)camera=[panx,pany]
+    if(prev_view/=view.or.ticks<old_tick.or.prev_room/=room.or.(was_live.neqv.live).or.&
+       (was_atlas.neqv.atlas_open).or.(was_movie.neqv.(watching.or.replay>0)).or.&
+       any(abs(int(camera,8)-int(last_camera,8))>merge(24,200,view==workbench)).or.zoom/=old_zoom)call cut_video
+    last_camera=camera;prev_view=view;old_tick=ticks;prev_room=room;old_zoom=zoom
+    was_live=live;was_atlas=atlas_open;was_movie=watching.or.replay>0
+    call fx_process(SDL_GetTicksNS())
+  end subroutine
+  subroutine sample_size(w,h)
+    integer w,h,a,b,k(24),q
+    real f
+    w=rw;h=rh
+    if(chosen_screen%slot==1)return
+    if(.not.pixels_in(window,a,b))return
+    if(min(a,b)<=0)return
+    if(config(6)/=3)then
+       f=min(real(a)/rw,real(b)/rh)
+       if(config(6)==2.and.f>=1)f=aint(f)
+       a=nint(rw*f);b=nint(rh*f)
+    endif
+    k=knobs(chosen_screen)
+    q=merge(1280,3840,k(24)==1)
+    f=min(1.,real(q)/max(a,b),real(q)*.5625/min(a,b))
+    w=max(1,nint(a*f));h=max(1,nint(b*f))
+  end subroutine
+  subroutine monitor_failed
+    call fx_release
+    screens=monitor_bank();fx_trial=screens;chosen_screen=monitor_card()
+    call tell('LOW VIDEO MEMORY / USING CLASSIC FOR THIS SESSION')
+  end subroutine
   subroutine update_display
-    integer w,h,mode,it
+    integer w,h,mode,it,aw,ah
     logical success,editing
     type(c_ptr) next_texture
     if(preview_mode)then
        remaining_s=int(max(0_8,deadline-SDL_GetTicksNS()+999999999_8)/1000000000_8)
        if(remaining_s==0)screen_request=3
     endif
+    if(screen_request/=0)call cut_video
     select case(screen_request)
     case(1)
        ok=points_in(window,old_w,old_h)
@@ -266,23 +313,37 @@ contains
           if(scene_time<=1.and..not.live.and.zoom==12.and.extra_y>=168.and.panx==0.and.pany==2)call fit_sheet
           call clamp_camera
        endif
-       if(success.and.(rw/=tw.or.rh/=th))then
-          next_texture=SDL_CreateTexture(renderer,int(z'16362004'),1,rw,rh)
+       chosen_screen=screens%area(area_now())
+       if(settings_open)chosen_screen=monitor_card()
+       if(lab_open)chosen_screen=fx_trial%area(lab_area)
+       call sample_size(aw,ah)
+       if(success)then
+          call fx_prepare(chosen_screen,aw,ah,lab_open,success)
+          if(.not.success)then
+             call monitor_failed;cycle
+          endif
+       endif
+       if(success.and.(aw/=tw.or.ah/=th))then
+          next_texture=SDL_CreateTexture(renderer,int(z'16362004'),1,aw,ah)
           success=c_associated(next_texture)
           if(success)then
              call check(SDL_SetTextureScaleMode(next_texture,0),'nearest')
              call check(SDL_SetTextureBlendMode(next_texture,0),'opaque')
              if(c_associated(texture))call SDL_DestroyTexture(texture)
-             texture=next_texture; tw=rw; th=rh; last_mode=-1
+             texture=next_texture; tw=aw; th=ah; last_mode=-1
+          else if(fx_active)then
+             call monitor_failed;cycle
           endif
        endif
        mode=merge(1,2,config(6)==3)
        if(config(6)==2.and.pixels_in(window,w,h))then
           if(w>=rw.and.h>=rh)mode=4
        endif
-       if(success.and.mode/=last_mode)then
+       if(success.and.(mode/=last_mode.or.rw/=shown_w.or.rh/=shown_h))then
           success=SDL_SetRenderLogicalPresentation(renderer,rw,rh,mode)
-          if(success)last_mode=mode
+          if(success)then
+             last_mode=mode;shown_w=rw;shown_h=rh;call cut_video
+          endif
        endif
        if(success)return
        if(preview_mode)then

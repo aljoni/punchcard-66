@@ -1,6 +1,8 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module panel
   use glass
+  use monitors
+  use phosphor
   use pc_storage
   use logic
   implicit none
@@ -57,6 +59,7 @@ contains
   subroutine show_screen(id)
     integer :: id
     call cancel_reset
+    call cut_video
     view=id; scene_time=0; cursor=1
   end subroutine
   subroutine start(i)
@@ -77,6 +80,7 @@ contains
   end subroutine
   subroutine back(count_frames)
     integer :: count_frames,i
+    call cut_video
     do i=1,min(count_frames,available)
        regs=tape(:,head)
        if(wide_world)falling=fall_tape(:,head)
@@ -93,6 +97,7 @@ contains
     call show_screen(running)
   end subroutine
   subroutine stop_demo
+    call cut_video
     regs=saved
     replay=0; noise=0
   end subroutine

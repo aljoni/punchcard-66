@@ -36,7 +36,19 @@ contains
     clock60=clock60+1; scene_time=scene_time+1
     notice=max(0,notice-1); sound=editor_sound; editor_sound=0
     toast_ticks=max(0,toast_ticks-1)
+    if(hit(69))then
+       screens=monitor_bank();fx_trial=screens;call cut_video;call persist_monitors
+       call tell('CLASSIC ON ALL SCREENS');goto 90
+    endif
     if(dialog/=0) goto 90
+    if(lab_open)then
+       call visual_keys;goto 90
+    endif
+    if(hit(60).and..not.preview_mode.and..not.typing)then
+       if(.not.settings_open)call open_settings
+       if(settings_open)call settings_action(1605)
+       goto 90
+    endif
     if(settings_open) then
        if(hit(esc)) call settings_action(1602)
        if(hit(enter)) call settings_action(1601)
