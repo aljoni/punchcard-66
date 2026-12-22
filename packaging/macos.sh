@@ -21,7 +21,7 @@ test "$("$exe" --version)" = "PUNCHCARD 66 $version"
 test -s "$app/Contents/Resources/LICENSE"
 test -s "$app/Contents/Resources/Licenses/SDL3.txt"
 for file in "$exe" "$app"/Contents/Frameworks/*.dylib; do
-    lipo -verify_arch arm64 "$file"
+    lipo "$file" -verify_arch arm64
     otool -L "$file" | awk 'NR > 1 && $1 ~ /^\// && $1 !~ /^\/(usr\/lib|System\/Library)\// {print; exit 1}'
 done
 export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy SDL_RENDER_DRIVER=software
