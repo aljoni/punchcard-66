@@ -4,7 +4,7 @@
 
 Run `make display-bench`. The Fortran photometer paints Interlock at 512 × 288 and repeats the test with the Clock District Workbench at 1024 × 576, 959 devices and two probes. The latter is a live panel held at the same state after 150 steps. Each measurement times 18 redraws after three warm-ups. It includes the base renderer and CPU processing. It excludes simulation, texture upload, presentation, worker launch and recalculating the glass when changing size or settings. A 60 Hz frame has about 16.67 ms for **all** work.
 
-Measurements below are in milliseconds, **mean / slowest**. Mac figures are a repeat on an M2 Max. Windows ran natively in an x86-64 VM. Debian ARM64 used a same-architecture Linux VM and Debian x86-64 ran under emulation. Scheduling and concurrent builds can affect these short samples. They measure drawing time, not physical monitor latency or sustained refresh rate.
+These figures come from the v1.4.0 playtest build, before the final monochrome captions and pin shapes. Measurements are in milliseconds, **mean / slowest**. Mac figures are a repeat on an M2 Max. Windows ran natively in an x86-64 VM. Debian ARM64 used a same-architecture Linux VM and Debian x86-64 ran under emulation. Scheduling and concurrent builds can affect these short samples. They measure drawing time, not physical monitor latency or sustained refresh rate.
 
 ### Colour CRT by output size
 

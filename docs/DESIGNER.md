@@ -7,7 +7,7 @@
 1. On the title screen choose **Deck Designer → Start Guided Build**. The first card already has a starting point and a door. Look for the six missing floor tiles.
 2. Choose the cream **Steel** tile at the top left of Parts. Drag across the gap on the bottom row. A whole brush stroke costs one undo. If you overshoot, right-drag to erase.
 3. Select the gold **Punch Card**. Place it just above your bridge on the robot's walking line.
-4. Click **Play** or press **F5**. Walk right through the card and into the green OUT door. Hold **R** for 0.75 seconds to try again. Release early to cancel. F5 returns to the same desk. A successful run from the real start gets checked automatically.
+4. Click **Play** or press **F5**. Walk right through the card and into the open OUT door. Hold **R** for 0.75 seconds to try again. Release early to cancel. F5 returns to the same desk. A successful run from the real start gets checked automatically.
 5. Choose **Title** to name the bay. Add a description, difficulty from 1 to 5, tags and an optional creator name. The game never fills these fields from your account. Click **Save**.
 6. Try adding a tube somewhere that needs a jump. Pause for a moment. Does the old recording still work? A verified crossing can lose its tube. **Solve → Include Tube** will look for a different route.
 
@@ -19,7 +19,7 @@
 
 ![Selected shuttle, travel path and property controls](designer.png)
 
-Hover over a part for its purpose. The ghost follows the grid. Red indicates a problem. Watch the status line below the canvas for the first repair to make. **Empty Bay** opens a signed grid. Build above or left of zero and the camera follows Unit 06 in both directions. Pick **Flag** and place it just above steel or tape to create a checkpoint. Read [the Address Map guide](ADDRESS-SPACE.md) to set boundaries and jump between floors. Older bays keep 14 working rows above the current. **Width** on a bounded bay works in steps of four from 32 to 64 columns. **Wall** changes the cabinet finish.
+Hover over a part for its purpose. The ghost follows the grid. A red outline or an X on a monochrome screen warns that placement is blocked. Watch the status line below the canvas for the first repair to make. **Empty Bay** opens a signed grid. Build above or left of zero and the camera follows Unit 06 in both directions. Pick **Flag** and place it just above steel or tape to create a checkpoint. Read [the Address Map guide](ADDRESS-SPACE.md) to set boundaries and jump between floors. Older bays keep 14 working rows above the current. **Width** on a bounded bay works in steps of four from 32 to 64 columns. **Wall** changes the cabinet finish.
 
 | Parts | How they work |
 | --- | --- |

@@ -6,7 +6,7 @@ On the title screen choose **Deck Designer → Create New Bay → Night Shift**.
 
 ![Unit 06 at the entrance to Night Shift](floor.png)
 
-F5 takes you back to your desk. Choose **Map** and click a floor. The orange dots include the exit and checkpoint flags. The cream rectangle is the camera. **Entry**, **Tape Library** and **Dispatch** are clickable bookmarks. **Watch** shows a computer completion including the tube.
+F5 takes you back to your desk. Choose **Map** and click a floor. The orange dots include the exit and checkpoint flags. The cream rectangle is the camera. On a monochrome monitor look for corner dots on the camera frame, a single outline around a region and a double outline on the device found by a search. **Entry**, **Tape Library** and **Dispatch** are clickable bookmarks. **Watch** shows a computer completion including the tube.
 
 ![Eight floors, their switches, checkpoints and three named stops](atlas.png)
 

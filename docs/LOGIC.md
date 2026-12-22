@@ -7,8 +7,8 @@ Choose **Deck Designer → Workbench → New Workbench**. You can also get here 
 ![An editable four-bit counter with its clock, reset button, four lamps and binary readout](design.png)
 
 1. Open **Logic** and hover over the parts. Select **NOT** (the third chip in the first row). Click once in the middle of the grid.
-2. Choose **Wire** or press **W**. Drag from the gold contact on the right back to the blue contact on the left of **the same chip**. Two separate clicks also work. The wire loops around the case. Zoom in with the wheel if necessary.
-3. Press **F5**. Press **P** to pause, then **I** for the analyser. Click the gold contact. Press **.** repeatedly. With no signal a NOT gate makes a signal. With a signal it turns off again. The readout alternates between 0 and 1.
+2. Choose **Wire** or press **W**. In Engineering view, drag from the output on the right (gold or solid) back to the input on the left (blue or hollow) of **the same chip**. Two separate clicks also work. The wire loops around the case. Zoom in with the wheel if necessary.
+3. Press **F5**. Press **P** to pause, then **I** for the analyser. Click the output contact. Press **.** repeatedly. With no signal a NOT gate makes a signal. With a signal it turns off again. The readout alternates between 0 and 1.
 4. Press **Z** to step backwards. Hold **R** for 0.75 seconds to restore the starting state. Release early to cancel, or click **Reset** to reset immediately. Try the Rate control at 1 Hz and resume with **P**. The same circuit runs at one logical step per second.
 5. **F5** returns to editing. In **Memory**, take a counter and place it to the right. Wire the inverter output to the counter's first input. Leave its reset input free. Add four lamps from **Outputs**, one per output. The top output on an east-facing counter is the low bit. Use another wire channel for each lamp to see their routes.
 6. Run again. Only a change from 0 to 1 advances the count. Sixteen rises take the four-bit counter back to zero. Try **Binary Count** from the examples for a slower clock with a push-button reset.

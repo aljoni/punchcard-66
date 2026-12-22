@@ -14,7 +14,7 @@ The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 i
 
 ![Unit 06 jumps between platforms, collects the card and restores Cold Start](docs/play.gif)
 
-Recover each bay's punched card, rewire its platforms and reach the green **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every original bay has an optional vacuum tube to collect and a personal best to beat.
+Recover each bay's punched card, rewire its platforms and reach the **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every original bay has an optional vacuum tube to collect and a personal best to beat.
 
 ## The Phosphor Update · v1.4.0
 
@@ -22,11 +22,21 @@ Recover each bay's punched card, rewire its platforms and reach the green **OUT*
 
 ![The same Cold Start run on Classic, Colour CRT, Vintage Monochrome LCD and Amber Phosphor](docs/phosphor.gif)
 
-*Top row shows Classic and Colour CRT. Below are the passive LCD and Amber Phosphor.* [Compare the full-size stills from Interlock](docs/PHOSPHOR.md#gallery--interlock).
+*The top row shows Classic and Colour CRT. Below are the passive LCD and Amber Phosphor.*
+
+| Soft Bloom | Colour CRT | Vintage Monochrome LCD | Early Colour LCD |
+| --- | --- | --- | --- |
+| [![Light spills from the card and beam](docs/screen02.png)](docs/screen02.png) | [![Interlock on a curved CRT](docs/screen03.png)](docs/screen03.png) | [![Interlock in eight shades of olive](docs/screen06.png)](docs/screen06.png) | [![Interlock with a portable backlight](docs/screen07.png)](docs/screen07.png) |
+| **Green Phosphor** | **Amber Phosphor** | **Vacuum Fluorescent** | **Custom** |
+| [![Title reels on a green terminal](docs/terminal.png)](docs/terminal.png) | [![Clock District on an amber analyser](docs/scope.png)](docs/scope.png) | [![A cyan instrument display](docs/screen09.png)](docs/screen09.png) | [![Cyan VFD with a stronger RGB mask](docs/screen11.png)](docs/screen11.png) |
+
+Open any still to see the dots and scanlines at their original size. [Compare all eleven settings on the same bay](docs/PHOSPHOR.md#gallery--interlock).
+
+### Try the Display Lab
 
 ![Unit 06 on the test rig in Display Lab](docs/monitor.png)
 
-Keep the original screen for precise editing, put green phosphor on the title reels and run a circuit in amber. **L** separates the four profiles. **Enter** applies the changes. **Classic** is the default and **F12** restores it everywhere. [Display Lab controls, comfort settings and gallery](docs/PHOSPHOR.md) · [CPU timings and memory](docs/PERFORMANCE.md)
+Keep the original screen for precise editing, put green phosphor on the title reels and run a circuit in amber. **L** separates the four profiles. **P** brings up a calibration chart. **Enter** applies your changes and **Esc** cancels. **Classic** is the default. **F12** immediately resets all four screens, including your custom mixes. [Display Lab controls, comfort settings and gallery](docs/PHOSPHOR.md) · [CPU timings and memory](docs/PERFORMANCE.md)
 
 ## The Extended Address Space Update · v1.3.0
 
@@ -80,7 +90,7 @@ Choose **Deck Designer → Start Guided Build**. Unit 06 walks you through your 
 
 ## Download and play
 
-Open **Releases** on this repository, choose **PUNCHCARD '66 v1.4.0** when available and expand **Assets**. The source archives are for developers. Players need one of the following downloads.
+In **Releases**, choose **PUNCHCARD '66 v1.4.0 — The Phosphor Update** and expand **Assets**. The source archives are for developers. Players need one of the following downloads.
 
 | System | Download | Start the game |
 | --- | --- | --- |
@@ -119,7 +129,7 @@ These native window captures show earlier builds with the old R hint. Hold R for
 | Left / Right or A / D | Move. Walk into a striped core to push it. |
 | Space, Up or W | Jump. Tap for a short hop or hold for maximum height. |
 | E or X | After picking up the card, exchange the A and B rails. Works in midair. |
-| Z | Hold to rewind the last 15 seconds at triple speed. The blue line shows stored history. |
+| Z | Hold to rewind the last 15 seconds at triple speed. The bar above the instructions shows stored history. |
 | Hold R for 0.75 seconds | Restart the current bay from the entrance, clearing its clock and checkpoint. Release early to cancel. |
 | H | Watch this bay's solution when available. H or Esc returns to your original position. |
 | Esc | Pause or go back. Choose **Title Screen** in the original campaign or **Leave Bay** in a custom run. |
@@ -144,7 +154,7 @@ The orange bar fills while you hold **R**. You can keep moving and swapping rail
 
 The gold card turns on **A**. Solid striped rails support the robot and loose cores. Dotted rails let both fall through. Jump through these rails and the blue shuttles from below. The cream steel platforms block movement on every side.
 
-Push a gold core onto each socket marked with a down arrow. A seated core turns green, stays locked and makes a useful step. Belts move loose cores and the robot. Touch every purple relay to switch off the red beams. The squares and circles at the top show socket and relay progress. The red current below the platforms is always live.
+Push a gold core onto each socket marked with a down arrow. A seated core turns green, stays locked and makes a useful step. Belts move loose cores and the robot. Touch each relay marked with a lightning bolt to switch off the beams. The squares and circles at the top show socket and relay progress. The current below the platforms is always live.
 
 ### Rewind and solution playback
 
@@ -199,7 +209,7 @@ For distributions without SDL3, `make linux-amd64` or `make linux-arm64` uses Do
 * The same target runs 8,117 interchange checks and 153 editor checks, plus a blind [19-bay search benchmark](docs/SOLVER.md). It compares all thirty simulation registers on every original campaign tick after a save and reload.
 * Logic Works adds 11,281 checks in the measured full run, including gate tables, feedback, the reference evaluator, restored circuit states, legacy creations, all eight challenges and display-independent playback. `make logic-art` regenerates the circuit images and animations. `make scale` measures the circuit engine.
 * Extended Address Space adds 6,592 checks covering sparse coordinates, checkpoints, legacy data, the four examples and display-independent replay. The same run includes 28 hold-to-reset checks and 6,468 comparisons of complete machine state. `make distance` compares four separations. `make world-art` captures the new screens and gameplay clip.
-* Display Lab adds 908 checks to `make test`. Use `make display-bench` for CPU stage timings. With FFmpeg installed, `bash tools/museum.sh` captures the gallery and comparison animation. Pass a destination directory to keep the extended PNG and MP4 collection too. Allow 3 GB of scratch space.
+* Display Lab adds 952 checks to `make test`. Use `make display-bench` for CPU stage timings. With FFmpeg installed, `bash tools/museum.sh` captures the gallery and comparison animation. Pass a destination directory to keep the extended PNG and MP4 collection too. Allow 3 GB of scratch space.
 * `make test-storage` exercises isolated synthetic profiles, migration, corrupt data, portable mode and failed writes.
 * `make smoke` opens a short automated game session, resizes the window and checks playback and pause without loading your campaign. [Test methods and manual checks](docs/TESTING.md)
 * `make designer-art` regenerates the editor stills and demonstration.

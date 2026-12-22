@@ -80,4 +80,6 @@ The first useful comparison was a jump. A terminal leaves light behind the robot
 
 Full-size colour processing was expensive on the CPU. The final version diffuses highlights on a small grid, looks up static glass geometry and spreads independent rows over a small pool of SDL threads. The same Fortran routines drive the test rig, the player view and the offline gallery. The tests compare single-threaded and parallel output and run expanded-world recordings with and without the optical stages.
 
+Alex playtested v1.4.0 and asked to keep the full adjustment ranges alongside immediate Classic recovery. Final review found a few instructions that relied on colour alone. Monochrome screens now distinguish solid output pins from hollow inputs and describe the timing of Clock Skew by the beam going out. The display changes preserve the original level text in recordings and exports.
+
 A separate native Mac session exercised the selector, calibration view, mouse Apply, LCD playback and F12 recovery. The [test account](docs/TESTING.md) distinguishes local automation from personal playtesting. [Display Lab](docs/PHOSPHOR.md) includes the matching Interlock frames and the settings used to recreate the custom example.

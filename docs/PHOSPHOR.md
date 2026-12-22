@@ -61,7 +61,7 @@ The chart has fine bars, a grey ramp, colour samples and a moving block. Check t
 
 ## Comfort and accessibility
 
-No refresh flicker is simulated. Grain is off on every factory screen. For steady motion turn Afterglow, LCD Darken and LCD Lighten off. Reduce Bloom, RGB Offset and Curvature to zero for a flatter view. For precise wiring start with Classic or Soft Bloom. Monochrome uses different light levels for cable inks, labelled channels, signal values, platform letters and relay shapes. On the eight-shade LCD some colours still coincide. Use a colour profile for a busy patch panel if needed.
+No refresh flicker is simulated. Grain is off on every factory screen. For steady motion turn Afterglow, LCD Darken and LCD Lighten off. Reduce Bloom, RGB Offset and Curvature to zero for a flatter view. For precise wiring start with Classic or Soft Bloom. Monochrome uses different light levels for cable inks, labelled channels, signal values, platform letters and relay shapes. In Engineering view, wire a **solid output** to a **hollow input**. In the Designer, an X marks blocked placement. Look for a lightning bolt on relays and a down arrow over an empty socket. In Clock Skew, cross when the beam goes out. On the eight-shade LCD some colours still coincide. Use a colour profile for a busy patch panel if needed.
 
 ![Clock District with live traces in amber](scope.png)
 

@@ -130,10 +130,10 @@ All game implementation is Fortran. Run `make count` for physical lines, includi
 | Source category | Files | Lines |
 | --- | ---: | ---: |
 | Fixed-form game and includes | 7 | 1,115 |
-| Free-form game and includes, with bindings | 34 | 11,031 |
-| Fortran tests and route generator | 14 | 2,745 |
+| Free-form game and includes, with bindings | 34 | 11,112 |
+| Fortran tests and route generator | 14 | 2,755 |
 | Fortran artwork and capture tools | 5 | 417 |
-| **All Fortran** | **60** | **15,308** |
+| **All Fortran** | **60** | **15,399** |
 | Shell scripts | 8 | 606 |
 | Makefile | 1 | 216 |
 | PowerShell | 1 | 214 |

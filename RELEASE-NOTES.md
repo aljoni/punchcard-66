@@ -7,6 +7,7 @@ Unit 06 has found the monitor store. Play all twenty challenges, design a bay or
 * Press **F3** or choose **Visual Effects** in F2 Settings. Try Soft Bloom, Colour CRT, Green or Amber Phosphor, Vintage Monochrome LCD, Early Colour LCD, Plasma, Vacuum Fluorescent or Modern LCD. Adjust a dial to create your own mix.
 * Press **P** for a calibration chart. Drag the divider across the jumping robot or press **S** for a split view. **C** compares with Classic.
 * Press **L** to separate Menus, Game, Designer and Workbench. Each remembers its own choice and Custom mix. **Enter** keeps the changes. **Esc** cancels. **F12** immediately restores all four profiles to Classic and resets their custom settings.
+* In monochrome Engineering view, drag from a solid output to a hollow input. Look for an X on blocked placements, corner dots on the map’s camera frame and lightning bolts on relays.
 * Watch the beam light up Interlock or follow the counter traces on an amber Workbench. Phosphors fade with elapsed display time. The passive LCD cells darken and clear at different rates. All effects are optional.
 
 ## Upgrading and comfort
