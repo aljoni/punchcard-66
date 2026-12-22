@@ -62,7 +62,6 @@ build/cut-canon: tools/canon.f90 build/checked/.ready
 .PHONY: test-canon
 test-canon: build/cut-canon
 	./build/cut-canon
-	cmp src/canon.inc build/canon.inc
 .PHONY: test-music
 test-music: build/music build/seat
 	@d=$$(mktemp -d build/hall.XXXXXX) && cd "$$d" && ../seat --hall

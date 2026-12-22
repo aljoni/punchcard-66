@@ -4,12 +4,15 @@ program cut_canon
   use midi_press
   use music_press, only: layout,holes,num
   use pc_files
+  ! Write LF on every host, including Windows.
   implicit none
   type(transcription) song
   type(estimate) bill
   type(choices_music) opt
   type(layout) plan
+  character,parameter :: eol=achar(10)
   character(80) msg
+  character(:),allocatable :: actual,expected
   character(:),allocatable :: line,chunk
   integer part,n,i,j,unit,marks(3600),starts(4),word,last
   call parse_smf(load_text('music/canon/canon_per_3_violini_e_basso.mid',midi_bytes),song,msg)
@@ -25,11 +28,11 @@ program cut_canon
   enddo
   song%duration=grid(song%duration)
   opt%period=4
-  open(newunit=unit,file='build/canon.inc',status='replace',form='formatted')
-  write(unit,'(a)')'! SPDX-License-Identifier: CC-BY-4.0',&
-       '! Pachelbel / Mutopia 2047 / Michael Fischer v. Mollard. Adapted by tools/canon.f90.',&
-       '! Four piles of 45 ordinary cards. One decimal word per 12-hole column.',&
-       '    integer,save :: canon(3600,4)'
+  open(newunit=unit,file='build/canon.inc',status='replace',access='stream',form='unformatted')
+  write(unit)'! SPDX-License-Identifier: CC-BY-4.0',eol,&
+       '! Pachelbel / Mutopia 2047 / Michael Fischer v. Mollard. Adapted by tools/canon.f90.',eol,&
+       '! Four piles of 45 ordinary cards. One decimal word per 12-hole column.',eol,&
+       '    integer,save :: canon(3600,4)',eol
   do part=1,4
      opt%channel=part
      call compile_smf(song,opt,bill,plan)
@@ -58,15 +61,19 @@ program cut_canon
         if(j>i+1)chunk=num(j-i)//'*'//chunk
         if(len(line)>104.or.i==1)then
            if(i/=1)line=line//' &'
-           write(unit,'(a)')line
+           write(unit)line,eol
            line='      '
         endif
         line=line//chunk//merge(',','/',j<=3600)
         i=j
      enddo
-     write(unit,'(a)')line
+     write(unit)line,eol
   enddo
   close(unit)
+  actual=load_text('build/canon.inc',100000)
+  expected=load_text('src/canon.inc',100000)
+  if(len(actual)==0.or.len(actual)/=len(expected).or.actual/=expected)error stop 'Canon press mismatch'
+  print '(a)','PASS 1,956 attacks / 180 cards / exact Canon press run'
 contains
   integer function grid(ms)
     integer ms

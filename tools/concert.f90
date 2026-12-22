@@ -4,10 +4,9 @@ program concert
   use operator_station
   implicit none
   character(512) example_file
-  integer i,j,k,id,frame,video,audio_log,lim,part_id,starts(4),track_unit
+  integer i,j,id,frame,video,audio_log,lim,track_unit
   integer(2) pcm(2,block_n)
   type(layout) copy
-  logical ok
   call get_command_argument(1,example_file)
   if(exists('synthetic'))error stop 'Run from an empty directory'
   call at_root(files,'synthetic')
@@ -21,7 +20,7 @@ program concert
      lim=660
      if(id==1)lim=3600
      if(id==2)lim=14400
-     hall_page=1;starts=0
+     hall_page=1
      call output(audio_log,'room'//num(id)//'.pcm')
      call output(track_unit,'room'//num(id)//'.events')
      if(id==8)call output(video,'garden.video')
@@ -38,9 +37,15 @@ program concert
         if(frame==181.or.(id==2.and.frame==2201))call photo('room'//num(id))
         if(id==8.and.mod(frame,2)==0)then
            call paint_station;write(video)pic
-           if(frame==470)call photo('walk')
+           if(frame==306)call photo('walk')
+           if(frame==488)call photo('lights')
         endif
      enddo
+     if(id==2)then
+        hall_page=3;call photo('meters')
+        hall_page=2;call photo('assign')
+        hall_page=6;call photo('credits')
+     endif
      close(audio_log);close(track_unit)
      if(id==8)close(video)
      print *,id,score_bus%starts,score_bus%active,position_of(stage_bits(2))
@@ -83,6 +88,12 @@ program concert
   enddo
   close(video);close(audio_log)
   call music_copy(score,title);call photo('bench')
+  call action(run_test)
+  do i=1,42
+     clock60=clock60+1;call run_logic;call music_tick(pcm,0)
+  enddo
+  call photo('live')
+  call action(sim_edit)
   music_chip=3;voice_edit=board%wiring%c(3);call show_screen(studio_mix)
   call output(audio_log,'presets.pcm')
   call output(video,'presets.video')
