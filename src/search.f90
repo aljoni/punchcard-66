@@ -3,7 +3,8 @@
 ! Each child of the queue is obtained solely by clocking the real CPU.
 module search
   use address_space, only: has_prize,rails,wide_world
-  use layouts, only: memory_error,layout,install_layout,fault,max_ticks,rack,bits,restore_board,g_key,g_button,within_reach,wiring_map
+  use layouts, only: memory_error,layout,install_layout,fault,max_ticks,rack,bits,restore_board,&
+       g_key,g_button,within_reach,wiring_map
   implicit none
   include 'machine.inc'
   private

@@ -151,7 +151,8 @@ contains
        enddo
     enddo
     associate(p=>rack%c(test_pin))
-      msg=trim(device(p%k))//' '//num(p%id)//'  '//merge('IN ','OUT',terminal<=wiring_map%bank)//num(mod(terminal-1,wiring_map%bank)+1)//&
+      msg=trim(device(p%k))//' '//num(p%id)//'  '//merge('IN ','OUT',terminal<=wiring_map%bank)//&
+           num(mod(terminal-1,wiring_map%bank)+1)//&
            merge(' HIGH',' LOW ',volts(n)==1)//'  '//num(a)//' IN '//num(b)//' OUT'
       if(b>1) msg=trim(msg)//' WIRED OR'
       if(p%k==g_count) msg=trim(msg)//' COUNT '//num(int(iand(bits(test_pin),15_8)))
