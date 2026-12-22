@@ -10,7 +10,7 @@ export SDL_VIDEO_DRIVER=unavailable SDL_AUDIO_DRIVER=unavailable
 export HOME="$work" XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config"
 mkdir -p userdata/decks
 touch portable.flag
-for f in settings.cfg campaign.sav display.cfg phosphor.cfg decks/slot-01.p66; do
+for f in operator.cfg settings.cfg campaign.sav display.cfg phosphor.cfg decks/slot-01.p66; do
     printf 'unchanged %s\n' "$f" > "userdata/$f"
 done
 cp -R userdata saved

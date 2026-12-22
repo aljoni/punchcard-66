@@ -16,6 +16,7 @@ module operator_station
   integer :: letter=1,insert_at=0,used=0,letter_limit=0,field_kind=0,command_no=1,port_before=0
   integer :: old_mouse(2)=-1000,beep_guard=0
   integer(8) :: rescue=-1
+  logical :: rescued=.false.
   real :: fraction(2)=0.0
   character(72) :: station_note='',type_note=''
   character(1024) :: line_in=''
@@ -32,12 +33,14 @@ contains
   include 'console.inc'
   include 'typewriter.inc'
   include 'routing.inc'
-  subroutine station_start()
+  subroutine station_start(test_only)
+    logical,optional :: test_only
     logical ok
     if(writing.and.allocated(files%config))then
        if(len(files%config)>0)ok=decode_input(load_text(join(files%config,'operator.cfg'),4096))
     endif
-    call pad_start
+    call pad_start(test_only)
+    old_scene=scene_key()
   end subroutine
   subroutine store_input()
     logical ok
@@ -85,6 +88,7 @@ contains
     if(all(s==old_scene))return
     if(old_scene(1)/=view.or.old_scene(5)/=s(5).or.atlas_open)panel_mode=.false.
     if(.not.panel_mode)active_pin=0
+    if(old_scene(1)/=view.or.s(5)/=0.or.old_scene(6)/=s(6))port_before=-1
     port_id=-1;focus=0;cursor_pad=.false.;fraction=0
     if(view<=size(remembered).and.view>0.and..not.paper_open.and..not.atlas_open.and.&
        .not.export_alert.and.question==0)port_id=remembered(view)
@@ -190,14 +194,19 @@ contains
        call physical_key(k,.true.,.false.,stamp);return
     endif
     if(pad_drag)return
+    if(view==workbench.and..not.paper_open)then
+       active_pin=0
+       if(edge==1)panel_mode=.false.
+    endif
     call point_mouse(x,y,button,edge,clicks)
   end subroutine
   subroutine station_tick(now)
     integer(8) now
     integer was_tube,was_phase,was_dead,was_view,pre
-    logical was_live
     call change_context
-    if(input_requested)call open_panel
+    if(input_requested)then
+       call open_panel;call change_context
+    endif
     if(refresh_pads)call discover_pads
     if(lost_pad)then
        call lose_operator;disconnect_ticks=210;lost_pad=.false.;pad_recent=.false.
@@ -206,10 +215,10 @@ contains
        prev_pad=.false.;blocked=.false.;pad_changed=.false.;rescue=-1
     endif
     disconnect_ticks=max(0,disconnect_ticks-1);beep_guard=max(0,beep_guard-1)
-    was_tube=tube;was_phase=phase;was_dead=dead;was_view=view;pre=strike;was_live=live
-    if(.not.input_blur)call poll_seat(now)
+    was_tube=tube;was_phase=phase;was_dead=dead;was_view=view;pre=strike
+    if(.not.input_blur.and..not.(dialog/=0.and..not.typed_exchange))call poll_seat(now)
     if(panel_page==0.and..not.typing_pad.and..not.show_commands)then
-       if(toggle_back.and.reset_allowed())hit(kz)=.true.
+       if(toggle_back.and.reset_allowed().and..not.input_blur)hit(kz)=.true.
        if(.not.any(scene_key()/=old_scene))then
           call step_game(now)
        else
@@ -245,18 +254,23 @@ contains
     do i=1,size(units)
        call sample_unit(units(i),b)
        if(i==current_pad.or.current_pad==0)cycle
-       if(.not.any(prev_pad).and.b(7).and..not.capture)then
+       if(.not.any(prev_pad).and.b(7).and..not.capture.and.panel_page==0)then
           call select_unit(i);call release_all;return
        endif
     enddo
-    if(current_pad==0)return
+    if(current_pad==0.or.pad_changed)return
     b=units(current_pad)%down
     blocked=blocked.and.b;edge=b.and..not.prev_pad.and..not.blocked
     prev_pad=b
     if(b(5).and.b(7))then
-       if(rescue==-1)rescue=now
-       if(rescue>=0.and.now-rescue>=1200000000_8)then
-          call classic_rescue;rescue=-2
+       if(rescue==-1)then
+          rescue=now;rescued=.false.;call release_all
+       endif
+       if(.not.rescued.and.now-rescue>=1200000000_8)then
+          call classic_rescue;rescued=.true.
+       endif
+       if(rescue>=0.and.now-rescue>=3500000000_8)then
+          call open_panel;rescue=-2
        endif
        return
     endif
@@ -270,6 +284,7 @@ contains
        endif
     enddo
     if(any(edge))then
+       if(.not.pad_recent.and.drag/=0.and..not.pad_drag)return
        pad_recent=.true.;disconnect_ticks=0;key_mode=.true.
     endif
     if(capture.and..not.any(b))listen=.true.

@@ -20,12 +20,13 @@
   subroutine bind_seat_event(k,pad)
     integer k,i,l,m
     logical pad
-    if(.not.listen)return
+    if(.not.listen.and.pad)return
     if((pad.and.k==5).or.(.not.pad.and.k==41))then
        capture=.false.;station_note='CANCELLED';return
     endif
     if((slot_no>2).neqv.pad)then
        if(.not.pad.and.k==40)capture=.false.
+       if(pad.and.k==2)capture=.false.
        return
     endif
     if(k==61.or.k==69.or.k==0)return
@@ -50,6 +51,7 @@
     if(pad)k=fixed_key(key)
     station_note='';m=first_act(group_id)+row_no-1;l=merge(3,1,slot_no>2)
     if(clash>0)then
+       if(k/=40.and.k/=41)return
        if(k==40)then
           where(binding(l:l+1,clash)==replace_key)binding(l:l+1,clash)=0
           binding(slot_no,m)=replace_key;profile_dirty=.true.
@@ -275,6 +277,8 @@
     integer i,x,y,k,g,j,n,id,u,v,tag
     character(82) note
     character(12) name
+    if(pad_recent.and.view==workbench.and..not.cursor_pad.and.&
+         (context_id()==ctx_edit.or.context_id()==ctx_bench))call tile_cursor
     if(pad_recent.and.context_id()==ctx_nav.and..not.settings_open.and..not.typing_pad)then
        if(focus<1.or.focus>nports)call restore_port
        key_mode=.true.
@@ -298,11 +302,14 @@
        question==0.and..not.export_alert.and.toast_ticks==0)then
        g=merge(ctx_bench,ctx_edit,live)
        note=cue(g,5)//' USE  '//cue(g,7)//' TOOLS  '//cue(g,11)//' COMMANDS  '//cue(g,8)//' BAG  '//cue(g,16)//' PINS'
+       if(.not.patching_mode)note=cue(g,5)//' PLACE  '//cue(g,7)//' TOOLS  '//cue(g,11)//' COMMANDS  '//&
+            cue(g,15)//' MAP  '//cue(g,12)//' PLAY'
        if(panel_mode)note='D-PAD SELECT    TRIGGERS CYCLE    '//cue(ctx_nav,5)//' USE    '//cue(ctx_nav,6)//' CANVAS'
        if(panel_mode.and.tooltip/='')note=tooltip
+       if(panel_mode.and.index(note,'CLICK')>0)note='D-PAD SELECT    SOUTH USE    EAST CANVAS'
        if(active_pin/=0.and..not.panel_mode)note=merge('OUTPUT ','INPUT  ',active_pin>0)//num(abs(active_pin))//&
             '   LB / RB PIN    '//cue(g,5)//' CONNECT OR INSPECT    '//cue(g,6)//' CANCEL'
-       call box(6,sh-19,500,16,ink);call center(256,sh-15,trim(note),1,mint)
+       call box(6,sh-19,500,16,ink);call center(256,sh-15,trim(short(note,80)),1,mint)
     endif
     dock_x=(sw-512)/2;dock_y=(sh-288)/2
     if(show_commands)then

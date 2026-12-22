@@ -44,6 +44,9 @@
   subroutine navigate(i,k)
     integer i,k,id
     if(dialog/=0)return
+    if(map_typing.or.paper_field/=0)then
+       call open_type(merge(3,2,map_typing));return
+    endif
     if(settings_open)then
        if(i==10.and..not.preview_mode)call open_panel
        if(i==11.and..not.preview_mode)call settings_action(1605)
@@ -54,6 +57,8 @@
     if(paper_open)then
        if(i==11)then
           call close_stock;return
+       else if(i==12.and.paper_page==2)then
+          call paper_action(3);panel_mode=.false.;return
        endif
        if(i==10)then
           if(paper_page==2)then
@@ -268,6 +273,7 @@
        drag=0;pad_drag=.false.;latched=0;return
     endif
     if(pad_drag)return
+    if(i==5.and.patching_mode.and.part_no==-1.and.active_pin==0.and.key_mode)call choose_terminal
     if(i==5.or.(i==14.and..not.live))then
        if((live.or.(patching_mode.and.part_no==-1)).and.active_pin/=0)exact_pin=active_pin
        if(live.and.analysing.and.exact_pin/=0)then

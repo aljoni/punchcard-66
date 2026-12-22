@@ -356,7 +356,7 @@
     select case(paper_page)
     case(1)
        call stock_bench
-       msg='CLICK A POCKET AND A TRAY TO TRANSFER. TIME IS PAUSED.'
+       msg='SELECT A POCKET AND A TRAY TO TRANSFER. TIME IS PAUSED.'
     case(2)
        call punch_desk
        msg='ARROWS MOVE   SPACE PUNCH   Z ZOOM   ESC BAG'
@@ -367,14 +367,14 @@
        call panel_box(11,38,490,218,blue,slate,ink)
        call stamp(28,51,'PAPER SCHOOL',2,paper)
        call stamp(28,82,'01   SELECT A TRAY. TAKE MOVES IT INTO YOUR BAG.',1,mint)
-       call stamp(28,98,'02   AT A KEYPUNCH, OPEN THE CARD AND CLICK TO MAKE HOLES.',1,milk)
+       call stamp(28,98,'02   AT A KEYPUNCH, OPEN THE CARD AND PUNCH HOLES.',1,milk)
        call stamp(28,114,'03   SELECT A POCKET, THEN AN EMPTY HEAD. PUT IN TRAY.',1,milk)
        call stamp(28,130,'04   FOR A STACK USE INPUT. LOAD FEEDS THE FIRST CARD.',1,milk)
        call stamp(28,146,'05   STEP MOVES RIGHT. HOME RETURNS TO COLUMN ONE.',1,milk)
        call stamp(28,162,'06   EJECT SENDS A CARD TO OUTPUT OR DOWN A CHUTE.',1,milk)
        call stamp(28,178,'07   MARK ONE POCKET. INSERT INTO ANOTHER AFTER THE CURSOR.',1,milk)
        call stamp(28,194,'08   IN EDIT MODE SELECT AN EMPTY TRAY TO MAKE NEW STOCK.',1,milk)
-       call stamp(28,210,'09   PINS SETS SPEED AND WIRING. CLICK AN OUTPUT FIRST.',1,milk)
+       call stamp(28,210,'09   PINS SETS SPEED AND WIRING. PICK AN OUTPUT FIRST.',1,milk)
        call stamp(28,234,'EACH ROW IS ONE SIGNAL. YOU DECIDE WHAT IT DOES.',1,gold)
        msg='TAB AND ENTER OPERATE ALL BUTTONS. ESC RETURNS TO BAG.'
     end select

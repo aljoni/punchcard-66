@@ -65,14 +65,19 @@ program acceptance
   if(.not.make_dir(files%data))error stop 'test directory'
   call studio_start;call loadrm(1)
   ok=SDL_Init(8192);if(.not.ok)error stop 'SDL init'
-  call station_start
+  call station_start(.true.)
   call tick
   call check_config
+  call meter_seat('no pad')
   desc%version=c_sizeof(desc);desc%ptr(1)=c_loc(model)
   call plug_in(identity,joy);call tick;call tick
   call expect(current_pad>0,'connected')
   call expect(units(current_pad)%instance==identity,'selected virtual pad')
   call expect(.not.units(current_pad)%rumble,'unsupported rumble')
+  call meter_seat('idle pad')
+  call axis(1,3000);call tick
+  call expect(.not.pad_recent,'drift')
+  call axis(1,0);call tick
   call tap(13);call tap(12);call photo('title')
   call tap(7);call expect(settings_open,'settings')
   call tap(3);call expect(panel_page==1,'input')
@@ -85,6 +90,11 @@ program acceptance
   call tap(1);call tap(3);call tap(1)
   call expect(binding(3,1)==3,'assign button')
   call tap(8);call expect(binding(3,1)==14,'row restore')
+  call tap(14);call tap(14);call tap(1)
+  call physical_key(20,.true.,.false.,ns);call physical_key(20,.false.,.false.,ns)
+  call expect(binding(1,1)==20.and.binding(3,1)==14,'independent keyboard capture')
+  call tap(1);call operator_pointer(10,10,4,1,1,ns)
+  call expect(binding(1,1)==515,'mouse capture')
   call tap(7);call tap(7)
   call expect(all(binding==defaults),'restore all')
   call tap(11)
@@ -92,15 +102,35 @@ program acceptance
   call photo('diagnostics')
   call buttons([0]);call axis(1,0);call axis(4,0);call tick
   call tap(1);call tap(2);call expect(panel_page==0,'close input')
+  call expect(pad_hints(),'pad hints')
+  call operator_pointer(5,5,0,0,0,ns)
+  call expect(.not.pad_hints(),'mouse prompts')
+  call tap(12);call operator_pointer(6,6,0,0,0,ns)
+  call expect(pad_hints(),'mouse jitter')
   saved_input=load_text(join(files%config,'operator.cfg'),4096)
   call expect(saved_input==encode_input(),'persist')
   call tap(4);call expect(lab_open,'display lab')
   call tap(15);call tap(11);call tap(3);call tap(9);call trigger(6)
   call photo('display')
+  call tap(5);call tap(8);call tap(4);call tap(4)
+  call tap(8);call tap(5);call tap(5);call tap(5)
   call tap(1);call expect(.not.settings_open.and.screens%area(1)%slot/=1,'apply display')
-  call tap(1);call expect(view==running,'start')
+  call buttons([1]);call tick;call tick;call expect(view==running,'start')
   call expect(.not.held(space),'accept release gate')
-  call tap(2);call trigger(5);call photo('game')
+  call buttons([0]);call tick;call photo('game')
+  call tap(2);call trigger(5);call expect(rewinding>0,'rewind input')
+  call tap(9);call expect(reset_start<0.and.elapsed>0,'tap reset cancelled')
+  call buttons([9]);do j=1,48
+     call tick
+  enddo
+  call expect(elapsed<4,'hold reset')
+  do j=1,48
+     call tick
+  enddo
+  call expect(elapsed>=48,'no repeated reset')
+  call buttons([0]);call tick
+  call tap(11);call expect(replay>0,'watch solution')
+  call tap(2);call expect(replay==0,'stop playback')
   call tap(7);call tap(13)
   call expect(view==paused.and.cursor==2,'restart option')
   call buttons([1]);call tick
@@ -133,21 +163,38 @@ program acceptance
      call tap(13)
   enddo
   call tap(1);call pick_id(new_bay);call pick_id(200)
-  call expect(view==workbench,'designer');call photo('designer')
+  call expect(view==workbench,'designer')
+  call tap(12);call tap(12);call tap(12);call tap(12);call tap(12);call photo('designer')
+  call axis(3,22000);call tick;call axis(3,0);call tick
+  call expect(cursor_pad,'fine cursor')
   call command(meta);call pick_id(601);call expect(typing_pad,'typewriter')
   call trigger(5);call trigger(5)
   call type_chars('SHIFT 6');call photo('typing');call tap(7)
   call pick_id(apply);call expect(board%info%name=='SHIFT 6','title')
   call tap(1);call command(togglemode)
+  call tap(8);call pick_id(goto_key)
+  call type_chars('1000,5');call tap(7)
+  call expect(gx==1000.and.gy==5,'address entry')
   call expect(patching_mode,'logic layer')
   call choose_part(1154,1113);call tap(1);call command(spin)
   call expect(board%wiring%n==1,'machinery')
+  call command(earlier);call command(later)
+  call expect(board%wiring%n==1,'redo')
+  call tap(8);call pick_id(mark_key);call type_chars('BASE');call tap(7)
+  call expect(note_count(board)>0,'bookmark')
+  if(atlas_open)call tap(2)
   call command(keep);call command(go_back)
   call pick_id(lab_menu);call pick_id(1201)
+  call move_right(8)
+  do j=1,6
+     call tap(12)
+  enddo
   call choose_part(1154,1113);call tap(1);call move_right(3)
   call choose_part(1157,1351);call tap(1);call move_right(3)
   call choose_part(1156,1138);call tap(1)
   call expect(board%wiring%n==3,'clock reader and lamp')
+  call command(closer);call command(closer)
+  call expect(zoom>12,'zoom')
   do j=1,6
      call tap(14)
   enddo
@@ -158,6 +205,7 @@ program acceptance
      call tap(11);call expect(active_pin==j+1,'next terminal')
   enddo
   call photo('wiring');call tap(1);call move_right(3);call tap(1)
+  call photo('connected')
   call expect(board%wiring%m==2.and.board%wiring%l(2)%op==12,'reader output twelve')
   call tap(14);call tap(14);call tap(14);call tap(4);call pick_id(30)
   call tap(1);call tap(7);call expect(paper_page==2,'new stock')
@@ -167,13 +215,33 @@ program acceptance
   call tap(7);call expect(halt,'pause')
   call command(probe_key);call tap(9);call tap(1);call trigger(6)
   call expect(analysing.and.any(probes>0),'trace')
-  call photo('trace');call tap(2)
+  call tap(7)
+  do j=1,55
+     call tick
+  enddo
+  call tap(7);call photo('trace')
+  call scale_check
+  call trigger(5);call expect(halt,'simulation rewind')
+  call tap(2)
+  call command(send);call type_chars('CLOCK');call tap(7)
+  call expect(exists(join(join(root,'exchange'),'CLOCK.p66bay')),'controller export')
   call command(keep);call expect(.not.dirty,'save machine')
   call command(go_back);call pick_id(open_list);call tap(11);call tap(4)
   call expect(view==workbench.and.board%wiring%m==2,'reopen')
   call command(go_back);call tap(2)
   call expect(view==title,'home')
   call exercise_devices
+  call buttons([5,7])
+  do j=1,74
+     call tick
+  enddo
+  call expect(all(screens%area%slot==1),'safe classic')
+  call photo('recovery')
+  do j=1,140
+     call tick
+  enddo
+  call expect(panel_page==1,'recovery panel')
+  call buttons([0]);call tick;call tap(2)
   call tap(2);call tap(1);call expect(quit,'shut down')
   ok=pad_DetachVirtualJoystick(identity);call pad_CloseJoystick(joy)
   call station_end;call SDL_Quit
@@ -315,12 +383,48 @@ contains
     enddo
     call buttons([0]);call tick;call expect(view==cleared,'paper completion')
   end subroutine
+  subroutine scale_check
+    integer i,j,saved(6)
+    logical good
+    type(monitor_card) card
+    saved=config
+    do i=1,5
+       do j=1,6
+          config(4:5)=[i,j]
+          call surface(.true.,good);call expect(good,'editor scale')
+          call paint_station
+          call expect(mx>=0.and.mx<sw.and.my>=0.and.my<sh,'cursor inside')
+       enddo
+    enddo
+    config=saved;call surface(.true.,good)
+    card%slot=6;call fx_prepare(card,1024,576,.false.,good)
+    call expect(good,'LCD workstation')
+    call paint_station;call magnify;call fx_process(ns)
+    if(proof)then
+       open(newunit=j,file='lcd.bgr0',access='stream',form='unformatted',status='replace')
+       write(j)fx_pixels;close(j)
+    endif
+    call fx_release
+  end subroutine
+  subroutine meter_seat(label_text)
+    character(*) label_text
+    integer i
+    integer(8) stamp,hz,finish
+    call system_clock(stamp,hz)
+    do i=1,10000
+       call poll_seat(ns)
+    enddo
+    call system_clock(finish)
+    print '(a,1x,a,1x,f9.3,a)','POLL',label_text,100.d0*(finish-stamp)/hz,' us'
+  end subroutine
   subroutine check_config
     character(:),allocatable :: text
     integer i,j,a
     text=encode_input();call expect(decode_input(text),'config round trip')
     call expect(.not.decode_input(text(:16)),'short config')
     text(7:9)='999';call expect(.not.decode_input(text),'invalid calibration')
+    text=encode_input();text(7+3*knob_count:9+3*knob_count)='999'
+    call expect(.not.decode_input(text),'invalid scancode')
     text=encode_input();text(1:6)='OPR002';call expect(.not.decode_input(text),'future format')
     do i=1,99
        a=i*32767/100
@@ -334,15 +438,28 @@ contains
     integer i
     call plug_in(guest,second);call tick;call tick
     call expect(size(units)>=2,'two devices')
-    call tap(1);call buttons([15,1]);call tick
+    call tap(1)
+    call axis(1,17000);call tick;call expect(held(right),'stick engages')
+    call axis(1,12600);call tick;call expect(held(right),'hysteresis')
+    call axis(1,9800);call tick;call expect(.not.held(right),'stick released')
+    call axis(1,0);call buttons([15,1]);call tick
     call expect(held(right).and.held(space),'simultaneous jump')
+    call buttons([9]);call tick;call expect(reset_start>=0,'pending reset')
+    call buttons([15,9]);call tick
+    ok=pad_SetJoystickVirtualButton(second,0,.true._c_bool)
+    call tick
     ok=pad_DetachVirtualJoystick(identity);call pad_CloseJoystick(joy);call tick
     call expect(view==paused.and..not.any(held),'unplug while playing')
     call photo('unplugged')
+    call expect(reset_start<0,'disconnect cancels reset')
     identity=guest;joy=second
-    call buttons([1]);call tick;call buttons([0]);call tick
+    call buttons([1]);call tick;call expect(view==paused,'held on replacement')
+    call buttons([0]);call tick
     call tap(2)
-    if(view==paused)call tap(2)
+    call expect(view==running,'replacement pad')
+    call buttons([9]);call tick;call lose_operator
+    call expect(view==paused.and.reset_start<0,'focus guard')
+    call buttons([0]);call tick;call tap(2)
     call tap(7);call tap(12);call tap(1)
     call expect(view==title,'resume on another device')
   end subroutine

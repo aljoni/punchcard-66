@@ -11,8 +11,13 @@ module gamepads
   end type
   type(pad_unit),allocatable :: units(:)
   integer :: current_pad=0,unmapped=0
+  logical :: virtual_test=.false.
   logical :: pad_changed=.false.,lost_pad=.false.,refresh_pads=.false.
   interface
+    logical(c_bool) function pad_IsJoystickVirtual(v0) bind(c,name="SDL_IsJoystickVirtual")
+      import
+      integer(c_int),value :: v0
+    end function
     type(c_ptr) function pad_GetGamepads(v0) bind(c,name="SDL_GetGamepads")
       import
       integer(c_int) :: v0
@@ -135,6 +140,9 @@ contains
     endif
     k=0;sel=0
     do i=1,n
+       if(virtual_test)then
+          if(.not.pad_IsJoystickVirtual(ids(i)))cycle
+       endif
        j=findloc(units%instance,ids(i),dim=1)
        if(j>0)then
           k=k+1;next(k)=units(j)
@@ -169,7 +177,10 @@ contains
        enddo
     endif
   end subroutine
-  subroutine pad_start()
+  subroutine pad_start(test_only)
+    logical,optional :: test_only
+    virtual_test=.false.
+    if(present(test_only))virtual_test=test_only
     if(.not.allocated(units))allocate(units(0))
     if(pad_InitSubSystem(8192))call discover_pads
   end subroutine

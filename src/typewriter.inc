@@ -120,7 +120,7 @@
     case(58,21)
        if(pad.or.k==58)call type_done(.true.)
     case(40)
-       if(.not.pad)then
+       if(.not.pad)then ! Physical Return accepts the field.
           call type_done(.true.);return
        endif
        ch=key_rows(letter:letter)
@@ -182,7 +182,11 @@
     call stamp(404,22,num(used)//' / '//num(letter_limit),1,brown)
     call box(23,43,466,25,ink)
     visible=shown(line_in(:insert_at)//'|'//line_in(insert_at+1:used))
-    d=index(visible,'|');first=max(1,d-70)
+    d=insert_at+1
+    do i=1,insert_at
+       if(iand(ichar(line_in(i:i)),192)==128)d=d-1
+    enddo
+    first=max(1,d-70)
     call stamp(32,52,visible(first:first+73),1,mint)
     call box(32+6*(d-first),49,2,13,lemon)
     do j=1,50
