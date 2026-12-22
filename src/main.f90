@@ -2,6 +2,7 @@
 program punchcard
   use iso_c_binding
   use sdl3
+  use social_preview, only: print_cover
   use display
   use desktop_input
   use controller
@@ -23,8 +24,13 @@ program punchcard
   logical :: was_live=.false.,was_atlas=.false.,was_movie=.false.
   integer :: key,pending,frames,queued,packets,steps
   character(40) :: arg
-  call configure_budget
+
   call get_command_argument(1,arg)
+  if(arg=="--social-preview") then
+     call print_cover
+     stop
+  endif
+  call configure_budget
   if(arg=='--version') then
      include 'version.inc'
      stop

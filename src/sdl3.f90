@@ -14,6 +14,35 @@ module sdl3
      type(c_ptr) :: internal
   end type
   interface
+     function wrap_pixels(w,h,fmt,p,pitch) result(surface) bind(c,name="SDL_CreateSurfaceFrom")
+       import
+       integer(c_int), value :: w,h,fmt,pitch
+       type(c_ptr), value :: p
+       type(c_ptr) surface
+     end function
+     subroutine free_surface(surface) bind(c,name="SDL_DestroySurface")
+       import
+       type(c_ptr), value :: surface
+     end subroutine
+     function buffer_stream(buffer,n) result(io) bind(c,name="SDL_IOFromMem")
+       import
+       type(c_ptr), value :: buffer
+       integer(c_size_t), value :: n
+       type(c_ptr) io
+     end function
+     logical(c_bool) function save_png(surface,io,close) bind(c,name="SDL_SavePNG_IO")
+       import
+       type(c_ptr), value :: surface,io
+       logical(c_bool), value :: close
+     end function
+     integer(c_int64_t) function position_io(io) bind(c,name="SDL_TellIO")
+       import
+       type(c_ptr), value :: io
+     end function
+     logical(c_bool) function close_io(io) bind(c,name="SDL_CloseIO")
+       import
+       type(c_ptr), value :: io
+     end function
      integer(c_int) function display_for(w) bind(c,name='SDL_GetDisplayForWindow')
        import
        type(c_ptr),value :: w

@@ -20,7 +20,7 @@ GAME = $(CORE) $(STORE) src/glass.f90 src/monitors.f90 src/scanlines.f90 src/pho
        src/layout.f90 src/search.f90 src/recordings.f90 src/projects.f90 src/format.f90 \
        src/library.f90 src/proofs.f90 src/editor.f90 src/patching.f90 src/navigation.f90 src/studio.f90 src/controls.f90 src/controller.f90 \
        src/cabinet.f90 src/schematic.f90 src/playfield.f90 src/workstation.f90 src/lab.f90 src/display.f90
-SRC = $(GAME) src/dialogs.f90 src/sdl3.f90 src/main.f90
+SRC = $(GAME) src/dialogs.f90 src/sdl3.f90 src/cover.f90 src/social.f90 src/main.f90
 BIN = build/punchcard66$(if $(RES),.exe)
 DEBUG = -std=legacy -O1 -g -fcheck=all -ftrapv -ffpe-trap=invalid,zero,overflow
 .PHONY: all run test smoke clean
@@ -229,3 +229,23 @@ build/feedrate: $(GAME) $(INC) tests/feedrate.f90 build/demo.inc
 build/pressroom: $(GAME) $(INC) tools/pressroom.f90 build/demo.inc
 	mkdir -p build/pressroom-modules
 	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/pressroom-modules -Ibuild -Jbuild/pressroom-modules $(GAME) tools/pressroom.f90 -o $@ $(SDL_LIBS)
+
+# Headless print room. Keep proofs and the entire contact sheet out of Git.
+.PHONY: social-preview social-preview-gallery test-social-preview
+social-preview: $(BIN)
+	./$(BIN) --social-preview --replace --output build/social-preview.png
+
+social-preview-gallery: $(BIN)
+	@set -e; for w in 1280 640 320; do \
+	  dir=build/social-preview/$$w; mkdir -p "$$dir"; \
+	  for scene in machine-room programmer living-computer; do \
+	    for preset in box-art classic soft-bloom colour-crt green-phosphor amber-phosphor \
+	                  vintage-lcd early-colour-lcd plasma vfd modern-lcd; do \
+	      ./$(BIN) --social-preview --scene $$scene --preset $$preset --width $$w \
+	        --replace --output "$$dir/$$scene-$$preset.png"; \
+	    done; \
+	  done; \
+	done
+
+test-social-preview: $(BIN)
+	bash tests/social.sh $(BIN)
