@@ -164,6 +164,7 @@
       endif
     end associate
     if(freight%bin(h-1)%n==0)v=ibset(v,n+3)
+    if(k>=g_stock.and.btest(rack%c(i)%initial,1))v=ibclr(v,n+3)
     if(.not.btest(bits(i),29))v=ibset(v,n+4)
     if(btest(bits(i),29))v=ibset(v,n+5)
     if(btest(bits(i),30))v=ibset(v,n+7)
@@ -194,7 +195,13 @@
        if(iand(edges,47)==0.and..not.auto)cycle
        bits(i)=ibclr(ibclr(bits(i),29),30)
        if(k>=g_bin)then
-          if((btest(edges,3).or.btest(edges,0).or.auto).and.freight%bin(h-1)%n>0)bits(i)=ibset(bits(i),28)
+          if(btest(edges,3).or.btest(edges,0).or.auto)then
+             if(freight%bin(h-1)%n>0.or.(k>=g_stock.and.btest(rack%c(i)%initial,1)))then
+                bits(i)=ibset(bits(i),28)
+             else if(.not.auto)then
+                bits(i)=ibset(bits(i),30)
+             endif
+          endif
           cycle
        endif
        op=0
@@ -253,8 +260,14 @@
           dest=h+1
        endif
        if(k>=g_bin)h=h-1
-       if(freight%bin(h)%n==0)goto 90
-       ok=transfer_one(h,dest)
+       if(freight%bin(h)%n==0)then
+          if(k<g_stock.or..not.btest(rack%c(i)%initial,1))goto 90
+          ! A blank dispensed on request goes into an empty hopper.
+          ok=stock_edit(handling(op_stock,dest,dest,1,merge(1,rack%c(i)%arg,k==g_stock),&
+               merge(card_form,reels,k==g_stock)),.false.)
+       else
+          if(compatible(rack%c((dest+2)/3)%k,freight%bin(h),1+mod(dest-1,3)))ok=transfer_one(h,dest)
+       endif
        if(.not.ok)bits(i)=ibset(bits(i),29)
        pos=1;clack=merge(19,16,q==2)
     case(op_home)

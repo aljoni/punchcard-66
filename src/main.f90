@@ -116,7 +116,7 @@ program punchcard
         end select
      enddo
      if(((hit(fkey).and.view/=workbench.and..not.typing).or.hit(68)).and.&
-          .not.settings_open.and.question==0.and..not.export_alert) then
+          .not.settings_open.and.question==0.and..not.export_alert.and..not.paper_open) then
         call open_settings
         if(settings_open) then
            proposal(1)=merge(2,1,config(1)==1)
@@ -580,8 +580,43 @@ contains
        call exercise_pointer(renderer,92,216)
        if(atlas_open.or.gx/=-1000000.or.gy/=8)error stop 'west bookmark'
        print '(a)','PASS scaled map, keyboard return, live bookmarks and distant pointer travel'
+       call exercise_paper
        quit=.true.
     end select
+  end subroutine
+  subroutine exercise_paper
+    integer x,y,i
+    call action(sim_edit)
+    call action(1911);call update_display;call paint
+    x=(sw-512)/2;y=(sh-288)/2
+    call exercise_pointer(renderer,124,10)
+    if(.not.paper_open)error stop 'paper button'
+    call paint;call exercise_pointer(renderer,x+62,y+211)
+    if(paper_page/=2)error stop 'select paper'
+    call paint;call exercise_pointer(renderer,x+453,y+174)
+    if(.not.btest(holes(freight%bin(2),1,80),11))error stop 'last column'
+    hit(5)=.true.;call step_game
+    call action(run_test)
+    if(.not.live)error stop 'run reader'
+    do i=1,40
+       call run_logic
+    enddo
+    call paint;hit(5)=.true.;call step_game
+    call paint;call exercise_pointer(renderer,x+302,y+18)
+    if(paper_page/=3)error stop 'pin panel'
+    call paint;call exercise_pointer(renderer,x+399,y+93)
+    if(.not.analysing.or.probes(1)/=32)error stop 'twelfth output'
+    call close_stock;call action(sim_edit)
+    call works_index(.true.);call action(1302);call update_display
+    call paint;call exercise_pointer(renderer,475,13)
+    call paint;call exercise_pointer(renderer,65,211)
+    call paint;call exercise_pointer(renderer,58,75)
+    call exercise_pointer(renderer,58,93)
+    if(holes(freight%bin(target_bin),1,1)/=5)error stop 'physical keypunch'
+    call close_stock
+    call advance(15,i)
+    if(holes(freight%bin(target_bin),1,1)/=0)error stop 'undo punch'
+    print '(a)','PASS paper desk, physical punching, column 80, probe 12 and rewind'
   end subroutine
   subroutine exercise
     select case(steps)

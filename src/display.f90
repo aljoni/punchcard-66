@@ -119,7 +119,7 @@ contains
     character(48) line_text
     character(48),parameter :: instructions(8)=[character(48) :: &
        'MOVE WITH ARROWS OR A / D. HOLD FOR A HIGH JUMP.',&
-       'THE GOLD CARD POWERS A. SWAP A / B IN MIDAIR.',&
+       'THE KEY CARD POWERS A. SWAP A / B IN MIDAIR.',&
        'WALK INTO CORES TO PARK THEM ON GOLD SOCKETS.',&
        'TOUCH ALL PURPLE RELAYS TO DISABLE THE BEAMS.',&
        'HOLD TO REWIND UP TO 15 SECONDS OF MEMORY.',&
@@ -129,7 +129,7 @@ contains
     character(12),parameter :: keys(8)=[character(12) :: 'SPACE / W','E / X','PUSH','RELAYS','Z','H','R','TUBES']
     call racks(clock60,2)
     call banner('OPERATOR GUIDE')
-    call stamp(41,65,'PLAY 12 BAYS OR BUILD YOUR OWN IN DECK DESIGNER. F5 TESTS YOUR BAY.',1,mint)
+    call stamp(41,65,'28 BAYS   B FOR PAPER PROGRAMMING AND YOUR BAG   F5 TESTS YOUR BAY.',1,mint)
     do i=1,8
        y=83+19*(i-1)
        call soft(41,y,85,15,slate)
@@ -263,6 +263,9 @@ contains
   subroutine paint
     if(.not.associated(pic))pic=>classic
     nports=0; tooltip=''
+    if(paper_open)then
+       call paper_screen;return
+    endif
     if(settings_open.and..not.preview_mode) then
        if(lab_open)then
           call display_lab

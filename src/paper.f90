@@ -276,6 +276,9 @@ contains
     associate(x=>freight%bin(a))
       if(j<1.or.j>x%n.or.c<1.or.c>columns_of(x))return
       t=holes(x,j,c)
+      if(merge(iand(t,not(v)),ior(t,v),erase)==t)then
+         perforate=.true.;return
+      endif
       if(.not.note_change(a,0,j,c,t,.false.))return
       call imprint(x,j,c,merge(iand(t,not(v)),ior(t,v),erase))
       perforate=.true.

@@ -1,9 +1,10 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module playfield
   use schematic
-  use recordings,only:station
+  use recordings,only:station,film_ops,film_count,film
   implicit none
 contains
+  include 'cabinets.inc'
   subroutine platform(x,y,w,kind)
     integer x,y,w,kind,i,u,c,shade,d
     logical active
@@ -307,6 +308,30 @@ contains
           endif
           call stamp(444,9,watch(watch_at),1,paper)
        endif
+       if(allocated(film_ops).and.film_count>0.and.watch_at>0)then
+          if(index(film(max(1,watch_at-55):watch_at),'3')>0)then
+             associate(op=>film_ops(film_count))
+               msg='PAPER  /  HANDLE STOCK'
+               select case(op%op)
+               case(op_take)
+                  msg='B  /  TAKE TO BAG'
+                  if(op%b<=freight%base)msg='B  /  PUT IN TRAY'
+               case(op_hole)
+                  write(msg,'(a,i0,a,i0)')'PUNCH COLUMN ',op%col,'   DECIMAL ',op%value
+               case(op_feed)
+                  msg='B  /  LOAD NEXT CARD'
+               case(op_loop)
+                  msg='B  /  JOIN OR OPEN LOOP'
+               case(op_reverse)
+                  msg='B  /  REVERSE STACK'
+               case(op_out)
+                  msg='B  /  EJECT'
+               end select
+               call soft(137,30,238,15,ink)
+               call center(256,34,msg,1,lemon)
+             end associate
+          endif
+       endif
     else if(replay>0) then
        call box(0,263,512,24,ink)
        call stamp(9,271,'PLAYBACK',1,gold)
@@ -390,6 +415,7 @@ contains
        call elevator(i)
     enddo
     if(rack%n>0.and..not.previewing) call loom(8-scrollx,8-scrolly,16,layer,0)
+    if(allocated(freight%bin).and..not.previewing.and.layer/=2)call paper_cabinets
     call circuits
     if(previewing) return
     if(rewinding>0.and.replay==0) then

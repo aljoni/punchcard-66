@@ -7,6 +7,7 @@ module workstation
   implicit none
   character(10),parameter :: arrows(4)=[character(10)::'RIGHT','UP','LEFT','DOWN']
 contains
+  include 'stock_screen.inc'
   function short(s,n) result(t)
     character(*) s
     integer n

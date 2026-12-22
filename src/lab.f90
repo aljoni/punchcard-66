@@ -24,7 +24,11 @@ contains
        call lamp(x+12,y+12,lead_colour(1+mod(i,4)))
        call stamp(x+210,y+9,'>',1,mint)
     enddo
-    call footer('CHOOSE AN EXAMPLE. RUN IT AND CLICK A SWITCH.')
+    if(paper_examples)then
+       call footer('F5 RUN    B PAPER    CLICK A MACHINE TO SEE ITS HEAD')
+    else
+       call footer('CHOOSE AN EXAMPLE. RUN IT AND CLICK A SWITCH.')
+    endif
   end subroutine
   subroutine campaign_list
     integer i,y
@@ -155,6 +159,38 @@ contains
       if(p%k==g_pulse) msg=trim(msg)//' LEFT '//num(int(bits(test_pin)/32))
     end associate
   end subroutine
+  subroutine media_strip
+    integer j,k,p,h,f,n,i,v,c,a,y
+    if(.not.allocated(freight%bin))return
+    f=test_pin
+    if(f<1.or.f>rack%n)return
+    if(rack%c(f)%k<g_reader)return
+    h=3*f-1;k=rack%c(f)%k;p=position_of(bits(f))
+    call panel_box(8,218,383,44,steelc,slate,ink)
+    call stamp(16,225,device(k),1,peach)
+    call stamp(16,237,'IN  '//num(freight%bin(h-1)%n),1,ice)
+    call stamp(16,248,'OUT '//num(freight%bin(h+1)%n),1,mint)
+    if(freight%bin(h)%n>0)then
+       call box(97,222,168,35,paper)
+       call box(97,222,4,4,slate)
+       n=columns_of(freight%bin(h))
+       a=min(max(0,n-80),max(0,p-41))
+       call box(100+2*(p-a-1),223,3,33,orange)
+       do i=1,min(80,n)
+          v=holes(freight%bin(h),1,a+i)
+          do j=1,channels(k)
+             y=225+2*j
+             if(channels(k)==8)y=223+3*j
+             if(btest(v,j-1))call box(99+2*i,y,1,2,ink)
+          enddo
+       enddo
+       call stamp(275,225,'POS '//num(p),1,milk)
+       call stamp(275,237,'DATA '//num(holes(freight%bin(h),1,p)),1,mint)
+    else
+       call stamp(117,237,'HEAD EMPTY',1,frost)
+    endif
+    call stamp(275,248,merge('BLOCKED','B PAPER',btest(bits(f),29)),1,gold)
+  end subroutine
   subroutine patch_console
     integer i,j,k,x,y,z,u,v,w,h,a,b,n,d,e
     character(76) msg
@@ -224,7 +260,11 @@ contains
     call box(0,0,sw,23,paper)
     call extra_tools
     call stamp(8,8,merge('WORKBENCH  ','LOGIC WORKS',board%wiring%bench),1,ink)
-    call stamp(89,8,short(board%info%name,15),1,brown)
+    if(allocated(freight%bin))then
+       call keycap(1902,90,4,88,'B  PAPER',teal,'STOCK, PUNCHING, MACHINE PINS AND CHUTES')
+    else
+       call stamp(89,8,short(board%info%name,15),1,brown)
+    endif
     call keycap(1700,187,4,44,'MAP',teal,'F9 / NAVIGATE, NAME A DEVICE OR FOLLOW A WIRE')
     call lamp(239,11,merge(orange,teal,dirty))
     msg='PLACE PARTS. WIRE FROM A GOLD OUTPUT TO A BLUE INPUT.'
@@ -247,6 +287,7 @@ contains
        if(.not.analysing) then
           call stamp(10,225,'SIGNAL MONITOR  /  SELECT ANALYSER AND CLICK PINS TO ADD TRACES',1,frost)
           call stamp(10,243,'SELECT A DEVICE TO SEE ITS SIGNAL AND CONNECTION COUNT.',1,ice)
+          call media_strip
        endif
        if(n/=0) call inspect_device(n,msg)
     else
@@ -298,6 +339,8 @@ contains
             call logic_dial(91,62,1,faces(p%rot))
             if(maximum(p%k)>1) then
                field='IN '//num(p%arg)
+               if(p%k>=g_reader)field=num(p%arg)//' T'
+               if(p%k>=g_reader.and.p%arg==1)field='EDGE'
                if(p%k==g_count) field=num(p%arg)//' BIT'
                if(p%k==g_tone) field=num(p%arg)//' HZ'
                if(any(p%k==[g_clock,g_delay,g_pulse,g_timer])) field=num(p%arg)//' T'
@@ -305,7 +348,8 @@ contains
                call logic_dial(155,83,2,field)
             endif
             if(p%k==g_clock) call logic_dial(240,76,3,'HI '//num(p%duty))
-            if(initial_limit(p)>0) call logic_dial(317,76,4,'AT '//num(p%initial))
+            if(p%k>=g_reader)call keycap(1902,242,244,146,'B  STOCK AND PINS',teal)
+            if(initial_limit(p)>0.and.p%k<g_reader) call logic_dial(317,76,4,'AT '//num(p%initial))
             msg=legend(p%k)
           end associate
        else

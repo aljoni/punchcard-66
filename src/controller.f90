@@ -11,6 +11,9 @@ contains
     if(live) then
        halt=.true.; latched=0; if(allocated(manual)) manual=0
     endif
+    if(paper_open)then
+       draw_tool=0;return
+    endif
     if(view/=running) return
     if(watching) then
        freeze=.true.; return
@@ -41,6 +44,9 @@ contains
        call tell('CLASSIC ON ALL SCREENS');goto 90
     endif
     if(dialog/=0) goto 90
+    if(paper_open)then
+       call paper_keys;goto 90
+    endif
     if(lab_open)then
        call visual_keys;goto 90
     endif
@@ -57,6 +63,12 @@ contains
        if(hit(left)) call settings_action(1610+display_row)
        if(hit(right)) call settings_action(1620+display_row)
        goto 90
+    endif
+    if(hit(5).and..not.atlas_open.and..not.export_alert.and.question==0.and..not.typing)then
+       if((view==workbench.and.patching_mode.and.drag==0).or.&
+          (view==running.and..not.watching.and.replay==0.and.dead==0.and.won==0.and.allocated(freight%bin)))then
+          call open_stock;goto 90
+       endif
     endif
     if(view==workbench.and.question==0.and..not.export_alert.and.drag==0)then
        if(atlas_open)then

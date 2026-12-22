@@ -336,9 +336,7 @@ contains
          if(w%ch==5)then
             if(min(r%c(a)%k,r%c(b)%k)<g_reader.or.w%op>2.or.w%ip/=1)return
             if(paths(w%op,a))return
-            if(r%c(a)%k==g_bin.or.r%c(a)%k==g_press)then
-               if(r%c(b)%k/=g_bin.and.r%c(b)%k/=g_press)return
-            else if(r%c(b)%k/=g_bin.and.r%c(b)%k/=g_press)then
+            if(.not.any([r%c(a)%k,r%c(b)%k]==g_bin).and..not.any([r%c(a)%k,r%c(b)%k]==g_press))then
                if(channels(r%c(a)%k)/=channels(r%c(b)%k))return
             endif
             paths(w%op,a)=.true.
@@ -365,7 +363,8 @@ contains
           memory_error=.true.;return
        endif
        g%chute=0
-       g%stations=pack([(j,j=1,r%n)],r%c(:r%n)%k>=g_reader)
+       ! Persistent serials break simultaneous delivery ties, never draw order.
+       g%stations=pack(idx,r%c(idx)%k>=g_reader)
     endif
     allocate(g%net(2*g%bank*r%n),g%a(r%m),g%b(r%m),stat=stat)
     if(stat/=0) then

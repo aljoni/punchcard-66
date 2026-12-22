@@ -10,9 +10,14 @@ module studio_controls
   integer :: ports(5,128),nports=0,focus=0,port_view=0
   character(65) :: tooltip=''
   logical :: key_mode=.false.
+  logical :: paper_open=.false.,paper_armed=.false.,paper_tray=.false.
+  integer :: feed_unit=0,bag_no=1,other_bag=0,tray_no=1,card_no=1,hole_col=1,hole_row=1,hole_zoom=1
+  integer :: paper_page=1,target_bin=1,sheet_left=0,paper_field=0,paper_cursor=0,draw_tool=0,strike=0
+  character(24) :: paper_text=''
 contains
+  include 'stock_controls.inc'
   logical function reset_allowed()
-    reset_allowed=((view==running.and..not.watching.and.replay==0).or. &
+    reset_allowed=.not.paper_open.and.((view==running.and..not.watching.and.replay==0).or. &
          (view==workbench.and.live.and..not.atlas_open)).and..not.settings_open.and. &
          dialog==0.and.question==0.and..not.export_alert
   end function
@@ -234,6 +239,9 @@ contains
        return
     endif
     if(drag>=6) call patch_end
+    if(id==1902)then
+       call open_stock;return
+    endif
     if(drag/=0) call stroke_end
     toast_ticks=0; editor_sound=9; focus=0
     if(view==studio_home.and.recovery.and.id/=recover_work.and.id/=discard_recovery.and.&
@@ -653,6 +661,13 @@ contains
     integer x,y,button,edge,clicks,i,id
     if(dialog/=0) return
     mx=x; my=y; key_mode=.false.
+    if(paper_open)then
+       call paper_pointer(button,edge);return
+    endif
+    if(view==running.and.edge==1.and.button==1.and..not.watching.and.replay==0.and.dead==0.and.won==0.and.&
+       allocated(freight%bin).and.x>=439.and.y<=25.and..not.settings_open)then
+       call open_stock;return
+    endif
     if(settings_open) then
        if(lab_open)then
           if(button==1.and.edge==1.and.inside(lab_x,lab_y,lab_w,lab_h))lab_drag=.true.
@@ -732,6 +747,9 @@ contains
   subroutine wheel(delta)
     integer delta
     if(settings_open.or.question/=0.or.dialog/=0.or.export_alert.or.delta==0) return
+    if(paper_open)then
+       call paper_action(merge(44,7,paper_page==2)+merge(0,1,delta>0));return
+    endif
     if(atlas_open.or.drag/=0)return
     if(view==workbench)then
        if(on_sheet())then

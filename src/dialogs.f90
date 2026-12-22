@@ -135,7 +135,9 @@ contains
     integer(c_int64_t) addr
     type(c_ptr) p
     p=transfer(addr,p)
-    if(map_typing)then
+    if(paper_field/=0)then
+       call paper_input(string_of(p))
+    else if(map_typing)then
        call map_text(string_of(p),.false.)
     else
        call input_text(string_of(p),.false.)
@@ -176,7 +178,11 @@ contains
     waiting=.false.
     if(c_associated(p)) then
        if(dialog==1.and.view/=library) from_list=view
-       call choose_path(string_of(p))
+       if(paper_open)then
+          call paper_file(string_of(p))
+       else
+          call choose_path(string_of(p))
+       endif
        call release(p)
     else
        if(event(3)/=0) call tell('FILE PICKER UNAVAILABLE / CHECK DESKTOP PORTAL')
@@ -192,13 +198,13 @@ contains
        if(.not.ok) call tell('CANNOT OPEN SYSTEM TEXT VIEW')
        details_message=''; held=.false.; hit=.false.
     endif
-    if((typing.or.map_typing).neqv.text_on) then
-       if(typing.or.map_typing) then
+    if((typing.or.map_typing.or.paper_field/=0).neqv.text_on) then
+       if(typing.or.map_typing.or.paper_field/=0) then
           ok=enable(window)
        else
           ok=disable(window)
        endif
-       text_on=typing.or.map_typing
+       text_on=typing.or.map_typing.or.paper_field/=0
     endif
     if(dialog==0.or.waiting) return
     waiting=.true.; held=.false.; hit=.false.
