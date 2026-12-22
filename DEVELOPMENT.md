@@ -58,4 +58,6 @@ The early fixed rack gave way to allocatable chip and lead records, a compiled t
 
 The largest useful display change was to give the editor its own drawing surface. The camera in a recorded run still covers the same 512 × 288 view. That lets a wide engineering desk show additional components and traces without changing a jump or sensor sample. Comparing the full state after every input in Night Dispatch checks the separation. Pixel tests also check the seven-segment readout for all hexadecimal values.
 
+Alex (aljoni) personally tested Workbench in v1.2.0, including component placement, wiring and workspace zooming.
+
 The original campaign and earlier saves remain separate. The new reader accepts old text records and only writes the newer format for circuitry and Workbench. A future world-size change will have to address physical collision storage and format limits explicitly. This version keeps finite rooms and sheets.

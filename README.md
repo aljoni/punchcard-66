@@ -6,7 +6,7 @@ A puzzle platformer inside a 1960s mainframe. **Repair twelve bays, tackle eight
 
 > **How this game was made**
 >
-> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the offline solver and Logic Works in Fortran, including the circuit simulation, Workbench, display settings and tests. [Read the development account](DEVELOPMENT.md).
+> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the offline solver and Logic Works in Fortran, including the circuit simulation, Workbench, display settings and tests. [Read the development account](DEVELOPMENT.md).
 
 [Play](#download-and-play) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
@@ -18,7 +18,7 @@ Recover each bay's punched card, rewire its platforms and reach the green **OUT*
 
 ## The Logic Works Update · v1.2.0
 
-**Press L on the title screen** to start *Patch Tuesday*. A switch, a gap and a handful of retractable tiles are all you need for your first circuit. The next seven bays introduce inversion, gates, memory and timing. Each has a tube, a recorded solution and an editable template.
+**Press L on the title screen** and choose *Patch Tuesday*. A switch, a gap and a handful of retractable tiles are all you need for your first circuit. The next seven bays introduce inversion, gates, memory and timing. Each has a tube, a recorded solution and an editable template.
 
 ![Unit 06 operates a switch and crosses a powered bridge in Patch Tuesday](docs/logic.gif)
 
@@ -27,6 +27,8 @@ Recover each bay's punched card, rewire its platforms and reach the green **OUT*
 | Wire a counter | Watch its outputs |
 | --- | --- |
 | ![Workbench wiring and component drawer](docs/design.png) | ![Binary Count running with live signal traces](docs/count.gif) |
+
+**Programme machinery in a playable bay.** Connect sensors to gates and clocks to drive doors, bridges and shuttles. Press **I** during a test to open the logic analyser. Probe a terminal, rewind and step through the signals to see exactly when a platform moves.
 
 Press **F2** to choose separate game and editor resolutions. Try 1,024 × 576 in the editor, zoom with the wheel and use **Fit** to find your way back. Classic 512 × 288 remains the default.
 
@@ -122,7 +124,7 @@ Each original bay hides one optional vacuum tube. Custom bays can omit it. Bring
 
 All editions default to these locations. To use separate portable data, create an empty `portable.flag` next to the executable, or beside the .app on macOS. Saves then live in the adjacent `userdata/` folder. Removing the flag restores standard behaviour and leaves portable files intact.
 
-With the game closed, back up `campaign.sav`, `settings.cfg` and the `decks/` folder. The editor saves a recovery copy every 30 seconds of active editing with unsaved changes. Legacy saves migrate automatically on first normal launch and stay intact. To reset progress, leave `migration.done` in place and move only `campaign.sav` aside. [Backup, restore, conflict resolution and safe reset](docs/USER-DATA.md)
+With the game closed, back up `campaign.sav`, `settings.cfg`, `display.cfg` and the `decks/` folder. The editor saves a recovery copy every 30 seconds of active editing with unsaved changes. Legacy saves migrate automatically on first normal launch and stay intact. To reset progress, leave `migration.done` in place and move only `campaign.sav` aside. [Backup, restore, conflict resolution and safe reset](docs/USER-DATA.md)
 
 ## Why Fortran?
 
