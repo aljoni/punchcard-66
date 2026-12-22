@@ -54,11 +54,14 @@ program acceptance
   integer identity,guest,cases,serial,video,t,j,k,frame_no,u,previous_mask
   integer(8) ns,start_ns
   character(80) opt
-  logical proof
+  logical proof,pad_only
   logical(c_bool) ok
   character(:),allocatable:: saved_input
   cases=0;ns=0;serial=0;frame_no=0;previous_mask=0
   call get_command_argument(1,opt);proof=opt=='--capture'
+  ! The default suite adds device-switching tests. Keep the filmed route
+  ! and its headless equivalent free of keyboard and pointer injections.
+  pad_only=proof.or.opt=='--pad-only'
   if(proof)open(newunit=video,file='route.bgr0',access='stream',form='unformatted',status='replace')
   if(exists('synthetic'))error stop 'use a fresh working directory'
   call at_root(files,'synthetic')
@@ -90,23 +93,27 @@ program acceptance
   call tap(1);call tap(3);call tap(1)
   call expect(binding(3,1)==3,'assign button')
   call tap(8);call expect(binding(3,1)==14,'row restore')
-  call tap(14);call tap(14);call tap(1)
-  call physical_key(20,.true.,.false.,ns);call physical_key(20,.false.,.false.,ns)
-  call expect(binding(1,1)==20.and.binding(3,1)==14,'independent keyboard capture')
-  call tap(1);call operator_pointer(10,10,4,1,1,ns)
-  call expect(binding(1,1)==515,'mouse capture')
-  call tap(7);call tap(7)
-  call expect(all(binding==defaults),'restore all')
+  if(.not.pad_only)then
+     call tap(14);call tap(14);call tap(1)
+     call physical_key(20,.true.,.false.,ns);call physical_key(20,.false.,.false.,ns)
+     call expect(binding(1,1)==20.and.binding(3,1)==14,'independent keyboard capture')
+     call tap(1);call operator_pointer(10,10,4,1,1,ns)
+     call expect(binding(1,1)==515,'mouse capture')
+     call tap(7);call tap(7)
+     call expect(all(binding==defaults),'restore all')
+  endif
   call tap(11)
   call axis(1,14530);call axis(4,-22500);call buttons([3,15]);call tick
   call photo('diagnostics')
   call buttons([0]);call axis(1,0);call axis(4,0);call tick
   call tap(1);call tap(2);call expect(panel_page==0,'close input')
   call expect(pad_hints(),'pad hints')
-  call operator_pointer(5,5,0,0,0,ns)
-  call expect(.not.pad_hints(),'mouse prompts')
-  call tap(12);call operator_pointer(6,6,0,0,0,ns)
-  call expect(pad_hints(),'mouse jitter')
+  if(.not.pad_only)then
+     call operator_pointer(5,5,0,0,0,ns)
+     call expect(.not.pad_hints(),'mouse prompts')
+     call tap(12);call operator_pointer(6,6,0,0,0,ns)
+     call expect(pad_hints(),'mouse jitter')
+  endif
   saved_input=load_text(join(files%config,'operator.cfg'),4096)
   call expect(saved_input==encode_input(),'persist')
   call tap(4);call expect(lab_open,'display lab')
@@ -222,7 +229,7 @@ program acceptance
      call tick
   enddo
   call tap(7);call photo('trace')
-  call scale_check
+  if(.not.pad_only.or.proof)call scale_check
   call trigger(5);call expect(halt,'simulation rewind')
   call tap(2)
   call command(send);call type_chars('CLOCK');call tap(7)
@@ -464,9 +471,11 @@ contains
     call buttons([0]);call tick
     call tap(2)
     call expect(view==running,'replacement pad')
-    call buttons([9]);call tick;call lose_operator
-    call expect(view==paused.and.reset_start<0,'focus guard')
-    call buttons([0]);call tick;call tap(2)
+    if(.not.pad_only)then
+       call buttons([9]);call tick;call lose_operator
+       call expect(view==paused.and.reset_start<0,'focus guard')
+       call buttons([0]);call tick;call tap(2)
+    endif
     call tap(7);call tap(12);call tap(1)
     call expect(view==title,'resume on another device')
   end subroutine

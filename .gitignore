@@ -34,6 +34,8 @@ userdata/
 *.p66run
 *.p66paper
 settings.cfg
+operator.cfg
+operator.cfg.bak
 display.cfg
 phosphor.cfg
 phosphor.cfg.bak
