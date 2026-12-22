@@ -4,7 +4,23 @@
 
 Build with `make build/feedrate`. Run `./build/feedrate` and `./build/feedrate --edit`. These are elapsed times with the optimised Fortran build. Each row times encoding and parsing in memory, then 160 live ticks including rewind bookkeeping, then 30 software redraws of the last state after a warm-up. The harness rewinds all 160 ticks. Disk I/O, SDL presentation and physical display latency are outside the measurement. Short runs are sensitive to scheduling and other work on the machine.
 
-### A bank of twelve-channel copiers
+### Final verification
+
+After the blocked-punch correction we repeated the measurements on the same M2 Max. Building the same edit harness with the pre-batching implementation and the final implementation gave means of 49.96, 49.71 and 50.05 ms versus 0.80, 0.69 and 0.73 ms for 2,048 stocked readers. Each mean covers five copies. The medians were **49.96 and 0.73 ms**. The original development sample below is retained for comparison.
+
+The final 2,048-lane nearby copier averaged 187 µs per tick (413 µs maximum), with 856 µs per redraw and 43 / 29 ms to encode / parse. At two million cells the mean was 188 µs. Both spans retained the same media and history byte counts as the development sample. A separate whole-process run peaked at 173.5 MiB resident.
+
+Three fresh alternating passes gave the following medians in µs. The 31–50 µs increase on the large boards is consistent with the earlier measurements. No media transfer runs on these boards. Wider terminal support and full-word rewind for drives are needed for correct playback. The sign of the rendering difference changed between samples. We draw no general conclusion about rendering speed.
+
+| Reference workload | v1.4.0 | Final v1.5.0 |
+| --- | ---: | ---: |
+| 65,536 idle | 461 | 496 |
+| 65,536 dense | 626 | 676 |
+| 65,536 memory | 637 | 667 |
+| Interlock CRT | 1,822 | 1,888 |
+| Clock District CRT | 5,268 | 5,404 |
+
+### A bank of twelve-channel copiers · development measurements
 
 One reader and one punch per lane, with a card at each head. All twelve row signals travel to the punch. On an M2 Max, mean tick time for 1, 32, 256, 1,024 and 2,048 lanes was 0.19, 3.28, 24.64, 98.92 and 199.68 µs. The table uses 2,048 lanes. The ordinary separation is 16 cells.
 

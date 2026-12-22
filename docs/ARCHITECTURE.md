@@ -143,15 +143,15 @@ All game implementation is Fortran. Run `make count` for physical lines, includi
 | Source category | Files | Lines |
 | --- | ---: | ---: |
 | Fixed-form game and includes | 7 | 1,146 |
-| Free-form game and includes, with bindings | 42 | 13,916 |
-| Fortran tests and route generator | 17 | 3,666 |
+| Free-form game and includes, with bindings | 42 | 13,924 |
+| Fortran tests and route generator | 17 | 3,697 |
 | Fortran artwork and capture tools | 6 | 555 |
-| **All Fortran** | **72** | **19,283** |
+| **All Fortran** | **72** | **19,322** |
 | Shell scripts | 9 | 678 |
 | Makefile | 1 | 231 |
 | PowerShell | 1 | 228 |
 | NSIS | 1 | 235 |
 | Windows resources | 1 | 36 |
 | Dockerfile | 1 | 20 |
-| Workflow YAML | 3 | 193 |
+| Workflow YAML | 3 | 210 |
 | XML plist and desktop entry | 2 | 25 |

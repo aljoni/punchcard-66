@@ -10,7 +10,7 @@ The resulting `build/demo.inc` stores runs of button states. The low bits encode
 
 ## Paper Programming · v1.5.0
 
-Use a fresh source tree and run `make test test-storage`. The test programmes create their own levels, live inventories and synthetic profiles. A single complete run counts **76,633 checks**, with the 6,468 expanded state comparisons, storage and search exercises reported separately.
+Use a fresh source tree and run `make test test-storage`. The test programmes create their own levels, live inventories and synthetic profiles. A single complete run counts **76,645 checks**, with the 6,468 expanded state comparisons, storage and search exercises reported separately.
 
 | Suite | Checks per target |
 | --- | ---: |
@@ -21,12 +21,12 @@ Use a fresh source tree and run `make test test-storage`. The test programmes cr
 | Extended world | 6,592 |
 | Hold to reset | 28 |
 | Display Lab | 952 |
-| Paper Programming | 9,475 |
+| Paper Programming | 9,487 |
 | Platforms and archived movies | 17,883 |
 
 The negative test for an unknown component now uses the first index beyond the device table. Its former value, 45, is a real card reader. The interchange truncation loop tests three more prefixes because the last template with a solution now uses format 4. The 7,916 original ticks and controller scripts are unchanged.
 
-* `tests/paper.f90` exercises hole packing, ordered queues, full-length tape, splicing, edge controls, blockage, feeds, sorting, copying across two million cells, rewind, checkpoint restoration, previews, UI, save/load, media interchange and corrupted inputs. It paints the Bag, Keypunch and Pins views in ten presets and a custom configuration, checks scaled pointer mapping and verifies independent tray copies. `tests/landings.f90` covers [the lift and one-way rail report](LANDINGS.md).
+* `tests/paper.f90` exercises hole packing, ordered queues, full-length tape, splicing, edge controls, blockage, feeds, sorting, copying across two million cells, rewind, checkpoint restoration, previews, UI, save/load, media interchange and corrupted inputs. It paints the Bag, Keypunch and Pins views in ten presets and a custom configuration, checks scaled pointer mapping and verifies independent tray copies, card order, drive settings, locks, internal chutes and redo. A forced full journal checks that failed punches hold their position on a combined step and on automatic ejection. The test then retries the final column and rewinds the delivery. `tests/landings.f90` covers [the lift and one-way rail report](LANDINGS.md).
 * The eight recorded paper solutions take 217, 216, 193, 341, 289, 326, 386 and 782 elapsed steps respectively (2,750 in total). Each wins with its tube on independent playback. Verification replays recorded inputs, including 17 hand transactions in all. H restores the interrupted session. No solver completion is claimed for paper.
 * For interchange run `./build/paper --send programmes.p66deck stack.p66paper` and transfer both files to another platform. Run `./build/paper --receive programmes.p66deck stack.p66paper`. Compare the re-export with the originals. Include the two-way check for the old facility fixture and the `--trace` comparison described in the landing notes.
 * The packaged `--logic-smoke` test exercises scaled input in the application, including the last column, the twelfth terminal and physical punching followed by rewind. The Mac window and Linux virtual displays use automated events. Windows checks use the dummy drivers. Real keyboard feel, manual native file dialogues, hardware audio, readability on different monitors and puzzle difficulty need human review.

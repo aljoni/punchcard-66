@@ -80,11 +80,28 @@ jobs:
             .name == $title and (.body | normalise) == ($notes | normalise)
               and (.assets | length) == 10 and .published_at == null
           ' ../draft.json
+          mkdir ../readback
           for file in SHA256SUMS *.zip *.exe *.deb *.tar.gz *.tar; do
             id=$(jq -er --arg name "$file" '.assets[] | select(.name == $name and .state == "uploaded") | .id' ../draft.json)
             [[ $id =~ ^[0-9]+$ ]]
-            gh api -H 'Accept: application/octet-stream' "$api/assets/$id" > ../download
-            cmp "$file" ../download
-            sha256sum "$file"
+            gh api -H 'Accept: application/octet-stream' "$api/assets/$id" > "../readback/$file"
+            cmp "$file" "../readback/$file"
+            digest=$(sha256sum "../readback/$file" | cut -d ' ' -f 1)
+            size=$(stat --format=%s "../readback/$file")
+            jq -e --argjson id "$id" --argjson bytes "$size" --arg hash "sha256:$digest" '
+              .assets[] | select(.id == $id) | .size == $bytes and .digest == $hash
+            ' ../draft.json > /dev/null
+            echo "$digest  $file"
           done
+          (cd ../readback && sha256sum --check SHA256SUMS)
+          jq '{id, name, tag_name, html_url, draft, published_at,
+              assets: [.assets[] | {id, name, size, state, digest}]}' ../draft.json > ../readback/receipt.json
           jq -r '"Verified draft \(.name) · \(.html_url)"' ../draft.json
+      - name: Retain the downloaded draft bytes for independent checks
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: draft-readback
+          path: readback/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error

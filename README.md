@@ -2,7 +2,7 @@
 
 # PUNCHCARD '66
 
-A puzzle platformer inside a 1960s mainframe. **Explore 28 bays, punch a programme and build your own machinery. Every pixel, jump and note programmed in Fortran.**
+A **puzzle platformer and programmable machinery sandbox** inside a 1960s mainframe. Jump through 28 bays, experiment with digital logic or build a machine that punches programmes for another machine. Every pixel, jump and note is programmed in Fortran.
 
 > **How this game was made**
 >
@@ -29,6 +29,21 @@ Take a shift in **eight new bays**. Feed an ordered stack, sort the mail and mak
 | ![Card with a diagonal lamp pattern in the keypunch](docs/paper-card.png) | ![Paper loop at four times magnification](docs/paper-tape.png) |
 
 **Deck Designer → Workbench → Paper Machines** opens ten examples you can take apart. Change the lights at a junction, invert a copy one row at a time or write a tune for the tape organ. A punched hole makes a signal. The wiring decides what that signal means.
+
+| The Programme Room · bring two floors online | Tape Organ · punch a tune |
+| --- | --- |
+| ![Unit 06 at the keypunch between the reader, punch and tape drive](docs/paper-room.png) | ![Looping tape driving eight buzzer circuits in Workbench](docs/paper-organ.png) |
+
+<details>
+<summary>Follow a stack from the bag through a duplicator and sorter</summary>
+
+| Carry two orders | Punch the copies | Sort by the final hole |
+| --- | --- | --- |
+| ![Two lift orders in Unit 06's bag](docs/paper-stack.png) | ![The punch at column 18 with two completed cards](docs/paper-punch.png) | ![A reader selecting between two stores in Sorting Office](docs/paper-sorter.png) |
+
+In *Duplicator*, pause with **P** and step with **.** to see the twelve row signals move across together. In *Sorting Office*, change the last hole on the top row, then watch which store gets the card. The same reader can make either decision.
+
+</details>
 
 [Start with the field manual](docs/PAPER.md) · [Build a duplicator](docs/PAPER.md#2--duplicate-a-card) · [Share a programme](docs/PAPER.md#share-offline)
 
@@ -227,7 +242,7 @@ For distributions without SDL3, `make linux-amd64` or `make linux-arm64` uses Do
 * Logic Works adds 11,281 checks in the measured full run, including gate tables, feedback, the reference evaluator, restored circuit states, legacy creations, all eight challenges and display-independent playback. `make logic-art` regenerates the circuit images and animations. `make scale` measures the circuit engine.
 * Extended Address Space adds 6,592 checks covering sparse coordinates, checkpoints, legacy data, the four examples and display-independent replay. The same run includes 28 hold-to-reset checks and 6,468 comparisons of complete machine state. `make distance` compares four separations. `make world-art` captures the new screens and gameplay clip.
 * Display Lab adds 952 checks to `make test`. Use `make display-bench` for CPU stage timings. With FFmpeg installed, `bash tools/museum.sh` captures the gallery and comparison animation. Pass a destination directory to keep the extended PNG and MP4 collection too. Allow 3 GB of scratch space.
-* Paper Programming adds 9,475 checks. Run `make build/feedrate && ./build/feedrate` to [measure transport and storage costs](docs/PERFORMANCE.md). Run `bash tools/pressroom.sh` with FFmpeg to record the new screens and films.
+* Paper Programming adds 9,487 checks. Run `make build/feedrate && ./build/feedrate` to [measure transport and storage costs](docs/PERFORMANCE.md). Run `bash tools/pressroom.sh` with FFmpeg to record the new screens and films.
 * A further 17,883 checks exercise [moving lifts, rail exchanges and archived recordings](docs/LANDINGS.md).
 * `make test-storage` exercises isolated synthetic profiles, migration, corrupt data, portable mode and failed writes.
 * `make smoke` opens a short automated game session, resizes the window and checks playback and pause without loading your campaign. [Test methods and manual checks](docs/TESTING.md)
