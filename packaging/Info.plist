@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDisplayName</key><string>PUNCHCARD '66</string>
+  <key>CFBundleName</key><string>PUNCHCARD '66</string>
+  <key>CFBundleExecutable</key><string>punchcard66</string>
+  <key>CFBundleIdentifier</key><string>local.punchcard66.game</string>
+  <key>CFBundleIconFile</key><string>Punchcard.icns</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0.0</string>
+  <key>CFBundleVersion</key><string>1.0.0</string>
+  <key>SDL_FILESYSTEM_BASE_DIR_TYPE</key><string>parent</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>LSApplicationCategoryType</key><string>public.app-category.puzzle-games</string>
+</dict>
+</plist>

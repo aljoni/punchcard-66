@@ -1,0 +1,24 @@
+PUNCHCARD '66   /   LINUX
+==========================
+
+Extract the whole directory and start ./punchcard66 in a desktop session.
+Leave lib/ beside the executable. Use a glibc 2.36+ system with X11 or
+Wayland, for example Debian 12 or Ubuntu 24.04. Docker is only used to
+build the release. The game needs no network or administrator access.
+
+Enter selects. Use the arrows or A/D to move. Hold Space to jump high.
+Grab the gold card, then tap E to exchange A and B rails even in midair.
+Push striped blocks into gold sockets and touch purple relays. Reach OUT
+when green. Try for one optional vacuum tube per bay.
+
+Hold Z to rewind, R to reset, H to see a solution and Escape to pause.
+F toggles full screen. M toggles sound. Progress lives in
+${XDG_DATA_HOME:-$HOME/.local/share}/punchcard66/campaign.sav and settings
+in ${XDG_CONFIG_HOME:-$HOME/.config}/punchcard66/settings.cfg.
+An empty portable.flag beside punchcard66 redirects both to userdata
+beside the executable. Remove the flag to resume your normal campaign.
+Leave migration.done in place when resetting campaign.sav.
+
+Free for non-commercial use. Monetised gameplay videos and streams
+are welcome. See the PUNCHCARD '66 Non-Commercial Licence 1.0 in
+LICENSE, including section 3A. Keep the third-party notices with copies.

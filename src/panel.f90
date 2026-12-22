@@ -1,0 +1,103 @@
+! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
+module panel
+  use pc_storage
+  implicit none
+  include 'machine.inc'
+  include 'paint.inc'
+  include 'demo.inc'
+  integer,parameter :: title=1,index_view=2,guide=3,running=4,paused=5,cleared=6,ending=7
+  integer :: view=title,cursor=1,sel=1,clock60=0,unlocked=1,bests(nroom)=0,bottles(nroom)=0
+  integer :: scene_time=0,return_to=title,replay=0,remaining=0,saved(nreg),replay_end=0
+  integer :: error_time=0,rewinding=0,notice=0,mute=0,walkmask=0,elapsed=0,death_count=0
+  integer :: tape(nreg,900),head=0,available=0
+  logical :: finished=.false.,quit=.false.,writing=.true.,failed_save=.false.,personal_best=.false.
+  type(profile) :: files
+  logical,external :: ready,danger
+  integer,external :: mix
+contains
+  function two(n) result(out)
+    integer :: n
+    character(2) out
+    write(out,'(i2.2)') min(99,max(n,0))
+  end function
+  function watch(n) result(out)
+    integer :: n
+    character(8) out
+    out=two(n/3600)//':'//two(mod(n/60,60))//'.'//two(mod(n,60)*100/60)
+  end function
+  subroutine recover()
+    call discover(files)
+    call read_profile(files,bests,bottles,mute)
+    failed_save=files%blocked
+    unlocked=min(nroom,count(bests>0)+1)
+    finished=all(bests>0)
+    sel=unlocked
+  end subroutine
+  subroutine persist(preferences)
+    logical,optional :: preferences
+    if(.not.writing) return
+    call write_profile(files,bests,bottles,mute,present(preferences))
+    failed_save=files%blocked
+  end subroutine
+  subroutine show_screen(id)
+    integer :: id
+    view=id; scene_time=0; cursor=1
+  end subroutine
+  subroutine start(i)
+    integer :: i
+    call loadrm(i)
+    call show_screen(running)
+    error_time=0; head=0; available=0; rewinding=0; replay=0
+    elapsed=0; death_count=0
+  end subroutine
+  subroutine record_frame
+    head=mod(head,size(tape,2))+1
+    tape(:,head)=regs
+    available=min(available+1,size(tape,2))
+  end subroutine
+  subroutine back(count_frames)
+    integer :: count_frames,i
+    do i=1,min(count_frames,available)
+       regs=tape(:,head)
+       head=modulo(head-2,size(tape,2))+1
+       available=available-1
+    enddo
+    noise=0; error_time=0; rewinding=9
+  end subroutine
+  subroutine play_demo
+    saved=regs
+    replay=offset(room); remaining=0; replay_end=0
+    call reset
+    call show_screen(running)
+  end subroutine
+  subroutine stop_demo
+    regs=saved
+    replay=0; noise=0
+  end subroutine
+  subroutine demo_tick
+    if(replay_end>0) then
+       replay_end=replay_end-1
+       if(replay_end==0) call stop_demo
+       return
+    endif
+    if(remaining==0) then
+       if(replay>=offset(room+1)) error stop 'Invalid solution tape'
+       remaining=records(replay)/16
+       walkmask=mod(records(replay),16)
+       replay=replay+1
+    endif
+    call cycle(mod(walkmask,4)-1,ibits(walkmask,2,1),ibits(walkmask,3,1))
+    remaining=remaining-1
+    if(won/=0) replay_end=80
+  end subroutine
+  subroutine finish_room
+    personal_best=bests(room)==0.or.elapsed<bests(room)
+    if(personal_best) bests(room)=elapsed
+    bottles(room)=max(tube,bottles(room))
+    unlocked=max(unlocked,min(room+1,nroom))
+    sel=unlocked
+    finished=all(bests>0)
+    call persist
+    call show_screen(cleared)
+  end subroutine
+end module

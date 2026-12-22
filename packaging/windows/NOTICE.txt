@@ -1,0 +1,16 @@
+PUNCHCARD '66 for Windows
+
+The game uses SDL3 (zlib licence), GNU Fortran and GCC runtime libraries
+(GPL with the GCC Runtime Library Exception), libquadmath and libiconv
+(LGPL), MinGW-w64 and winpthreads. The installer uses NSIS. Their licence
+texts and the MSYS2 package versions used for this build accompany this file.
+The bundled DLLs are unmodified UCRT64 package files.
+
+Upstream projects and source packages
+  https://github.com/libsdl-org/SDL
+  https://gcc.gnu.org/
+  https://www.gnu.org/software/libiconv/
+  https://www.mingw-w64.org/
+  https://nsis.sourceforge.io/
+  https://github.com/msys2/MINGW-packages
+  https://repo.msys2.org/mingw/sources/

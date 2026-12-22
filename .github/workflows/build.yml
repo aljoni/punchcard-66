@@ -1,0 +1,84 @@
+name: Build and verify
+on:
+  workflow_call:
+    inputs:
+      collect:
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  platform:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-amd64
+            runner: ubuntu-24.04
+            files: dist/punchcard-66-linux-amd64.*
+          - target: linux-arm64
+            runner: ubuntu-24.04-arm
+            files: dist/punchcard-66-linux-arm64.*
+          - target: macos-arm64
+            runner: macos-15
+            files: dist/PUNCHCARD-66-macOS-arm64.zip
+          - target: windows-x64
+            runner: windows-2025
+            files: |
+              dist/PUNCHCARD-66-Windows-x86_64.zip
+              dist/PUNCHCARD-66-Setup-x86_64.exe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check version declarations
+        shell: bash
+        run: bash packaging/check.sh
+      - name: Debian build, tests, archive and package installation
+        if: runner.os == 'Linux'
+        run: make "${{ matrix.target }}"
+      - name: Apple Silicon build, tests and extracted bundle
+        if: runner.os == 'macOS'
+        run: |
+          brew install gcc sdl3
+          FC="$(brew --prefix gcc)/bin/gfortran"
+          SDL_PREFIX="$(brew --prefix sdl3)"
+          export FC SDL_PREFIX
+          bash packaging/macos.sh
+      - name: Install NSIS
+        shell: pwsh
+        if: runner.os == 'Windows'
+        run: |
+          choco install nsis --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed' }
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
+        if: runner.os == 'Windows'
+        with:
+          msystem: UCRT64
+          update: true
+          cache: false
+          install: >-
+            make zip unzip mingw-w64-ucrt-x86_64-gcc-fortran
+            mingw-w64-ucrt-x86_64-sdl3
+      - name: Windows build, tests and installers
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: bash packaging/windows/release.sh --with-tests
+      - name: Verify portable ZIP, upgrade, repair and removal
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./packaging/windows/verify.ps1
+      - name: Collect verified packages
+        if: inputs.collect
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pc66-${{ matrix.target }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0

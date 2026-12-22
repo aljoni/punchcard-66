@@ -1,0 +1,39 @@
+# How PUNCHCARD '66 came to be
+
+Why did old Fortran programs say so much with so few characters? A conversation about fixed columns, punched cards and terse names led Alex to ask whether Fortran could draw graphics. Then came a more interesting test. Could someone enjoy an entire game before finding out what language it was written in?
+
+The result is Unit 06's night shift. The machine is fictional. The compiler is real.
+
+## Who did what
+
+This project used substantial AI generation from the outset. Alex identifies the development configuration as **OpenAI Codex using GPT-6.3 Astra with Extra High reasoning**. This is the project's account of its development, rather than an inference from the source or a claim that the model setting can be reproduced from Git history.
+
+**Alex (aljoni)** originated the idea and motivation, specified the requirements, set the creative direction, chose the architectural constraints and made the technical and release decisions. Alex provided development infrastructure, reviewed results, gave feedback and personally playtested the game. Alex owns and maintains the project. The scope of rights in individual materials is a separate question.
+
+**ChatGPT** collaborated on ideas and technical discussions, helped turn the requirements into prompts and supported development guidance and review.
+
+**OpenAI Codex** generated and implemented the Fortran game, levels, mechanics, procedural artwork and synthesised sound. Codex also wrote the tests, ran builds, investigated failures and implemented fixes, assembled the cross-platform packages and Windows installer, and prepared documentation and release automation. The initial public commit collects that work. The author identity on the commit records responsibility for the repository. It does not mean Alex hand-wrote the generated code.
+
+The project is independent of OpenAI. The [edited original brief](PROMPT.md) describes the starting point. Later requirements added Linux and Windows releases, the themed installer, migration and portable saves. The [test record](docs/TESTING.md) separates automation from human checks.
+
+## Three decisions that shaped the game
+
+### A tape of inputs
+
+Recording the robot's coordinates would have produced a convincing demonstration even if the physics later changed. Instead a small Fortran pilot plays the rooms at build time. The game feeds the resulting button states back through the same simulation. A change that makes the twelfth tube unreachable can fail the build before anyone has to play the first eleven rooms again.
+
+Rewind has a different job. It restores a thirty-word snapshot, including which core is moving and what the shuttle clock says. The best-time clock stays outside that snapshot, so winding back a bad jump still costs time. Watching a solution saves an extra snapshot and suspends the attempt.
+
+### A screen in memory
+
+The first subscript of a Fortran array varies fastest. With `pic(x,y)`, a horizontal span is contiguous. A few clipped drawing routines, glyph masks and palette values are enough to make the cabinet, indicators and robot. The software renderer also paints the README images, game icon and Setup artwork. The same font routines that label a relay stamp the title into a punched card.
+
+An 800-sample block at 48 kHz lasts exactly one simulation interval. The audio device drains a small queue independently of drawing, so a slow frame does not change the pitch of the tune.
+
+### One shared source tree
+
+SDL3 and operating-system functions sit behind Fortran interoperability declarations. Windows needs UTF-16 known-folder paths. Linux separates XDG data and preferences. A signed Mac application must leave portable files outside the bundle. All three use the same campaign encoding and validation.
+
+Public packaging adds a different test. A binary can pass its simulation tests and still fail on a player's computer if it finds a compiler DLL only through a developer's search path. The Windows verifier launches the extracted game with a system-only path, checks the loaded DLLs and runs an isolated installer lifecycle.
+
+See [Architecture](docs/ARCHITECTURE.md) for the fixed-form and modern Fortran split, and [User data](docs/USER-DATA.md) for migration and recovery.

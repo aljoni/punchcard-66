@@ -1,0 +1,7 @@
+PUNCHCARD-66-Setup-x86_64.exe
+PUNCHCARD-66-Windows-x86_64.zip
+PUNCHCARD-66-macOS-arm64.zip
+punchcard-66-linux-amd64.deb
+punchcard-66-linux-amd64.tar.gz
+punchcard-66-linux-arm64.deb
+punchcard-66-linux-arm64.tar.gz

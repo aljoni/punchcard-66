@@ -1,0 +1,27 @@
+PUNCHCARD '66   /   WINDOWS x86-64   /   1.0.0
+
+Open punchcard66.exe to start the game. Keep the DLL files beside it.
+The portable and installed versions share your progress and best times
+in your Windows Saved Games folder under Punchcard66. Back up campaign.sav
+and settings.cfg while the game is closed.
+
+For isolated portable saves, create an empty file named portable.flag
+next to punchcard66.exe. Saves then live in the adjacent userdata folder.
+Remove the flag to return to Saved Games. Normal migration keeps the
+originals. Leave migration.done in place when resetting campaign.sav.
+
+Press Enter to select a menu item. Use Left and Right or A and D to move.
+Hold Space to jump high. Collect the gold card. Tap E to swap A and B
+rails in midair. Push cores onto gold sockets and touch purple relays.
+Reach OUT when it turns green. Bonus vacuum tubes are optional.
+
+Hold Z to rewind, R to restart, H to watch a solution, Esc to pause.
+F toggles full screen. M toggles sound.
+
+The game and installer are unsigned. Use the supplied checksums to
+verify the release. You do not need administrator access to play.
+See Licenses for the third-party runtime notices.
+
+Free for non-commercial use. Monetised gameplay videos and streams
+are welcome. See the PUNCHCARD '66 Non-Commercial Licence 1.0 in
+LICENSE, including section 3A. Keep the third-party notices with copies.

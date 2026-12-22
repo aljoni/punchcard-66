@@ -1,0 +1,132 @@
+# Run on a clean Windows test user from the source root, after release.sh --with-tests.
+# Commands are grouped so a failing assertion cannot advance to the next test.
+& {
+$ErrorActionPreference = 'Stop'
+$root = (Get-Location).Path
+$versionNow = (Get-Content VERSION -Raw).Trim()
+$release = Get-Item 'dist\PUNCHCARD-66-Setup-x86_64.exe'
+if ($release.VersionInfo.ProductVersion -ne $versionNow) {throw 'Wrong installer version'}
+$setup = Join-Path $root 'build\test-setup.exe'
+$zip = Join-Path $root 'dist\PUNCHCARD-66-Windows-x86_64.zip'
+$old = Join-Path $root 'build\previous-setup.exe'
+$reg = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PC66Verification'
+$target = Join-Path $root 'build\Lifecycle-test'
+$save = Join-Path $target 'userdata\campaign.sav'
+$settings = Join-Path $target 'userdata\settings.cfg'
+$flag = Join-Path $target 'portable.flag'
+$start = Join-Path ([Environment]::GetFolderPath('Programs')) "PC66 Verification.lnk"
+$desk = Join-Path ([Environment]::GetFolderPath('Desktop')) "PC66 Verification.lnk"
+$lab = Join-Path $root ("validation-" + [guid]::NewGuid().ToString('N'))
+$work = Join-Path $lab 'empty cwd'
+$portable = Join-Path $lab 'Portable copy\Punchcard66'
+$exe = 'punchcard66.exe'
+function Check($condition, $message) {
+  if (-not $condition) { throw $message }
+}
+function RunSetup($program, $options, $expected = 0) {
+  $p = Start-Process -FilePath $program -ArgumentList $options -WorkingDirectory $work -PassThru
+  Check ($p.WaitForExit(120000)) "Timed out running $program"
+  Check ($p.ExitCode -eq $expected) "Unexpected setup exit code $($p.ExitCode) for $program"
+}
+function Smoke($path, $label, $option = '--smoke') {
+  $si = New-Object System.Diagnostics.ProcessStartInfo
+  $si.FileName = Join-Path $path $exe
+  $si.WorkingDirectory = $work
+  $si.Arguments = $option
+  $si.UseShellExecute = $false
+  $si.RedirectStandardOutput = $true
+  $si.RedirectStandardError = $true
+  $si.EnvironmentVariables['PATH'] = "$env:SystemRoot\System32;$env:SystemRoot"
+  $si.EnvironmentVariables['SDL_VIDEO_DRIVER'] = 'dummy'
+  $si.EnvironmentVariables['SDL_RENDER_DRIVER'] = 'software'
+  $si.EnvironmentVariables['SDL_AUDIO_DRIVER'] = 'dummy'
+  $p = [Diagnostics.Process]::Start($si)
+  Start-Sleep -Milliseconds 1900
+  $modules = @()
+  if (-not $p.HasExited) { $modules = @((Get-Process -Id $p.Id).Modules | ForEach-Object { $_.FileName }) }
+  Check ($p.WaitForExit(45000)) "Launch timed out in $path"
+  $out = $p.StandardOutput.ReadToEnd().Trim()
+  $err = $p.StandardError.ReadToEnd()
+  Check (($p.ExitCode -eq 0) -and ($out -match 'ticks 451.*audio packets [1-9]')) "Game failed in $path. $out $err"
+  foreach ($dll in Get-ChildItem -LiteralPath $path -Filter '*.dll') {
+    Check ($modules -contains $dll.FullName) "Runtime module missing from $path - $($dll.Name)"
+  }
+  Check (-not ($modules -match '\\msys64\\')) 'A development DLL was loaded'
+  Write-Output "PASS $label, clean PATH, local DLLs. $out"
+}
+function Registered($version, $desktop) {
+  $meta = Get-ItemProperty -LiteralPath $reg
+  Check (($meta.DisplayName -eq "PC66 Verification") -and ($meta.DisplayVersion -eq $version)) 'Installed Apps version or name is wrong'
+  Check ($meta.InstallLocation -eq $target) 'Unexpected install directory'
+  Check ($meta.QuietUninstallString -eq ('"' + $target + '\Uninstall.exe" /S')) 'Silent removal is not registered'
+  $file = Join-Path $target $exe
+  Check ((Get-Item -LiteralPath $file).VersionInfo.FileVersion -eq $version) 'Executable version is wrong'
+  $shell = New-Object -ComObject WScript.Shell
+  Check ((Test-Path -LiteralPath $start) -and ($shell.CreateShortcut($start).TargetPath -eq $file)) 'Start menu target is wrong'
+  Check ((Test-Path -LiteralPath $desk) -eq $desktop) 'Desktop shortcut state is wrong'
+  if ($desktop) { Check ($shell.CreateShortcut($desk).TargetPath -eq $file) 'Desktop target is wrong' }
+  if ($saveHash) {
+    Check ((Get-FileHash -LiteralPath $save).Hash -eq $saveHash) 'Player save was changed'
+    Check ((Get-FileHash -LiteralPath $settings).Hash -eq $prefsHash) 'Settings were changed'
+  } else { Check (-not (Test-Path $flag)) 'Final install unexpectedly enables portable mode' }
+  Write-Output "PASS Installed Apps, version $version, shortcuts, unchanged save"
+}
+function Payload($path) {
+  foreach ($f in Get-ChildItem -LiteralPath $portable -File -Recurse) {
+    $name = $f.FullName.Substring($portable.Length+1)
+    $copy = Join-Path $path $name
+    Check ((Get-FileHash -LiteralPath $copy).Hash -eq (Get-FileHash -LiteralPath $f.FullName).Hash) "Payload mismatch $name"
+  }
+}
+foreach ($item in @($target,$reg,$start,$desk,$save)) {
+  Check (-not (Test-Path -LiteralPath $item)) "Clean profile required. Refusing to touch $item"
+}
+New-Item -ItemType Directory -Path $work | Out-Null
+Expand-Archive -LiteralPath $zip -DestinationPath (Split-Path $portable)
+Smoke $portable 'Extracted ZIP'
+foreach ($notice in @('LICENSE','NOTICE','THIRD-PARTY.md','Licenses\SDL3.txt','Licenses\NSIS.txt')) {
+  Check (Test-Path -LiteralPath (Join-Path $portable $notice)) "Missing notice $notice"
+}
+Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly enables portable mode'
+  Check (-not (Test-Path (Join-Path $portable 'userdata'))) 'Unexpected embedded saves'
+  RunSetup $old '/S /DESKTOP=1'
+  Check (-not (Test-Path $flag)) 'Installer unexpectedly enables portable mode'
+  New-Item -ItemType File -Path $flag | Out-Null
+  New-Item -ItemType Directory -Path (Split-Path $save) | Out-Null
+  Copy-Item -LiteralPath (Join-Path $root 'build\controller-profile\campaign.sav') -Destination $save
+  Copy-Item -LiteralPath (Join-Path $root 'build\controller-profile\settings.cfg') -Destination $settings
+  $saveHash = (Get-FileHash -LiteralPath $save).Hash
+  $prefsHash = (Get-FileHash -LiteralPath $settings).Hash
+  Registered '0.9.0' $true
+  $marker = Join-Path $target 'unrelated-test.txt'
+  $other = Join-Path $target 'Licenses\unrelated-test.txt'
+  foreach ($item in @($marker,$other)) { [IO.File]::WriteAllText($item,'must survive') }
+  RunSetup $setup '/S'
+  Registered $versionNow $true
+  Payload $target
+  Smoke $target 'Upgraded installation with synthetic portable data' '--smoke-portable'
+  RunSetup $old '/S' 5
+  Registered $versionNow $true
+  Write-Output 'PASS accidental downgrade refused'
+  RunSetup $setup '/S /DESKTOP=0'
+  Registered $versionNow $false
+  RunSetup $setup '/S /DESKTOP=1'
+  Registered $versionNow $true
+  Payload $target
+  Write-Output 'PASS same-version reinstall and desktop shortcut choices'
+  RunSetup (Join-Path $target 'Uninstall.exe') '/S'
+  for ($i=0; $i -lt 120 -and (Test-Path (Join-Path $target 'Uninstall.exe')); $i++) { Start-Sleep -Milliseconds 250 }
+  foreach ($item in @($reg,$desk,$start)) { Check (-not (Test-Path -LiteralPath $item)) "Still present after uninstall - $item" }
+  foreach ($item in @($marker,$other)) { Check ([IO.File]::ReadAllText($item) -eq 'must survive') "Unrelated file changed - $item" }
+  Check ((Get-FileHash -LiteralPath $save).Hash -eq $saveHash) 'Uninstall lost player progress'
+  Check (@(Get-ChildItem -LiteralPath $target -File -Recurse -Force).Count -eq 5) 'Owned files remain after uninstall'
+  Write-Output 'PASS uninstall removed files, links and registration, keeping unrelated files and save'
+  foreach ($item in @($marker,$other)) { [IO.File]::Delete($item) }
+  Check ((Get-FileHash -LiteralPath $settings).Hash -eq $prefsHash) 'Uninstall lost settings'
+  Check (Test-Path -LiteralPath $flag) 'Uninstall lost the portable flag'
+  foreach ($item in @($save,$settings,$flag)) { [IO.File]::Delete($item) }
+  [IO.Directory]::Delete((Split-Path $save))
+  [IO.Directory]::Delete((Join-Path $target 'Licenses'))
+  [IO.Directory]::Delete($target)
+Write-Output 'PASS all Windows release checks'
+}

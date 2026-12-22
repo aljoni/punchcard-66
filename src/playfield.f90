@@ -1,0 +1,306 @@
+! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
+module playfield
+  use cabinet
+  implicit none
+contains
+  subroutine platform(x,y,w,kind)
+    integer x,y,w,kind,i,u,c,shade,d
+    logical active
+    select case(kind)
+    case(1,4,5)
+       call soft(x-1,y-1,w+2,18,ink)
+       call box(x,y,w,14,blue)
+       call box(x,y,w,3,paper)
+       call box(x,y,w,1,milk)
+       call box(x,y+3,w,2,sand)
+       call box(x,y+5,w,1,ink)
+       do i=0,w-16,16
+          u=x+i
+          call box(u+1,y+7,14,6,slate)
+          call box(u+1,y+13,14,1,steelc)
+          call box(u+3,y+9,2,2,frost)
+          call box(u+7,y+9,6,1,ink)
+          call box(u+7,y+11,6,1,ink)
+          call box(u+15,y+1,1,4,brown)
+       enddo
+       call box(x+1,y+7,2,6,orange)
+       call box(x+w-3,y+7,2,6,orange)
+       if(kind==1) return
+       call box(x,y,w,6,ink)
+       d=merge(1,-1,kind==4)
+       do i=0,w-1
+          if(modulo(i-ticks*d,8)<5) call box(x+i,y,1,3,gold)
+       enddo
+       do i=0,w-16,16
+          call box(x+i,y+5,16,9,deep)
+             call line(x+i+7-2*d,y+6,x+i+7+d,y+9,peach)
+             call line(x+i+7-2*d,y+12,x+i+7+d,y+9,peach)
+             call line(x+i+11-2*d,y+6,x+i+11+d,y+9,peach)
+             call line(x+i+11-2*d,y+12,x+i+11+d,y+9,peach)
+       enddo
+    case(2,3)
+       active=kind==phase+1
+       c=merge(mint,orange,kind==2); shade=merge(teal,rust,kind==2)
+       if(active) then
+          call soft(x-1,y-1,w+2,12,ink)
+          call box(x,y,w,8,shade)
+          call box(x,y,w,3,c)
+          call box(x,y,w,1,merge(ice,peach,kind==2))
+          do i=3,w-4,6
+             call line(x+i,y+4,x+i-3,y+7,c)
+          enddo
+       else
+          do i=0,w-4,6
+             call box(x+i,y,4,1,c)
+             call box(x+i,y+7,3,1,shade)
+          enddo
+          call box(x,y,1,8,c)
+          call box(x+w-1,y,1,8,c)
+       endif
+       call soft(x+w/2-6,y+1,13,11,ink)
+       call stamp(x+w/2-2,y+3,merge('A','B',kind==2),1,c)
+    end select
+  end subroutine
+  subroutine elevator(i)
+    integer i,x,y,u,v,w
+    call shuttle(i,ticks,x,y)
+    x=x/16; y=y/16; w=lw(i)/16
+    do u=lx(i)/16,lx2(i)/16,6
+       do v=ly2(i)/16,ly(i)/16,6
+          call box(u+w/2-1,v+4,2,2,steelc)
+       enddo
+    enddo
+    call soft(x-1,y-1,w+2,13,ink)
+    call box(x,y,w,2,ice)
+    call box(x,y+2,w,3,sky)
+    call box(x+1,y+5,w-2,5,sea)
+    do u=5,w-5,8
+       call box(x+u,y+6,3,3,ink)
+       call box(x+u,y+6,2,1,sky)
+    enddo
+    call box(x+5,y+10,9,3,ink)
+    call box(x+w-14,y+10,9,3,ink)
+    call box(x+6,y+12,7,1,sky)
+    call box(x+w-13,y+12,7,1,sky)
+  end subroutine
+  subroutine door
+    integer x,y,c,i
+    logical powered
+    x=ex/16; y=ey/16
+    powered=ready()
+    c=merge(mint,red,powered)
+    call soft(x-16,y-38,32,39,ink)
+    call soft(x-14,y-36,28,36,steelc)
+    call soft(x-12,y-35,24,35,slate)
+    call box(x-10,y-24,20,24,ink)
+    call box(x-10,y-35,20,10,ink)
+    call center(x,y-34,'OUT',1,c)
+    if(powered) then
+       call box(x-10,y-24,20,24,teal)
+       call box(x-8,y-22,16,22,deep)
+       do i=0,2
+          call box(x-6,y-5-i*8+mod(ticks/5,6),12,1,teal)
+       enddo
+       call stamp(x-4,y-16,'>>',1,ice)
+       call glow(x,y-13,23,mint,31)
+    else
+       do i=0,5
+          call box(x-9,y-23+i*4,18,3,blue)
+       enddo
+       call box(x-9,y-15,18,6,ink)
+       call box(x-5,y-13,10,2,red)
+    endif
+    call box(x-14,y-24,2,19,c)
+    call box(x+12,y-24,2,19,c)
+  end subroutine
+  subroutine circuits
+    integer i,j,x,y,u,v,c,k
+    do i=1,nf
+       x=fx(i)/16; y=fy(i)/16; v=fy2(i)/16
+       if(danger()) then
+          call box(x-2,y,5,v-y,berry)
+          call box(x-1,y,3,v-y,red)
+          call box(x,y,1,v-y,peach)
+          do j=y+mod(ticks,17),v,17
+             call box(x-2,j,5,2,milk)
+          enddo
+       endif
+       do j=y,v,v-y
+          call soft(x-8,j-5,16,9,ink)
+          call box(x-6,j-3,12,5,steelc)
+          call box(x-4,j-2,8,3,merge(red,mint,danger()))
+       enddo
+    enddo
+    do i=1,nr
+       x=rx(i)/16; y=ry(i)/16
+       c=merge(lilac,mint,lit(i)==0)
+       call glow(x,y-11,20,c,38)
+       call soft(x-9,y-21,19,21,ink)
+       call frame(x-7,y-19,15,19,c)
+       call box(x-6,y-18,13,17,merge(plum,teal,lit(i)==0))
+       if(lit(i)==0) then
+          do j=0,3
+             call line(x+j,y-17,x-4+j,y-10,milk)
+             call line(x-j,y-4,x+4-j,y-11,milk)
+          enddo
+       else
+          call box(x-3,y-13,7,7,ice)
+       endif
+    enddo
+    do i=1,nb
+       x=padx(i)/16; y=pady(i)/16
+       c=merge(mint,gold,any(plug==i))
+       call box(x-10,y-3,21,6,ink)
+       call box(x-9,y-2,19,3,c)
+       if(.not.any(plug==i)) then
+          u=mod(ticks/12,3)
+          do j=-1,1
+             call line(x-4,y-12+u+j,x,y-8+u+j,c)
+             call line(x+4,y-12+u+j,x,y-8+u+j,c)
+          enddo
+       endif
+    enddo
+    do i=1,nb
+       x=bx(i)/16; y=by(i)/16
+       c=merge(mint,gold,plug(i)/=0)
+       call soft(x-8,y-15,16,15,ink)
+       call box(x-7,y-14,14,13,merge(teal,brown,plug(i)/=0))
+       call frame(x-7,y-14,14,13,c)
+       call box(x-5,y-12,10,9,ink)
+       do j=0,2
+          call box(x-3+3*j,y-11,2,7,c)
+       enddo
+       if(plug(i)/=0) call glow(x,y-7,14,mint,37)
+    enddo
+    u=nint(2*sin(.073*ticks))
+    if(phase==0) then
+       x=cx/16; y=cy/16+u
+       call glow(x,y,24,gold,54)
+       call card(x,y,1)
+       call glint(x+11,y-6,1+mod(ticks/11,3),lemon)
+    endif
+    x=tx/16; y=ty/16-u
+    if(tube==0) then
+       call glow(x,y,17,peach,40)
+       call valve(x,y)
+       call glint(x-7,y-6,mod(ticks/12,3),milk)
+    else if(ticks-spark<25) then
+       call center(x,y-(ticks-spark)/2,'+1',1,lemon)
+    endif
+    x=px/16; y=py/16
+    k=0
+    if(abs(vx)>0) k=1
+    if(contact==1) k=3
+    if(ground==0) k=2
+    if(won==1) k=4
+    c=merge(peach,ice,phase==2)
+    if(trail>0) call glow(x,y-12,28,c,trail*6)
+    if(ground/=0) call box(x-9,y-1,18,1,ink)
+    if(dead==0) call bot(x,y,1,face,k,merge(stepno/24,ticks,k==1.or.k==3),c)
+    if(dead==1.or.flash>0.or.trail>0) then
+       k=12-max(flash,trail)
+       if(dead==1) k=error_time*2
+       do j=0,9
+          u=nint((10+k)*sin(j*.62832))
+          v=nint((8+k)*cos(j*.62832))
+          call box(x+u,y-10+v,2,2,merge(red,c,dead==1))
+       enddo
+    endif
+  end subroutine
+  subroutine hud
+    integer i,x,c
+    character(58) msg
+    call box(0,0,512,27,ink)
+    call box(0,26,512,1,steelc)
+    call soft(6,5,32,16,orange)
+    call center(22,9,two(room),1,ink)
+    call stamp(46,9,label,1,milk)
+    x=182
+    if(phase==0) then
+       call frame(x-8,8,16,10,steelc)
+       call stamp(x+14,9,'CARD',1,frost)
+    else
+       call card(x,13,1)
+       call stamp(x+14,9,merge('A','B',phase==1),1,merge(mint,orange,phase==1))
+    endif
+    x=233
+    do i=1,nb
+       c=merge(mint,gold,plug(i)/=0)
+       call frame(x,7,12,12,c)
+       if(plug(i)/=0) call box(x+3,10,6,6,c)
+       x=x+17
+    enddo
+    do i=1,nr
+       c=merge(mint,lilac,lit(i)/=0)
+       call disk(x+5,13,6,c)
+       if(lit(i)==0) call disk(x+5,13,4,ink)
+       x=x+17
+    enddo
+    call valve(306,12)
+    call stamp(318,9,merge('1/1','0/1',tube==1),1,merge(lemon,frost,tube==1))
+    call stamp(358,9,watch(merge(ticks,elapsed,replay>0)),1,paper)
+    call stamp(445,9,'ESC PAUSE',1,frost)
+    call box(0,259,512,29,ink)
+    call box(0,260,512,1,blue)
+    msg=hint
+    if(phase/=0.and.room==1) msg='VACUUM TUBES ARE OPTIONAL   HOLD SPACE FOR HIGH JUMPS'
+    if(phase==0.and.(room==2.or.room==3)) msg='FIND THE GOLD CARD TO POWER THE STRIPED RAILS'
+    if(ready().and.room>=4) msg='CIRCUIT LIVE   REACH THE GREEN EXIT'
+    if(phase/=0.and.room==6) msg='RIDE UP   SWAP RAILS WITH E AFTER YOU JUMP'
+    if(room==9.and.ready()) msg='JUMP FROM A PARKED CORE TO REACH THE B RAIL'
+    if(room==12.and.phase>0.and..not.ready()) msg='PARK BOTH CORES AND TOUCH THE RELAY ON THE B RAIL'
+    if(.not.ready().and.abs(px-ex)<270.and.abs(py-ey)<270) msg='OUT LOCKED   CHECK THE UNLIT SYMBOLS ABOVE'
+    if(rewinding>0) msg='<<  REWINDING MEMORY'
+    if(dead/=0) msg='SIGNAL LOST    REWINDING TO THE LAST SAFE STEP'
+    call stamp(10,271,msg,1,merge(peach,paper,dead/=0))
+    call stamp(371,271,'R RESET',1,frost)
+    call stamp(435,271,'H SOLUTION',1,frost)
+    if(replay>0) then
+       call box(0,263,512,24,ink)
+       call stamp(9,271,'PLAYBACK',1,gold)
+       call stamp(92,271,'LEFT',1,merge(milk,blue,mod(walkmask,4)==0))
+       call stamp(131,271,'RIGHT',1,merge(milk,blue,mod(walkmask,4)==2))
+       call stamp(184,271,'JUMP',1,merge(milk,blue,btest(walkmask,2)))
+       call stamp(227,271,'SWAP',1,merge(orange,blue,trail>0))
+       call stamp(348,271,'H / ESC   BACK TO YOUR RUN',1,mint)
+    endif
+    if(replay==0) call box(0,258,512*available/size(tape,2),2,sky)
+  end subroutine
+  subroutine level
+    integer x,y,i,w,k,t
+    t=ticks
+    call racks(t,1+(room-1)/3)
+    call box(0,250,512,10,berry)
+    do i=0,511
+       y=251+nint(1.5*sin(.19*i+.18*t)+sin(.31*i-.15*t))
+       call box(i,y,1,259-y,red)
+       call box(i,y,1,2,peach)
+       if(mod(i*59+t/3,97)<2) call dot(i,y-2-mod(i+t/4,6),orange)
+    enddo
+    call door
+    do y=0,15
+       x=0
+       do while(x<32)
+          k=deck(x,y); w=1
+          do while(x+w<32)
+             if(deck(x+w,y)/=k) exit
+             w=w+1
+          enddo
+          if(k/=0) call platform(x*16,y*16,w*16,k)
+          x=x+w
+       enddo
+    enddo
+    do i=1,nl
+       call elevator(i)
+    enddo
+    call circuits
+    if(rewinding>0.and.replay==0) then
+       do y=30,257,4
+          do x=0,511
+             pic(x,y)=mix(pic(x,y),sky,55)
+          enddo
+       enddo
+    endif
+    call hud
+  end subroutine
+end module

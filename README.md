@@ -1,0 +1,146 @@
+![PUNCHCARD '66 on a punched card beside Unit 06 and a reel-to-reel tape drive](docs/banner.png)
+
+# PUNCHCARD '66
+
+A puzzle platformer inside a 1960s mainframe. **Twelve bays. Twelve vacuum tubes. Every pixel, jump and note programmed in Fortran.**
+
+> **How this game was made**
+>
+> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High)** generated and implemented the game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. [Read the development account](DEVELOPMENT.md).
+
+[Play](#download-and-play) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
+
+The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 is small enough to climb inside.
+
+![Unit 06 jumps between platforms, collects the card and restores Cold Start](docs/play.gif)
+
+Recover each bay's punched card, rewire its platforms and reach the green **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every bay has an optional vacuum tube to collect and a personal best to beat.
+
+## Download and play
+
+Open **Releases** on this repository, choose **PUNCHCARD '66 v1.0.0** and expand **Assets**. The source archives are for developers. Players need one of the following downloads.
+
+| System | Download | Start the game |
+| --- | --- | --- |
+| Windows 11 x86-64 | `PUNCHCARD-66-Setup-x86_64.exe` | Install for your account and open **PUNCHCARD '66** from Start. |
+| Windows x86-64, standalone | `PUNCHCARD-66-Windows-x86_64.zip` | Extract everything, open `Punchcard66` and double-click `punchcard66.exe`. Keep the DLLs beside it. |
+| macOS on Apple Silicon | `PUNCHCARD-66-macOS-arm64.zip` | Unzip, move **PUNCHCARD '66.app** to Applications and open it. |
+| Linux x86-64 | `punchcard-66-linux-amd64.deb` or `punchcard-66-linux-amd64.tar.gz` | Install the Debian package or extract the archive and run `./punchcard66` inside the folder. |
+| Linux ARM64 | `punchcard-66-linux-arm64.deb` or `punchcard-66-linux-arm64.tar.gz` | Use the same steps on a 64-bit ARM desktop. |
+
+Linux needs glibc 2.36 or later and a desktop with X11 or Wayland. Keep the extracted `lib/` folder. Debian packages add a Games menu entry and the `punchcard66` command. You can play offline.
+
+**Before opening a download**, compare its SHA-256 digest with `SHA256SUMS` from the release. Use `Get-FileHash` in PowerShell, `shasum -a 256` on macOS or `sha256sum` on Linux. Windows binaries are unsigned, so SmartScreen may warn about an unknown publisher. The Mac app has an ad hoc signature without Developer ID or notarisation. Gatekeeper may block it. If you trust the source, see [Apple's opening guidance](https://support.apple.com/en-gb/102445). You can also build locally.
+
+## Inside the machine
+
+| Title screen | Bay 01 · Cold Start |
+| --- | --- |
+| ![Title screen with a punch card, tape drive and robot](docs/title.png) | ![First jumps above a live circuit](docs/early.png) |
+| **Bay 12 · Master Clock** | **Solution playback · Interlock** |
+| ![A core, lift, relay and two sets of rails](docs/room.png) | ![Playback with the current inputs shown below the room](docs/solution.png) |
+| **Bay Select** | **Operator Guide** |
+| ![Select a bay and review tube collection and best times](docs/select.png) | ![In-game instructions showing movement and puzzle controls](docs/guide.png) |
+
+The six views come directly from the game renderer. The windows below show the native applications. Select an image to inspect the full capture.
+
+| macOS · Apple Silicon | Windows 11 · x86-64 | Linux · ARM64 |
+| --- | --- | --- |
+| [![Cold Start on macOS](docs/macos.png)](docs/macos.png) | [![Return Address on Windows 11](docs/windows.png)](docs/windows.png) | [![Cold Start on Debian with Openbox](docs/linux.png)](docs/linux.png) |
+
+Alex captured the Windows window during personal playtesting. The Mac and Linux windows show automated playback. Linux used Openbox on a virtual X11 display.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Left / Right or A / D | Move. Walk into a striped core to push it. |
+| Space, Up or W | Jump. Tap for a short hop or hold for maximum height. |
+| E or X | After picking up the card, exchange the A and B rails. Works in midair. |
+| Z | Hold to rewind the last 15 seconds at triple speed. The blue line shows stored history. |
+| R | Restart this bay, including its clock. Also available after a clear. |
+| H | Watch this bay's solution. H or Esc returns to your original position. |
+| Esc | Pause or go back. Choose **Title Screen** to leave a run. |
+| Arrows, Enter or Space | Navigate menus and confirm. On a clear, Enter goes forward. |
+| F or F11 | Toggle fullscreen. Drag the window edge to resize. |
+| M | Toggle music and effects together. |
+
+## Reading the circuit
+
+The gold card turns on **A**. Solid striped rails support the robot and loose cores. Dotted rails let both fall through. Jump through these rails and the blue shuttles from below. The cream steel platforms block movement on every side.
+
+Push a gold core onto each socket marked with a down arrow. A seated core turns green, stays locked and makes a useful step. Belts move loose cores and the robot. Touch every purple relay to switch off the red beams. The squares and circles at the top show socket and relay progress. The red current below the platforms is always live.
+
+### Rewind and solution playback
+
+Each bay hides one optional vacuum tube. Bring it through OUT to bank it. A fall or a live beam triggers a short automatic rewind. You can rewind farther with Z. The personal-best clock keeps running while you rewind. Pausing or watching a solution stops that clock. Press **H** to watch the recorded controller inputs from the beginning of the bay. Press **H** again or **Esc** to return to the exact moment you left. Playback never awards credit.
+
+**Bay Select** shows unlocked rooms, best times and banked tubes. The game saves after a clear or sound change.
+
+## Saves and portable mode
+
+* **Windows** uses the Saved Games known folder, usually `%USERPROFILE%\Saved Games\Punchcard66\`.
+* **macOS** uses `~/Library/Application Support/Punchcard66/`.
+* **Linux** uses `$XDG_DATA_HOME/punchcard66/` or `~/.local/share/punchcard66/`. Preferences use `$XDG_CONFIG_HOME/punchcard66/` or `~/.config/punchcard66/`.
+
+All editions default to these locations. To use separate portable data, create an empty `portable.flag` next to the executable, or beside the .app on macOS. Saves then live in the adjacent `userdata/` folder. Removing the flag restores standard behaviour and leaves portable files intact.
+
+With the game closed, back up or transfer `campaign.sav` and `settings.cfg`. Legacy saves migrate automatically on first normal launch and stay intact. To reset progress, leave `migration.done` in place and move only `campaign.sav` aside. [Backup, restore, conflict resolution and safe reset](docs/USER-DATA.md)
+
+## Why Fortran?
+
+It started with a fairly innocent question. Why was old Fortran so terse? A conversation about fitting a program onto punched cards led to another question. Could Fortran draw graphics?
+
+Apparently it could. Somewhere between the first pixel and the twelfth puzzle, the experiment acquired a rewind button, a soundtrack and a maintenance robot with a better understanding of magnetic storage than most of us.
+
+## Build from source
+
+Use a fresh checkout and GNU Fortran. The game calls SDL3 through its C ABI. The compiler builds native code directly. There is no game engine, transpiler or scripting runtime.
+
+**macOS ARM64** needs Apple's command line tools and Homebrew. Use a local folder outside synchronised storage, as Finder metadata can interfere with signing.
+
+```sh
+brew install gcc sdl3
+make test test-storage
+make app
+open "PUNCHCARD '66.app"
+```
+
+**Windows x86-64** uses [MSYS2 UCRT64, GNU Fortran, SDL3 and NSIS](docs/WINDOWS.md). In the prepared UCRT64 shell, run `make windows` for the installer and ZIP.
+
+**Linux** needs GNU Fortran, Make and the SDL3 development files. On a distribution providing `libsdl3-dev`, run the following.
+
+```sh
+sudo apt install gfortran make libsdl3-dev
+make test test-storage
+make run
+```
+
+For distributions without SDL3, `make linux-amd64` or `make linux-arm64` uses Docker and a pinned SDL source archive to build both package formats. Use `make linux-dist` when Docker can run both architectures. [Build and release instructions](docs/RELEASING.md) cover all targets.
+
+## Tests and architecture
+
+* `make test` runs 22,149 checks. The controller plays 7,916 ticks of recorded inputs across all 12 bays, collecting all 12 tubes. The tests also check collisions, rewind, solution playback, rendering and audio synthesis.
+* `make test-storage` exercises isolated synthetic profiles, migration, corrupt data, portable mode and failed writes.
+* `make smoke` opens a short automated game session, resizes the window and checks playback and pause without loading your campaign. [Test methods and manual checks](docs/TESTING.md)
+* `make art` regenerates the banner, six game views and short animation with Fortran and FFmpeg. `make preview` encodes a longer video with the original soundtrack. Allow 1 GB of scratch space.
+
+A 60 Hz simulation stores its rewind state in thirty integer registers. Fortran draws a 512 × 288 pixel buffer and synthesises *Night Shift* at 48 kHz. SDL3 presents frames, reports input and plays the samples.
+
+The fixed-form code borrows numbered loops, `COMMON`, `EQUIVALENCE` and computed `GO TO` from the punched-card era. It also uses FORTRAN 77 and later features. Modern modules, array operations and `ISO_C_BINDING` keep the platform interfaces in Fortran too. [Architecture, standards and source inventory](docs/ARCHITECTURE.md)
+
+## Contributing
+
+Start with [CONTRIBUTING.md](CONTRIBUTING.md). The [original brief](PROMPT.md) and [development account](DEVELOPMENT.md) explain why keeping the implementation in Fortran is central to this project.
+
+## Licence and acknowledgements
+
+Copyright (c) 2026 Alex (aljoni), to the extent of rights held. Contributors retain their own rights.
+
+PUNCHCARD '66 is **source available** under the [PUNCHCARD '66 Non-Commercial Licence 1.0](LICENSE). You can play, study, modify and share the game for free, including non-commercial forks and community levels. Selling the game, charging for access, monetising playable builds or including protected materials in commercial products requires prior written permission. [Third-party licences](THIRD-PARTY.md) still apply.
+
+### For content creators
+
+**Yes, you can monetise your videos and streams.** Gameplay recordings, YouTube videos, livestreams, tutorials, reviews and other editorial coverage are welcome. Include the game's visuals and soundtrack, run adverts, accept sponsorships or offer paid access to your coverage. You don't need to ask first. Selling access to the game or distributing its assets commercially outside that coverage still requires permission. See [Section 3A](LICENSE) for the exact terms.
+
+Thanks to the GNU Fortran, SDL, MSYS2, MinGW-w64, Debian, Homebrew and NSIS contributors whose work makes these native builds possible. The project is independent and has no official OpenAI endorsement.

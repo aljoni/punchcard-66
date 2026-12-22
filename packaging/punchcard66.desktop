@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PUNCHCARD '66
+Comment=Repair the mainframe in twelve puzzle bays
+Exec=/opt/punchcard-66/punchcard66
+Icon=punchcard66
+Terminal=false
+Categories=Game;LogicGame;

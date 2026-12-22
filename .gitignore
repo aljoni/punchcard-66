@@ -1,0 +1,46 @@
+# Builds and distribution
+/build/
+/dist/
+/validation-*/
+*.app/
+*.dSYM/
+*.mod
+*.smod
+*.o
+*.obj
+*.res
+*.exe
+*.dll
+*.dylib
+*.so
+*.so.*
+*.deb
+*.zip
+*.tar.*
+*.mp4
+*.ppm
+*.raw
+*.bgr0
+*.log
+
+# Local profiles and settings
+portable.flag
+userdata/
+*.sav
+settings.cfg
+migration.done
+.env
+.env.*
+*.pem
+*.p12
+*.key
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+# Local Windows verification transcript from early builds
+/docs/windows/results.txt

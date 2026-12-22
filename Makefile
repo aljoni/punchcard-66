@@ -1,0 +1,117 @@
+FC = gfortran
+FFLAGS = -O3 -std=legacy
+ifeq ($(OS),Windows_NT)
+PLATFORM = -DPUNCHCARD_WINDOWS
+SDL_LIBS ?= -lSDL3 -lshell32 -lole32
+LDFLAGS ?= -mwindows -static-libgcc -static-libgfortran -Wl,--stack,8388608
+RES = build/punchcard.res
+else ifeq ($(shell uname -s),Linux)
+PLATFORM = -DPUNCHCARD_LINUX
+SDL_LIBS ?= -lSDL3
+else
+SDL_PREFIX ?= /opt/homebrew/opt/sdl3
+SDL_LIBS ?= -L$(SDL_PREFIX)/lib -lSDL3
+endif
+MOD = -cpp $(PLATFORM) -Isrc -Ibuild -Jbuild
+CORE = src/decks.f src/engine.f
+INC = src/machine.inc src/paint.inc
+STORE = src/filesystem.f90 src/storage.f90
+GAME = $(CORE) $(STORE) src/raster.f src/sprites.f src/synth.f src/panel.f90 \
+       src/cabinet.f90 src/playfield.f90 src/display.f90 src/controller.f90
+SRC = $(GAME) src/sdl3.f90 src/main.f90
+BIN = build/punchcard66$(if $(RES),.exe)
+DEBUG = -std=legacy -O1 -g -fcheck=all -ftrapv -ffpe-trap=invalid,zero,overflow
+.PHONY: all run test smoke clean
+all: $(BIN)
+build:
+	mkdir -p build
+build/pilot: $(CORE) src/machine.inc tests/pilot.f90 | build
+	$(FC) $(DEBUG) $(MOD) $(CORE) tests/pilot.f90 -o $@
+build/demo.inc: build/pilot tests/routes.txt
+	./build/pilot
+build/version.inc: VERSION | build
+	@grep -Eq '^[0-9]+[.][0-9]+[.][0-9]+$$' VERSION
+	@printf "print '(a)', 'PUNCHCARD 66 %s'\n" "$$(cat VERSION)" > $@
+$(BIN): $(SRC) $(INC) build/demo.inc build/version.inc $(RES)
+	$(FC) $(FFLAGS) $(MOD) $(SRC) $(RES) -o $@ $(SDL_LIBS) $(LDFLAGS)
+run: $(BIN)
+	./$(BIN)
+smoke: $(BIN)
+	./$(BIN) --smoke
+clean:
+	$(RM) -r build
+
+build/check: $(GAME) $(INC) tests/check.f90 build/demo.inc
+	mkdir -p build/test-modules
+	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/test-modules -Ibuild -Jbuild/test-modules $(GAME) tests/check.f90 -o $@ $(SDL_LIBS)
+test: build/check
+	./build/check
+
+.PHONY: app art count
+build/prints: $(GAME) $(INC) tools/prints.f90 build/demo.inc
+	mkdir -p build/print-modules
+	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/print-modules -Ibuild -Jbuild/print-modules $(GAME) tools/prints.f90 -o $@ $(SDL_LIBS)
+build/Punchcard.icns: build/prints tools/icon.f90
+	./build/prints
+	mkdir -p build/Punchcard.iconset
+	sips -s format png build/icon.ppm --out build/icon.png >/dev/null
+	@set -e; for n in 16 32 128 256 512; do \
+	  sips -z $$n $$n build/icon.png --out build/Punchcard.iconset/icon_$${n}x$${n}.png >/dev/null; \
+	  m=$$((n*2)); sips -z $$m $$m build/icon.png --out build/Punchcard.iconset/icon_$${n}x$${n}@2x.png >/dev/null; \
+	done
+	$(FC) $(FFLAGS) tools/icon.f90 -o build/iconpack
+	./build/iconpack
+art: build/prints build/reel
+	./build/prints
+	@set -e; for name in banner title room early solution select guide; do \
+	  ffmpeg -v error -y -i build/$$name.ppm -compression_level 9 docs/$$name.png; \
+	done
+	./build/reel
+	ffmpeg -v error -y -f rawvideo -pixel_format bgr0 -video_size 512x288 -framerate 60 \
+	  -i build/reel.bgr0 -ss 2.8 -t 6.3 -vf "fps=15,split[p][q];[p]palettegen=stats_mode=diff:max_colors=192[pal];[q][pal]paletteuse=dither=none:diff_mode=rectangle" -loop 0 docs/play.gif
+	$(RM) build/reel.bgr0 build/reel.raw
+app: $(BIN) build/Punchcard.icns
+	FC="$(FC)" SDL_PREFIX="$(SDL_PREFIX)" sh packaging/bundle.sh
+count:
+	wc -l src/*.f src/*.inc src/*.f90 tests/*.f90 tools/*.f90 Makefile tests/*.sh packaging/*.sh packaging/windows/*.ps1 packaging/windows/*.sh packaging/windows/*.rc packaging/windows/*.nsi packaging/*.Dockerfile packaging/*.plist packaging/*.desktop .github/workflows/*.yml
+
+.PHONY: preview
+build/reel: $(GAME) $(INC) tools/reel.f90 build/demo.inc
+	mkdir -p build/reel-modules
+	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/reel-modules -Ibuild -Jbuild/reel-modules $(GAME) tools/reel.f90 -o $@ $(SDL_LIBS)
+preview: build/reel
+	./build/reel
+	ffmpeg -v error -y -f rawvideo -pixel_format bgr0 -video_size 512x288 -framerate 60 \
+	  -i build/reel.bgr0 -f s16le -ar 48000 -ac 1 -i build/reel.raw \
+	  -vf scale=1536:864:flags=neighbor -af afade=t=out:st=26.5:d=1.1 \
+	  -c:v libx264 -pix_fmt yuv420p -preset veryfast -crf 15 -c:a aac -b:a 144k \
+	  -movflags +faststart build/PUNCHCARD-66.mp4
+	$(RM) build/reel.bgr0 build/reel.raw
+
+.PHONY: linux-amd64 linux-arm64 linux-dist
+linux-dist: linux-amd64 linux-arm64
+linux-amd64 linux-arm64: linux-%:
+	mkdir -p dist
+	docker build --platform linux/$* -f packaging/linux.Dockerfile -t punchcard66-toolchain:$* packaging
+	docker run --rm --network none --platform linux/$* \
+	  --mount "type=bind,src=$(CURDIR),dst=/src,readonly" \
+	  --mount "type=bind,src=$(CURDIR)/dist,dst=/out" \
+	  punchcard66-toolchain:$* sh /src/packaging/linux.sh
+
+
+# Native MSYS2 UCRT64. Release resources use the game's own drawing code.
+build/windows-art.exe: $(GAME) $(INC) tools/windows_art.f90 build/demo.inc
+	mkdir -p build/windows-modules
+	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/windows-modules -Ibuild -Jbuild/windows-modules $(GAME) tools/windows_art.f90 -o $@ $(SDL_LIBS)
+build/punchcard.res: build/windows-art.exe packaging/punchcard66.png packaging/windows/game.rc
+	./build/windows-art.exe
+	windres -I build -i packaging/windows/game.rc -O coff -o $@
+.PHONY: windows
+windows:
+	bash packaging/windows/release.sh
+
+.PHONY: test-storage
+test-storage: $(STORE) tests/storage.f90 | build
+	mkdir -p build/data-modules
+	$(FC) $(DEBUG) -cpp $(PLATFORM) -Jbuild/data-modules $(STORE) tests/storage.f90 -o build/data-test $(SDL_LIBS)
+	bash tests/storage.sh

@@ -1,0 +1,32 @@
+# Building and reviewing a release
+
+Use a fresh source checkout per platform. Versioned release files are generated, never committed. Use `make clean` when changing compilers. The process is repeatable, but timestamps, compiler versions and signatures can change binary hashes.
+
+## Platform packages
+
+| Environment | Command | Results under `dist/` |
+| --- | --- | --- |
+| Apple Silicon, Apple command line tools, Homebrew GCC and SDL3 | `bash packaging/macos.sh` | Ad hoc signed ARM64 application ZIP |
+| [Windows UCRT64 and NSIS](WINDOWS.md) | `bash packaging/windows/release.sh --with-tests` followed by the PowerShell verification script | GUI ZIP, per-user Setup and local Windows checksums |
+| Docker with native or emulated Linux support | `make linux-amd64` or `make linux-arm64` | Debian package and portable tarball for each target |
+
+The Mac script accepts `FC` and `SDL_PREFIX` environment variables. Keep the working folder outside synchronised storage. The packaging script changes the copied library paths and replaces invalidated signatures, then checks the extracted app and portable profile. No paid signing identity is involved.
+
+The Debian 12 container builds the pinned SDL archive with development packages from Debian. The game is compiled and tested offline with a read-only source mount. The script checks local dynamic linkage, compares the extracted package and tarball, installs the package in the disposable container and tests both editions using Xvfb.
+
+## Version and sources
+
+1. Update `VERSION`, the Mac plist, Windows resource and Setup versions, Windows play notes, README, Windows guide and release notes together. Run `bash packaging/check.sh v1.0.0` with the intended tag. The game reports its compiled version through `--version`. Debian adds packaging revision `-1`.
+2. Inspect the runtime inventory for each build. The release assembler checks the exact reviewed compiler and library sources against the packaged versions. If a rolling toolchain changes, review its licence, shared-library imports, source availability and patches. Update the checks and `packaging/runtime.sha256` together. A mismatch stops assembly.
+3. Gather the seven files listed in `packaging/assets.txt` into `dist/`. From a clean index, run `bash packaging/assemble.sh v1.0.0`. The script archives the Git index, collects the matching vendor sources, verifies hashes and prepares `build/release/`. Supply `PC66_SOURCE_CACHE` for a local directory of the reviewed archives. Cache hits receive the same hash checks. Start with an absent `build/release/` to avoid stale packages.
+4. Review the source tarball, runtime sources, notices and executable archives for private information. Run `shasum -a 256 -c SHA256SUMS` from the prepared release. Include the corresponding sources alongside the binaries. See [Third-party terms](../THIRD-PARTY.md).
+
+## Hosted checks and drafts
+
+[CI](../.github/workflows/ci.yml) runs on pull requests into main, pushes to main and manual dispatch. A manual run also retains the seven packages for two days. Ordinary branch pushes have no independent trigger. Superseded checks are cancelled per branch or pull request.
+
+[Build and verify](../.github/workflows/build.yml) shares the same four native runner targets between CI and release builds. Labels follow [GitHub's standard hosted runner list](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). All external actions use immutable upstream commits. Check the upstream version and action inputs when updating one.
+
+[Draft release](../.github/workflows/release.yml) accepts stable three-part version tags. The metadata check must pass before the build matrix. Assembly runs with read-only repository permissions. Only the final job has write access. It verifies the transferred packages and asks the GitHub CLI to create a draft against the existing tag. It does not run game code. No publishing job, external signing service, self-hosted runner or extra secret is needed.
+
+The maintainer reviews successful hosted jobs, the tag commit, release notes, all seven platform files, two source archives and SHA-256 checksums. Test downloads on clean machines, including the Windows wizard and Mac Gatekeeper experience. If anything fails, leave the draft unpublished. Check for a partial draft before rerunning a failed upload. Publication is always a separate human decision.
