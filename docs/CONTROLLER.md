@@ -23,7 +23,7 @@ Press **Menu** at the title, then **west** for Input. The D-pad or left stick ch
 
 ![Opening Operator Input and trying three tabs with the virtual gamepad](operator/operator.gif)
 
-* At the title, **west** opens Logic Works, **north** opens Paper Programming and **View** opens the guide. LB or RB switches sound on or off.
+* At the title, **west** opens Logic Works, **north** opens Paper Programming and **View** opens the guide. LB toggles sound and RB opens [Music Hall](MUSIC.md). In the Hall, cycle controls with LT and RT or move with the D-pad. South activates a control and east returns. Select a MIDI part, open Voice Settings and use the bottom row to audition notes. Import MIDI uses the exchange keyboard. Include the .mid or .midi extension.
 * In Settings, move up or down to choose a row, left or right to change it. **LB** proposes automatic settings. **South** applies, **east** cancels. Confirm a new screen mode before the countdown ends. **North** opens the Display Lab.
 * In the custom library use LB and RB to step through entries. West plays the selected item or adds a bay in the campaign organiser. North edits a library item. Use the focus frame to choose other actions, including filters, imports and exports.
 

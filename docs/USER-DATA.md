@@ -99,3 +99,13 @@ If different valid candidates conflict, saving stops instead of guessing. Close 
 Version 1 uses decimal ASCII records with a type tag, version, payload and check word. Campaign tag 6601 carries 24 values. Settings tag 6602 carries one value. Whitespace permits both LF and CRLF. The check word detects accidental corruption. Only bounded data is accepted. Each change is written to a unique temporary sibling, checked, published by a filesystem rename and checked again. Standard imports use a no-replace operation, so a newly appeared file wins. A leftover temporary file is ignored on the next launch.
 
 If a directory cannot be created, a write fails or the filesystem lacks the required rename operation, the game reports the problem and disables saving for the session. Existing files stay in place on a failed replacement. Fix the storage issue and relaunch. Keep separate backups for device failures or accidental deletion.
+
+## Music Hall
+
+The Hall writes only when you change a persistent choice. Its files live under `decks/` in the current data directory, including `userdata/decks/` in portable mode.
+
+* `music.cfg` stores five programme selections and three volume levels. The 28 bytes are the prefix `H17 ` and eight three-digit decimal fields with no newline. Selections 1–8 refer to factory boards. Zero uses the corresponding personal file. Levels are 0–100. Invalid records restore defaults. The master mute flag remains in the original settings file.
+* `hall-1.p66bay` through `hall-5.p66bay` hold copies for Title, Campaign, Logic Works, Paper Programming and Workbench. Replacing a room preserves its previous file with a .bak suffix. Factory restore changes the selection and leaves these files in place. A bad room falls back to the matching factory machine.
+* Save a named master with Save As. The room copy is independent. Export the board to take it elsewhere. Controller imports use `decks/exchange/`. MIDI is read during conversion and its path and bytes are absent from the saved board.
+
+Include the whole decks directory in your backup. The active transport, previews, temporary solos, effects and audio buffers stay in memory.

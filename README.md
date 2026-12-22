@@ -8,13 +8,31 @@ A **puzzle platformer and programmable machinery sandbox** inside a 1960s mainfr
 >
 > Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the offline solver and Logic Works in Fortran, including the circuit simulation, Workbench, display settings and tests. Codex implemented the new world, editor and test code for Extended Address Space as well. For The Phosphor Update, Codex built the display simulations, calibration tools and verification suite. For Paper Programming, Codex implemented the media, machines, campaign, tests, landing correction and documentation. For The Operator Update, Codex implemented the input system, controller interfaces, tests and documentation. [Read the development account](DEVELOPMENT.md).
 
-[Play](#download-and-play) · [Controller guide](docs/CONTROLLER.md) · [Paper Programming](docs/PAPER.md) · [Display Lab](docs/PHOSPHOR.md) · [World map](docs/ADDRESS-SPACE.md) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
+[Play](#download-and-play) · [Music Hall](docs/MUSIC.md) · [Controller guide](docs/CONTROLLER.md) · [Paper Programming](docs/PAPER.md) · [Display Lab](docs/PHOSPHOR.md) · [World map](docs/ADDRESS-SPACE.md) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
 The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 is small enough to climb inside.
 
 ![Unit 06 jumps between platforms, collects the card and restores Cold Start](docs/play.gif)
 
 Recover each bay's gold Key Card, rewire its platforms and reach the **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every original bay has an optional vacuum tube to collect and a personal best to beat.
+
+## The Music Hall Update · v1.7.0
+
+**You can pull a wire out of the title music.** Press **H** or the right shoulder button at the title. The melody you hear comes from five card readers sharing a clock. Pick an instrument, listen to it alone, then open a copy of the board. Change a hole. Run it again.
+
+| Follow the card through the reader | Walk down the aisle with Unit 06 |
+| --- | --- |
+| ![The title machine playing a short interpretation of Satie on five racks](docs/music/room1.png) | ![A music box and its signal lamps share the same holes](docs/music/garden.gif) |
+| **Four readers, 180 cards, a complete Canon** | **Shape a voice and try it on the keys** |
+| ![The first violin on the Canon in D machine](docs/music/room2.png) | ![Voice, filter, stereo and envelope settings](docs/music/sound.png) |
+
+* **Start small.** Try Call Bell, Octave Keys or The Drum Line. Patch a reader to a lamp and an instrument to see the note as it plays.
+* **Bring a score.** Import a MIDI file and choose a voice for each part. The game builds a real, editable machine from the notes. Share the machine with a friend who has never seen the file.
+* **Change the soundtrack.** Give a board a job in Rooms. Restore the factory music at any time. Personal copies survive.
+
+[Illustrated Music Hall manual](docs/MUSIC.md) · [Paper encodings](docs/MUSIC.md#what-a-column-means) · [How the Canon is pressed](music/canon/README.md)
+
+The title is a new miniature after Erik Satie's *Gymnopédie No. 1*. Johann Pachelbel's *Canon per 3 Violini e Basso* uses the [Mutopia edition maintained by Michael Fischer v. Mollard](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047), adapted for electronic instruments and punched cards. The MIDI edition and musical adaptation retain [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) rights, including commercial reuse with attribution. See [music credits and terms](THIRD-PARTY.md#musical-material).
 
 ## The Operator Update · v1.6.0
 
@@ -196,6 +214,7 @@ For a gamepad, see the [default layout and controller guide](docs/CONTROLLER.md)
 | E | Operate a nearby switch or button. A collected card also changes rail phase. |
 | P / F5 | In the designer, change layers or run the creation. In a live Workbench, P pauses and F5 returns to editing. |
 | I / . / Z | In a live Workbench, toggle the analyser, advance one tick or rewind. |
+| H at the title or in the idle circuit editor | Visit Music Hall. Use its Mixer for separate volume controls. |
 | M | Toggle music and effects together. |
 
 The orange bar fills while you hold **R**. You can keep moving and swapping rails. Pausing, opening another screen or switching away cancels the hold. For an immediate restart, choose **Esc → Restart Bay**. A tap still retries a cleared bay, restarts a custom recording or rotates a selected device while editing.
@@ -264,13 +283,14 @@ For distributions without SDL3, `make linux-amd64` or `make linux-arm64` uses Do
 * Display Lab adds 952 checks to `make test`. Use `make display-bench` for CPU stage timings. With FFmpeg installed, `bash tools/museum.sh` captures the gallery and comparison animation. Pass a destination directory to keep the extended PNG and MP4 collection too. Allow 3 GB of scratch space.
 * Paper Programming adds 9,487 checks. Run `make build/feedrate && ./build/feedrate` to [measure transport and storage costs](docs/PERFORMANCE.md). Run `bash tools/pressroom.sh` with FFmpeg to record the new screens and films.
 * A further 17,883 checks exercise [moving lifts, rail exchanges and archived recordings](docs/LANDINGS.md).
+* `make test-music` checks the racks, paper, file conversion, recovery and virtual gamepad route. `make test-canon` rebuilds and compares all 180 cards. `make soundcheck` benchmarks busy machines.
 * `make test-operator` runs 772 checks with SDL virtual controllers, including a trip from the title to the keypunch and on to a working reader. This suite is included in `make test`. `make test-social-preview` checks the cover renderer separately.
 * `make test-storage` exercises isolated synthetic profiles, migration, corrupt data, portable mode and failed writes.
 * `make smoke` opens a short automated game session, resizes the window and checks playback and pause without loading your campaign. [Test methods and manual checks](docs/TESTING.md)
 * `make designer-art` regenerates the editor stills and demonstration.
 * `make art` regenerates the banner, six game views and short animation with Fortran and FFmpeg. `make preview` encodes a longer video with the original soundtrack. Allow 1 GB of scratch space.
 
-The 60 Hz simulation combines thirty original registers with a packed circuit tape and a reversible journal of changes to paper. Fortran draws the Classic camera and a resizable editor surface and synthesises *Night Shift* at 48 kHz. SDL3 presents frames, reports input and plays the samples.
+The 60 Hz simulation combines thirty original registers with a packed circuit tape and a reversible journal of changes to paper. Fortran draws the Classic camera and a resizable editor surface and synthesises stereo sound from live signals at 48 kHz. SDL3 presents frames, reports input and plays the samples.
 
 The fixed-form code borrows numbered loops, `COMMON`, `EQUIVALENCE` and computed `GO TO` from the punched-card era. It also uses FORTRAN 77 and later features. Modern modules, array operations and `ISO_C_BINDING` keep the platform interfaces in Fortran too. [Architecture, standards and source inventory](docs/ARCHITECTURE.md)
 

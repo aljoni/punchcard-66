@@ -1,4 +1,4 @@
-# Windows x86-64 • v1.6.0
+# Windows x86-64 • v1.7.0
 
 ## Install or extract
 
@@ -68,3 +68,5 @@ For v1.6.0 you can supply `PC66_V150_ZIP` as well. The packaging script
 checks its SHA-256 before building an isolated test installer. The virtual
 gamepad route runs in `make test`. See the [controller guide](CONTROLLER.md)
 for the physical checks. The game uses the existing SDL3 runtime.
+
+For the v1.7.0 checks, add `PC66_V160_ZIP` pointing to the verified v1.6.0 portable release. The build checks its digest before wrapping its payload in the isolated test installer. Keep the earlier ZIP variables in place. The installed executable runs `--music-smoke` on a clean PATH. The press tool writes explicit LF bytes and compares the regenerated cards in Fortran, including when no separate comparison utility is installed.

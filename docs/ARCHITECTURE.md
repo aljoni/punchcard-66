@@ -41,7 +41,9 @@ A native GNU Fortran main program owns the window loop. It pumps SDL3 events, ad
 | `src/editor.f90`, `src/library.f90`, `src/studio.f90` | Transactions, selection, independent slots, previews, campaigns and test sessions |
 | `src/workstation.f90`, `src/controls.f90`, `src/dialogs.f90` | Pixel panels, shared hit regions, key commands and SDL3 file, pointer and text input |
 | `tests/interchange.f90`, `tests/designer.f90`, `tests/solver.f90` | Tick parity, editing and sharing workflows, blind search benchmarks |
-| `src/synth.f` | Original score, envelopes, effects and PCM mixing |
+| `src/synth.f`, `src/voices.f90` | Fixed-form effects, gate decoding, envelopes, oscillators and acoustic sends |
+| `src/bandstand.f90`, `src/hall_keys.inc`, `src/hall_screen.inc` | Second circuit context, room selection, mixer, inspection and configuration |
+| `src/press.f90`, `src/midi.f90`, `tools/canon.f90` | Compile paper, stock and wiring for the same editor and simulation as a handmade patch |
 | `tests/pilot.f90`, `tests/check.f90` | Produce controller recordings and independently play them back under runtime checks |
 | `tests/storage.f90`, `tests/storage.sh` | Isolated profiles, platform paths, portable mode and failure tests |
 | `tools/windows_art.f90` | Windows wizard bitmaps and multi-resolution application icon |
@@ -117,7 +119,15 @@ The rasteriser addresses `pic(x,y)` with X as the contiguous Fortran subscript. 
 
 The background uses restrained colours for tape reels, ferrite grids, oscilloscopes and triodes. Interactive rails also carry letters and distinct solid or dotted patterns. The robot's silhouette is drawn before its colours. The same parts animate on the title screen, in play and at the ending.
 
-The score **Night Shift** uses 16 bars at 100 BPM. A sixteenth note spans 7,200 samples at 48 kHz. Bass, syncopated chords, a struck melody, percussion and the event voice are mixed into signed 16-bit mono PCM. The queue receives 800 samples per block. An envelope smooths mute transitions. The driver continues silently when an audio device cannot be opened.
+### Music Hall and local audio
+
+Each game tick supplies one 800-frame, two-channel block at 48 kHz. A foreground instrument listens to the current 12-bit mask on device 53. A separate rack runs the selected soundtrack room once per tick when powered. Its component, network, stock and mutable arrays are parked separately. The single main thread switches references and moves array descriptors while it calls the same power, gate, transfer and sampling routines. It restores the puzzle's rewind budget and interlocks before returning. No display operation advances the music. The background has no player sensors, geometry updates or undo journal. Switches can still operate there.
+
+Reader Step can make both moves at a seam. The same journal records both moves on a live board. Reversing their order restores the old heads and trays. A local rewind restores contact masks and clock, gate, note and stock state. Audio phase, envelopes and effect tails are presentation state. They release during rewind and respond to the restored gates when play resumes. The soundtrack follows its own transport throughout.
+
+The mixer services effects, local machines, one room and a short audition bus. Each instrument bank admits 128 gated voices in stable component ID and pin order. There are 48 extra slots for decaying releases. A full bank can recycle a quiet unused tail. Clock and paper still advance under overload. A gate selects pitch and velocity at attack. Continuous gates retain oscillators and envelopes across packet boundaries. The sine table has 4,096 intervals. Pulse and saw edges use polynomial correction. Two independent feedback paths provide echo and a short stereo room. The final mix ramps gains, applies a soft amplitude curve and clamps before signed 16-bit conversion. SDL drains a bounded queue. An overfull queue can lose presentation audio, never simulation steps. No callback reads a mutable game structure.
+
+The press emits ordinary devices, links, paper and labels. A transient note table is discarded on build or cancel. The packaged application needs neither a MIDI file nor a file lookup for its factory music. [Encoding and controls](MUSIC.md) and [numeric fields](FORMAT.md#format-5--music-hall) document the boundary.
 
 ## A second life for a pixel
 

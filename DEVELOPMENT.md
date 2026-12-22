@@ -143,3 +143,25 @@ The interesting design question was where to stop treating everything as a point
 The virtual operator feeds SDL buttons and axes, follows the controls drawn by the game and checks the results. It types a title and a distant address, connects a reader to a lamp, stocks it, traces the signal, exports a named copy and imports it again. The test also caught places where a prompt could obscure a paper puzzle clue. The camera, control preferences and device identity stay outside the recordings.
 
 The [controller field guide](docs/CONTROLLER.md) includes a physical testing checklist. The development runs were automated. No physical controller or personal v1.6 playthrough is claimed.
+
+## v1.7.0 · The Music Hall Update
+
+Alex proposed that the game should be able to play its own soundtrack with machines an operator could build. Alex also supplied a redistributable edition of the Canon and suggested Softmiga as the internal codename of the synthesiser. The player sees a Synthesiser Rack. Names are presentation text. The interchange format stores numbers.
+
+Codex implemented the two circuit contexts, sound engine, import press, editable examples, controls, artwork routines, tests and documentation. The old Tape Organ showed that a musical source already existed. Its buzzer responds to a bit. A new rack interprets up to twelve of those same bits. This kept paper, rewiring, transfer order and rewind in the existing simulation. The old fixed-form effects voice remains in the mix. The earlier fixed backing sequence has given way to the active room.
+
+[Practical bowed-string synthesis](https://www.soundonsound.com/techniques/practical-bowed-string-synthesis) informed the choice of delayed vibrato and a shaped attack. The Canon uses paired ramp oscillators with softened edges, a sine component and a simple low-pass stage. The violins differ in attack, colour, stereo placement, spread and vibrato. The cello sits close to centre with a darker filter and firmer sustain. These are editable electronic interpretations. There are no instrument samples.
+
+The [Mutopia source and press instructions](music/canon/README.md) explain the CC BY 4.0 material. The five files matched the catalogue ZIP byte for byte. The cut tool and the interactive importer share the parser and the lane allocator. A fresh press is compared with the factory columns in every test build. Satie's *Gymnopédie No. 1* is a short interpretation of the opening material with an original conclusion. The historical composition is documented in the [IMSLP catalogue](https://imslp.org/wiki/3_Gymnop%C3%A9dies_(Satie,_Erik)).
+
+### Capture a performance
+
+Run these from a clean source checkout on a development machine. The final command writes large raw review files under a new build directory.
+
+```sh
+make test-music test-canon build/concert
+mkdir build/recital
+(cd build/recital && ../concert ../../music/canon/canon_per_3_violini_e_basso.mid)
+```
+
+The capture tool writes signed 16-bit little-endian stereo at 48 kHz, 512 × 288 BGR0 stills and 30 fps video. Pair garden.video with room8.pcm, presets.video with presets.pcm and changes.video with changes.pcm. For example, in build/recital run `ffmpeg -f s16le -ar 48000 -ac 2 -i room2.pcm canon.wav`. These files are review material. Keep them out of game builds. The developer tool uses a synthetic profile and calls the game's paint and mix routines.

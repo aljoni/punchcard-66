@@ -73,6 +73,7 @@ Inputs A through D follow the terminal order, top to bottom when facing east. Ro
 | 47–48 | Tape reader and punch | Eight tracks on a finite reel or loop. |
 | 49–50 | Store and keypunch | Queue paper or make holes by hand. |
 | 51–52 | Card and tape supplies | Supply stock to the next machine. |
+| 53 | Synth Rack | Twelve inputs. Decode contact pitches, scales or binary notes. Select the rack and choose Sound to audition or customise the instrument. See [Music Hall](MUSIC.md). |
 
 For **Paper Machines** use the [terminal and timing reference](PAPER.md#contacts-and-timing). The four signal channels stay electrical. The two chute outlets carry physical paper. A signal can be shared with many gates. A card travels to one destination.
 

@@ -8,6 +8,15 @@ The route generator in `tests/pilot.f90` starts each room at its regular spawn. 
 
 The resulting `build/demo.inc` stores runs of button states. The low bits encode direction plus one, jump and exchange. The remaining bits encode duration in ticks. The tests first play these records through H, check that observing them earns nothing, then check restoration of all thirty registers, the clock and the history pointer. A second pass feeds the recorded buttons into the ordinary player input handler and checks the score, transition and completion screen.
 
+## The Music Hall Update · v1.7.0
+
+Run `make test test-storage test-pad-only test-social-preview` in a clean checkout. The Music Hall adds **756** music checks and **614** virtual-controller checks to the previous 77,417, giving **78,787 counted checks per platform**. The four local targets below returned the same totals and the same storage counts as in v1.6.0. As before, keep 6,468 expanded comparisons, 7,916 underlying input ticks, the overlapping pad-only route, archive tests, pressure tests and repeat runs separate.
+
+* `make test-music` runs [the controller route](../tests/seat.f90) through room selection, MIDI mapping, voice adjustment and construction. [The music suite](../tests/music.f90) presses a synthetic score, deletes the MIDI and exits. A fresh process opens the saved board. It follows lamps, alters stock through the keypunch, cuts a lead, changes the clock and restores the machine. It also checks register isolation, envelopes, pitch, stereo, overlapping gates, voice limits, controller mappings, broken imports, personal rooms and recovery.
+* `make test-canon` regenerates the complete [Mutopia card transcription](../music/canon/README.md) with the real importer and compares every byte. The music test runs all 14,400 ticks through the ordinary readers and checks the 1,956 attacks. To compare fresh builds, retain the four files in the new build/music.* directory. Compare press.p66bay, canon.p66bay and canon.events byte for byte. To test interchange, run build/music from a clean directory containing just the other system's press.p66bay.
+* Compare canon.pcm numerically. It holds one stereo tick per second as native single-precision samples before the final mix. It is a diagnostic trace. Use [the capture route](../DEVELOPMENT.md#capture-a-performance) to review a complete performance. Check the audible result on real equipment as well as the simulated route.
+* `--music-smoke` runs the staged application with simulated input through title, room selection, Canon, Walk Floor and Workbench playback. Use isolated storage and SDL dummy devices for headless checks. The [performance notes](PERFORMANCE.md) describe the separate synthesis load test.
+
 ## The Operator Update · v1.6.0
 
 Run `make test test-storage test-social-preview` in a clean checkout. The v1.5.0 suite below contributes 76,645 checks. The additional 772 checks in `make test-operator` bring the counted total to **77,417 per platform**. The 6,468 expanded state comparisons, solver benchmark, storage checks, package tests and social preview tests are separate. Repeating a route or importing a reference file does not increase the total.
@@ -168,7 +177,7 @@ For a detailed trace, run `make build/pilot` followed by `./build/pilot 9` with 
 * Edge contacts, both side walls, ceiling, undersides, short and full jumps, held-jump suppression, buffered landing jumps and post-ledge grace.
 * Door rejection without a card, inactive rail drop, core capture, blocked pushing, conveyor direction, shuttle carry, hazard contact and the two-relay gate.
 * Automatic recovery, manual rewind through a wrapped 900-frame ring, restart, focus pause, unlocks, save round trip using a test file, and every player-facing screen.
-* Sampling the entire music loop, each effect, the mute ramp and the peak amplitude. The observed peak in the fixed test mix was 14,254 out of 32,767.
+* Checking the original effects, mute ramp and output peak. The v1.7.0 fixed test mix peaks at 10,736 out of 32,767. The separate Music Hall checks cover the programmable backing track.
 * Runtime bounds checks, integer overflow traps and floating-point exception traps during verification.
 
 ## User data regression suite

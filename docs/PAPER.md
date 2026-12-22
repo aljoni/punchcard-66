@@ -132,3 +132,7 @@ The bag grows as needed. A stack can hold 32,768 cards, a tape 1,048,575 positio
 Select an item and **Export** to save a self-contained `.p66paper` file. Open a paper machine in Edit and use **Import** to bring a copy into a free pocket. Choose a new name when exporting. The game refuses to overwrite an existing export. Use the normal bay or deck export to share machinery, labels, starting media and verified recordings together.
 
 The automatic solver does not plan hand transactions. Complete your bay from the genuine start to record a creator solution, or share it unverified. A hand recording is replayed independently on import. See [format 4](FORMAT.md#format-4--paper-programming), [save locations](USER-DATA.md) and [measurements](PERFORMANCE.md).
+
+## Playing the holes
+
+From v1.7.0, select a reader in the circuit editor to choose **Manual**, **Next** or **Cycle**. The end stop described above is the default Manual setting. With external Step edges, Next sends the last column's card to the output and loads another from the input. Cycle puts the old card behind the queue instead. A single card returns to the beginning. Loop tape still wraps. The stock, keypunch and contact numbering are unchanged. [Punch a melody](MUSIC.md#punch-a-melody-and-light-the-lamps) and connect the same signals to lamps.

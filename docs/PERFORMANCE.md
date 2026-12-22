@@ -1,5 +1,22 @@
 # Circuit scale and display measurements
 
+## Music Hall · v1.7.0
+
+`make soundcheck` times a release-optimised Fortran build without an audio device. Each bank uses a four-tick clock, ten cards per reader, one string rack and one lamp per reader. The notes change on every column. The logic pass advances 3,200 ticks. The combined pass measures 240 stereo blocks. The peak includes scheduling delays. The build and reload columns include serialisation and parsing respectively.
+
+One local Apple Silicon M2 Max run, with other builds active, measured the following milliseconds.
+
+| Readers | Build | Reload | Logic per tick | Logic and mix per tick | Slowest tick |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.12 | 0.48 | 0.0001 | 0.128 | 0.327 |
+| 4 | 0.34 | 0.30 | 0.0003 | 0.505 | 1.332 |
+| 32 | 1.97 | 2.04 | 0.0022 | 1.207 | 2.244 |
+| 64 | 3.95 | 6.11 | 0.0048 | 1.230 | 1.888 |
+| 128 | 7.34 | 7.85 | 0.0086 | 1.307 | 2.143 |
+| 256 | 14.84 | 16.25 | 0.0159 | 1.270 | 1.735 |
+
+The last two rows both played 7,808 attacks. The final row deliberately exceeds the 128-gate allocation limit. All 256 transports still run. Repeated retriggers also consume the 48 release slots. The largest board occupied 933,048 bytes on disk. Its Classic editor paint averaged 0.61 ms for 120 frames. The benchmark process peaked at 20.41 MiB resident. The title mix averaged 0.058 ms per tick across a minute. This measures CPU work, excluding window presentation, driver delays and hardware output. It is not a frame-rate guarantee.
+
 ## Operator input · v1.6.0
 
 Apple Silicon M2 Max, gfortran -O3, Classic software surface. Median of nine batch averages across three processes per version, alternating the two builds. One warm-up batch per scene and process. Each sample covers the simulation or interface tick and drawing. It excludes audio, optical processing, presentation and frame pacing. No gamepad was attached for this comparison.
