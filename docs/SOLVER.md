@@ -24,6 +24,10 @@ Parents reconstruct a string of legal inputs. [recordings.f90](../src/recordings
 
 The next revision of a puzzle gets a cheaper check first. After 32 idle ticks the editor retries previous human and machine tapes in slices of at most 360 inputs without drawing the playthrough. Each physical change supersedes the outstanding revision. Only a win in that revision can restore a proof. Reaching OUT early trims the remaining inputs. A failed tape stays available for inspection in the session. Clicking Solve is optional.
 
+## Searching an expanded bay
+
+The search keeps the three additional fall registers for a wide node, includes vertical position in the address key and uses wide intermediate distance arithmetic. The existing node settings are capped by an additional estimate of 80,000,000 bytes for node storage, including per-node circuit words. The solver declines racks above 8,192 devices. This is a **search limit**. Manual play, saving and sharing remain available. A failed branch stops at a death. The search does not plan deliberate deaths or rewinds through flags. Every returned tape still has to succeed under the ordinary replay rules. The world tests independently search for the tube and exit at both signed extremes and near zero.
+
 ## Reproduce the measurements
 
 Run `make benchmark` for the standard tube search. The optimised driver also accepts `./build/solver budget goal [case]`, with budgets 1–3 as above and goals 1 for an exit or 2 for an exit with the tube. For example, `./build/solver 1 2 10` restricts Quick to Bus Arbiter. The editor tests exercise the faster-than-recorded goal and cancellation separately.

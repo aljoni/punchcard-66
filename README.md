@@ -6,9 +6,9 @@ A puzzle platformer inside a 1960s mainframe. **Repair twelve bays, tackle eight
 
 > **How this game was made**
 >
-> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the offline solver and Logic Works in Fortran, including the circuit simulation, Workbench, display settings and tests. [Read the development account](DEVELOPMENT.md).
+> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the offline solver and Logic Works in Fortran, including the circuit simulation, Workbench, display settings and tests. Codex implemented the new world, editor and test code for Extended Address Space as well. [Read the development account](DEVELOPMENT.md).
 
-[Play](#download-and-play) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
+[Play](#download-and-play) · [World map](docs/ADDRESS-SPACE.md) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
 The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 is small enough to climb inside.
 
@@ -16,7 +16,23 @@ The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 i
 
 Recover each bay's punched card, rewire its platforms and reach the green **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every original bay has an optional vacuum tube to collect and a personal best to beat.
 
-## The Logic Works Update · v1.2.0
+## The Extended Address Space Update · v1.3.0
+
+**How far can you run a wire?** In *Coast to Coast* the switch and its counter sit two million cells apart. Turn it on, open **Map** and jump to **East 1**. The clock keeps ticking while you travel.
+
+| Climb Carrier Ascent | Map the eight floors of Night Shift |
+| --- | --- |
+| ![Unit 06 jumps along rising rails to a checkpoint](docs/tower.gif) | ![The Address Map with three named stops and a floor plan](docs/atlas.png) |
+
+* Choose **Deck Designer → Create New Bay** for *Night Shift* and *Ascent*. Place flags above steel or tape to save a checkpoint. Set your own walls and maximum drop.
+* Choose **Workbench → Clock District** to explore twelve banks of counters. Name devices, mark regions and follow wires across the map. **F9** opens the map during a live run.
+* Build in all four directions. Both axes reach ±4,000,000 cells. Storage grows with the parts you place. Older bays keep their boundaries until you choose **Expand**.
+
+![A running bank in Clock District above three live signal traces](docs/bank.png)
+
+[Explore the examples and navigation controls](docs/ADDRESS-SPACE.md) · [See the distance benchmarks](docs/PERFORMANCE.md)
+
+## Logic Works
 
 **Press L on the title screen** and choose *Patch Tuesday*. A switch, a gap and a handful of retractable tiles are all you need for your first circuit. The next seven bays introduce inversion, gates, memory and timing. Each has a tube, a recorded solution and an editable template.
 
@@ -52,7 +68,7 @@ Choose **Deck Designer → Start Guided Build**. Unit 06 walks you through your 
 
 ## Download and play
 
-Open **Releases** on this repository, choose **PUNCHCARD '66 v1.2.0** when available and expand **Assets**. The source archives are for developers. Players need one of the following downloads.
+Open **Releases** on this repository, choose **PUNCHCARD '66 v1.3.0** when available and expand **Assets**. The source archives are for developers. Players need one of the following downloads.
 
 | System | Download | Start the game |
 | --- | --- | --- |
@@ -97,7 +113,9 @@ Alex captured the Windows window during personal playtesting. The Mac and Linux 
 | Esc | Pause or go back. Choose **Title Screen** in the original campaign or **Leave Bay** in a custom run. |
 | Arrows, Enter or Space | Navigate menus and confirm. On a clear, Enter goes forward. |
 | F2 | Display settings. Preview for 15 seconds, then keep or revert. |
-| F or F11 | Preview borderless fullscreen or windowed mode. Drag the window edge to resize. |
+| F9 / Home / Shift+Home | Open the Address Map, return to zero or find the spawn on a creation. |
+| F / Shift+F at the desk | Fit the creation or selection. Use Ctrl or Command with G to jump to a cell or F to find a chip. |
+| F11, or F outside the editor | Preview borderless fullscreen or windowed mode. Drag the window edge to resize. |
 | L | Open Logic Works from the title screen or change circuit visibility in a wired bay. |
 | E | Operate a nearby switch or button. A collected card also changes rail phase. |
 | P / F5 | In the designer, change layers or run the creation. In a live Workbench, P pauses and F5 returns to editing. |
@@ -162,6 +180,7 @@ For distributions without SDL3, `make linux-amd64` or `make linux-arm64` uses Do
 * `make test` retains the 22,149 original checks. The controller plays 7,916 ticks of recorded inputs across all 12 bays, collecting all 12 tubes. The tests also check collisions, rewind, solution playback, rendering and audio synthesis.
 * The same target runs 8,117 interchange checks and 151 editor checks, plus a blind [19-bay search benchmark](docs/SOLVER.md). It compares all thirty simulation registers on every original campaign tick after a save and reload.
 * Logic Works adds 11,281 checks in the measured full run, including gate tables, feedback, the reference evaluator, restored circuit states, legacy creations, all eight challenges and display-independent playback. `make logic-art` regenerates the circuit images and animations. `make scale` measures the circuit engine.
+* Extended Address Space adds 6,592 checks covering sparse coordinates, checkpoints, legacy data, the four examples and display-independent replay. `make parity` adds 6,468 comparisons of complete machine state. `make distance` compares four separations. `make world-art` captures the new screens and gameplay clip.
 * `make test-storage` exercises isolated synthetic profiles, migration, corrupt data, portable mode and failed writes.
 * `make smoke` opens a short automated game session, resizes the window and checks playback and pause without loading your campaign. [Test methods and manual checks](docs/TESTING.md)
 * `make designer-art` regenerates the editor stills and demonstration.

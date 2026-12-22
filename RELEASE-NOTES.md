@@ -1,21 +1,19 @@
-# PUNCHCARD '66 v1.2.0 — The Logic Works Update
+# PUNCHCARD '66 v1.3.0 — The Extended Address Space Update
 
-Press **L** on the title screen for eight new bays. Try the switch in **Patch Tuesday**, keep the bridge powered, then look for a way to reach the tube. **H** plays a recorded route and returns you to your own run. All eight challenges are available to play and copy independently of the original campaign.
+Build across multiple floors, put a counter a million cells away and follow its wire home. The original twelve bays and the eight Logic Works challenges are still here.
 
-## Workbench
+## Try it
 
-Choose **Deck Designer → Workbench** or open Workbench from **Custom Decks**. Build on an empty sheet or take apart one of ten examples, including a self-connected inverter, a latch made from NOR gates, a full adder, a clocked counter and a music box.
+* **Deck Designer → Create New Bay → Night Shift** takes you down eight floors of gates and tape transports. **Ascent** climbs 72 rows. Both have a checked computer run with the tube.
+* **Workbench → Coast to Coast** links two banks two million cells apart. Try **Clock District** to explore twelve banks and 959 devices. Probe a signal and use F9 to travel while the circuit runs.
+* Empty creations now expand in every direction. Use the wheel, middle-drag, F to fit, Shift+F for a selection or Home to get back. Use **Map** to jump by coordinates, label a device, name a region or follow a wire.
+* Place a **Flag** above steel or tape to bank the current world. On a loss the game restores the last flag. Rewind goes back as far as the flag or the end of the tape. Use **Fence** and **Fall Limit** to set the safe area.
 
-* Place 44 kinds of components, rotate them and connect gold outputs to blue inputs. Four wire channels, explicit junctions and network highlighting help with larger machines.
-* Run with **F5**. Click switches, press **P** to pause, **.** to step and **Z** to rewind. Turn on the analyser with **I** and click terminals. Open **Stats** to check sheet coordinates, parts and tape memory.
-* Add controlled platforms, doors, sensors and hazards to ordinary bays. The solver and replay verifier use the same synchronous logic as the player. A search can reach its budget on a solvable level. Sharing an unverified puzzle remains possible.
-* Share a Workbench as a **.p66bay** with no required objective. Wired puzzles, decks and replays use format 2. Keep the whole user-data folder when upgrading. Older unwired creations, campaign saves and settings are supported. The Logic Works campaign has separate records.
+## Compatibility and limits
 
-## Display settings
+Back up the whole profile before upgrading. Keep the same storage mode. Replace the Mac application or portable game files without removing userdata or portable.flag. On Windows run the newer installer under the same user. Debian packages upgrade in place. Existing bounded worlds keep their behaviour. Save a copy before expanding one. A deck with an expanded member needs v1.3 or later. Sharing unverified creations is still allowed.
 
-Press **F2**. Keep Classic or select independent game and editor resolutions. A larger editor shows more of a circuit and more scope history. Change the UI size, choose aspect-preserving, integer or stretched output and preview a windowed, borderless or fullscreen mode. Confirm within 15 seconds or the previous display returns.
-
-For the controls, component table, file format, benchmark results and known limits see docs/LOGIC.md, docs/FORMAT.md and docs/PERFORMANCE.md in the source archive.
+Each axis supports −4,000,000 through +4,000,000 cells. Local memory budgets and the 32 MB file limit still apply. Very large circuits can shorten rewind or run more slowly. Search has separate limits. See the field manual, resource measurements and interchange specification under docs in the source.
 
 ## Choose your download
 
@@ -27,7 +25,7 @@ Check downloads against `SHA256SUMS`. The Windows files are unsigned and may tri
 
 ## About this release
 
-All game code is Fortran, from the fixed-step simulation to the pixel renderer and original score. Alex (aljoni) directed and playtested the project. ChatGPT supported planning and review. OpenAI Codex using GPT-6.3 Astra (Extra High reasoning) generated the original implementation, art and audio routines, levels, tests, packaging and documentation. Codex implemented Deck Designer, the solver and Logic Works, including the Workbench, display changes and tests. See DEVELOPMENT.md in the source for the full account.
+All game code is Fortran, from the fixed-step simulation to the pixel renderer and original score. Alex (aljoni) directed and playtested the project. ChatGPT supported planning and review. OpenAI Codex using GPT-6.3 Astra (Extra High reasoning) generated the original implementation, art and audio routines, levels, tests, packaging and documentation. Codex implemented Deck Designer, the solver and Logic Works, including the Workbench, display changes and tests. Codex implemented Extended Address Space and its verification tools. See DEVELOPMENT.md in the source for the full account.
 
 The project source archive contains build instructions, the original brief, test methods and platform guides. The separate runtime source tar provides corresponding third-party materials. Neither source download is needed to play.
 

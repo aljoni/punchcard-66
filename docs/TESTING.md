@@ -8,6 +8,34 @@ The route generator in `tests/pilot.f90` starts each room at its regular spawn. 
 
 The resulting `build/demo.inc` stores runs of button states. The low bits encode direction plus one, jump and exchange. The remaining bits encode duration in ticks. The tests first play these records through H, check that observing them earns nothing, then check restoration of all thirty registers, the clock and the history pointer. A second pass feeds the recorded buttons into the ordinary player input handler and checks the score, transition and completion screen.
 
+## Extended Address Space · v1.3.0 local verification
+
+Run `make test test-storage parity` with GNU Fortran and SDL3. The optional `parity` target adds a deeper comparison of two complete routes to the normal regression run.
+
+| Automated result per platform | macOS ARM64 | Windows x86-64 | Linux ARM64 | Linux x86-64 |
+| --- | ---: | ---: | ---: | ---: |
+| Original campaign | 22,149 | 22,149 | 22,149 | 22,149 |
+| Interchange | 8,117 | 8,117 | 8,117 | 8,117 |
+| Designer | 151 | 151 | 151 | 151 |
+| Logic Works | 11,281 | 11,281 | 11,281 | 11,281 |
+| Expanded worlds | 6,592 | 6,592 | 6,592 | 6,592 |
+| Additional playback state comparisons | 6,468 | 6,468 | 6,468 | 6,468 |
+| Storage | 45 | 58 | 59 | 59 |
+
+The five standard counted suites total 48,290 checks per target. Separate checks cover read-only storage, controller generation, blind search, package launch and upgrades. The twenty built-in routes and both new playable examples have independently replayed solutions with their tubes. Search has a finite budget. See [search results](SOLVER.md) for the distinction between finding and checking a solution.
+
+* `tests/world.f90` exercises signed addresses, sparse terrain, moving parts, markers, map commands, clipping, distant wires, checkpoint recovery, copy, undo, recording, interchange, legacy layouts and rejected input. All four builds emitted byte-identical facility decks and oscillator bays. Each other build read the Mac deck and replayed its proofs. The Mac also loaded each return pair and checked both recordings and circuit behaviour.
+* `tests/parity.f90` plays Night Shift and Ascent three times each, including a rewind. The later passes change display settings, zoom and camera, draw remote and local views periodically and compare against the first pass every tick. This covers the motion registers, fall counters, checkpoint, clock, losses, signals, memory, actuators, driven terrain, analyser samples and history writes. It compares the full packed circuit ring again at completion.
+* `make distance` measures separated banks and compares every device word at each step. `make build/scale` followed by `PC66_LOGIC_K=128 ./build/scale` repeats all seven workloads at six sizes. See [measurements and limits](PERFORMANCE.md). Use `make world-art` to capture the actual software renderer.
+
+### Local package and window tests
+
+The Mac ran natively on Apple Silicon. Windows ran natively in a Windows 11 x86-64 guest with SDL dummy drivers. Debian 12 used Xvfb inside ARM64 and emulated x86-64 containers. These are local runs. No hosted workflow or publication is involved.
+
+Package scripts used disposable profiles, historical payloads and known fixtures from v1.0, v1.1 and v1.2, where applicable. They covered replacement on macOS, Debian upgrade and removal, and a separate Windows installation identity for upgrade, reinstall, downgrade refusal and removal. The Windows tests wrap older released game files in isolated test installers. Data checks cover campaign progress and settings, custom bays, decks, recordings and circuit files. No personal profiles were used.
+
+The application smoke tests inject SDL events for scaled placement, wiring, map travel, keyboard return and live bookmarks. A separate Mac desktop check reached Coast to Coast by mouse and used the keyboard to jump a million cells, run and open the map. Later desktop automation clicks were unreliable. Check wheel zoom, middle-drag, live pin selection and sound on real hardware during playtesting. The automated results do not assess how the controls feel or how the mix sounds.
+
 ## Logic Works · v1.2.0 local verification
 
 The local build used Apple Silicon, a Windows 11 x86-64 VM, a Debian 12 ARM64 container and a Debian 12 x86-64 container under emulation. Each package build ran the original, interchange, designer, solver, Logic Works and storage suites in isolated locations. Each received the same v1.1 fixtures. These results describe local runs.

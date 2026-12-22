@@ -6,6 +6,10 @@ A native GNU Fortran main program owns the window loop. It pumps SDL3 events, ad
 
 | Source | Responsibility |
 | --- | --- |
+| `src/address.f90` | Signed cell conversion, packed cell keys, sparse terrain and flags |
+| `src/navigation.f90`, `src/survey.inc` | Coordinate entry, labelled regions, device search, live map and wire tracing |
+| `src/facilities.inc`, `tests/world.f90`, `tests/distance.f90` | Four tours, independent playback, screenshot driver and gap benchmark |
+| `tests/parity.f90` | Differential replay of the complete machine, including checkpoint state and rewind writes |
 | `src/glass.f90` | Resizable software surface, camera aperture, output scale and settings codec |
 | `src/logic.f90` | Device parameters, net compiler, two-phase tick, actuator state and packed snapshots |
 | `src/projects.f90` | Engineering examples, Logic Works layouts and input demonstrations |
@@ -19,7 +23,7 @@ A native GNU Fortran main program owns the window loop. It pumps SDL3 events, ad
 | `src/raster.f`, `src/paint.inc` | Clipped primitive drawing, colour interpolation, font masks, video memory |
 | `src/sprites.f` | Layered robot, animated reels, cards and valves |
 | `src/cabinet.f90`, `src/playfield.f90`, `src/display.f90` | Back wall, live mechanisms, HUD, menus, pause and ending |
-| `src/layout.f90`, `src/format.f90` | Bounded bay records, conversion to and from wiring, validation and interchange |
+| `src/layout.f90`, `src/format.f90` | Versioned bay records, conversion to and from wiring, validation and interchange |
 | `src/recordings.f90`, `src/proofs.f90`, `src/search.f90` | Tick driver, personal tapes, revision checks and incremental search |
 | `src/editor.f90`, `src/library.f90`, `src/studio.f90` | Transactions, selection, independent slots, previews, campaigns and test sessions |
 | `src/workstation.f90`, `src/controls.f90`, `src/dialogs.f90` | Pixel panels, shared hit regions, key commands and SDL3 file, pointer and text input |
@@ -42,15 +46,25 @@ On wired boards `clock_board` samples pre-motion contacts and the E pulse, evalu
 4. Collect the punch card and optional tube, latch relays, test hazards, then evaluate the OUT condition. The door requires a card, a socket for every core and all relays, plus every configured OUT lock. A tube contributes only to the collection.
 5. Draw the current state and let the audio mixer start the corresponding event voice.
 
-The classic board spans 32 columns by 16 rows of 16 pixels. Custom boards can extend to 64 columns. Two rows are reserved above the working area. Coordinates count sixteenths of a pixel. Positive Y points down. Positions refer to the centre of an object's feet. The robot's collision box is 12 × 16 pixels. Its antenna and decorative edges extend beyond the box. A full jump covers 840 fixed-point units, or 52.5 pixels, just over three tiles. A grounded push caps the robot at one pixel per tick.
+The classic board spans 32 columns by 16 rows of 16 pixels. Bounded custom boards can extend to 64 columns. Two rows are reserved above the working area. Coordinates count sixteenths of a pixel. Positive Y points down. Positions refer to the centre of an object's feet. The robot's collision box is 12 × 16 pixels. Its antenna and decorative edges extend beyond the box. A full jump covers 840 fixed-point units, or 52.5 pixels, just over three tiles. A grounded push caps the robot at one pixel per tick.
 
 Steel and belts reject penetrating rectangles using half-open edges. The vertical sweep picks the first crossed support. A/B rails and shuttles only catch downward motion. A rail swap can happen during a jump, and a core falls when its rail switches off. The simulation uses integers throughout, so the recordings have the same contact timing on the two CPU architectures.
+
+## Addressing and views
+
+The fixed-form engine retains default integer registers so that earlier replays still see the same values. A tile contains 256 simulation units. The ±4,000,000-cell range leaves space for differences between opposite ends, contact offsets and maximum actuator travel inside signed 32-bit arithmetic. Floor division uses positive modulo to map −1 to cell −1. Keys, squared distances, long line interpolation and overview products use signed 64-bit intermediates. Camera translation precedes pixel work. The renderer visits a window of tiles or a series of Classic-sized patches on a larger desk.
+
+An expanded layout retains ordered, growable physical and circuit records. Position keys combine two biased coordinates with a 24-bit shift. A power-of-two table with an odd probe stride indexes occupied cells. A separate map indexes checkpoint IDs. Rebuilding sizes each table from record counts. Removing parts allows the next mount to shrink it. Nothing is allocated for the area between records. Region counts group anchors into 32 × 32 buckets for Stats. They have no scheduling role.
+
+The desk caches the mounted layout and validation between changes. Picking uses device addresses. Physical group moves and paste build temporary occupancy indexes. Drawing caches candidate devices and wire bounds until topology or view changes. It still reads current signals. Movement, gates, beams, clocks, cores and actuators always operate on the global world. Fitting an enormous range switches to an overview whose resolution is the current UI size. Searching, fitting, rebuilding an index, rectangular selection, undo snapshots and the overview can still visit all populated records.
 
 ## The rewind tape
 
 The original deck occupies `/wiring/`. The base simulation uses thirty default integers in `/cpu/`. An EQUIVALENCE declaration exposes the same storage as `regs(30)`. Capturing one step copies all thirty words. With the supplied compiler settings, 900 snapshots consume 108,000 bytes. Rewinding restores the local clock, platform positions derived from that clock, switches, core velocities, collectibles and jump state together.
 
 Wired boards store a separate packed tape. Each field occupies 1–60 consecutive bits within a 64-bit word. Fields include clock phase, delay history, actuator clocks and previous inputs. Restoring fields rebuilds nets, motors, locks and driven tiles. The wiring map, component configuration and renderer stay outside snapshots. The [resource measurements](PERFORMANCE.md) give tape depth for each workload.
+
+An expanded board adds three fall accumulators per frame in a separate 10,800-byte ring. A flag holds one copy of the registers, fall counters and current device words. Activating a different flag resets the ring origin. Watching a run saves and restores the active flag as well. Expanded playable circuits use a uniform 8 MiB packed tape allowance for cross-machine replay. Workbench retains its configurable allowance. The board geometry, view, labels and connection graph never enter the ring.
 
 The score clock, campaign progress and audio stream remain outside the tape. H saves one extra snapshot, resets the current room and consumes the compressed input stream from the build. The observer can leave playback early. Either way the prior snapshot and history survive. Tests verify that a demonstration cannot improve a stored score.
 
@@ -95,14 +109,14 @@ All game implementation is Fortran. Run `make count` for physical lines, includi
 
 | Source category | Files | Lines |
 | --- | ---: | ---: |
-| Fixed-form game and includes | 7 | 1,084 |
-| Free-form game including bindings | 26 | 8,446 |
-| Fortran tests and route generator | 8 | 1,884 |
+| Fixed-form game and includes | 7 | 1,115 |
+| Free-form game and includes, with bindings | 30 | 9,869 |
+| Fortran tests and route generator | 11 | 2,350 |
 | Fortran artwork and capture tools | 4 | 282 |
-| **All Fortran** | **45** | **11,696** |
-| Shell scripts | 7 | 463 |
-| Makefile | 1 | 167 |
-| PowerShell | 1 | 175 |
+| **All Fortran** | **52** | **13,616** |
+| Shell scripts | 7 | 509 |
+| Makefile | 1 | 192 |
+| PowerShell | 1 | 190 |
 | NSIS | 1 | 235 |
 | Windows resources | 1 | 36 |
 | Dockerfile | 1 | 20 |

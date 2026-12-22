@@ -61,3 +61,13 @@ The largest useful display change was to give the editor its own drawing surface
 Alex (aljoni) personally tested Workbench in v1.2.0, including component placement, wiring and workspace zooming.
 
 The original campaign and earlier saves remain separate. The new reader accepts old text records and only writes the newer format for circuitry and Workbench. A future world-size change will have to address physical collision storage and format limits explicitly. This version keeps finite rooms and sheets.
+
+## v1.3.0 · The Extended Address Space Update
+
+Alex set the goal of building a machine whose far end might be a million cells away. A key constraint was that an unseen clock must keep time. Codex implemented the signed addressing, navigation, examples, checkpoints, compatibility tests, measurement tools and packaging updates in this development branch. The gameplay and editor changes are Fortran.
+
+The original machine has a deliberately small register file. Replacing it wholesale would have complicated comparison with the old controller recordings. Instead, physical contacts now query signed cells, each occupied cell has a 64-bit address and the three fall counters use a parallel tape. A checkpoint captures the current state once. The renderer can skip drawing a distant machine while the simulation continues to clock it.
+
+Two practical tests shaped the result. A mouse release after a map jump could move the editing cursor a second time. The window test now clicks near the plotted machine, where a two-pixel error could otherwise mean thousands of cells. Also, a rewind input has to mean the same thing on two computers. Expanded playable circuits therefore use the same tape allowance on every host. The engineering bench still honours the operator's larger configurable budget.
+
+The [field manual](docs/ADDRESS-SPACE.md) uses frames from the software renderer. The [distance experiment](docs/PERFORMANCE.md) moves two banks without changing their circuit and compares every device word after every tick. Personal playtesting of this version remains a separate review.

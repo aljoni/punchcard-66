@@ -26,6 +26,10 @@ The eight new challenges have their own `decks/logic-works.p66`. It holds the ca
 
 `display.cfg` sits beside `settings.cfg`, including in portable mode. Only confirmed changes are written. It contains A followed by six digits for display mode, window preset, game preset, editor preset, UI size and presentation. They are one-based choices in menu order. Missing or malformed settings fall back to Classic. If a monitor change makes the game hard to see, close it and move just this file aside. Machine resource budgets are local environment settings and never travel with exports.
 
+## Extended Address Space
+
+Expanded bays use [format 3](FORMAT.md) in the same slots, backups and recovery files. Device names, bookmarks, boundaries and checkpoint positions travel with the creation. The current camera, live circuit state and activated flag are session data. Use Save As before expanding an older creation if you need to keep using it in the old game. Copy the whole profile before switching versions. An older executable cannot read expanded content.
+
 ## Deck Designer data
 
 The campaign data directory now also contains `decks/` once needed. Its equivalent under portable mode is `userdata/decks/`. No change to the v1.0.0 campaign or sound format is required. Close all instances before backing up the whole folder. Keep portable data and the flag outside the Mac bundle. Copy both when replacing a portable installation.

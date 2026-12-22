@@ -1,4 +1,4 @@
-# Windows x86-64 • v1.2.0
+# Windows x86-64 • v1.3.0
 
 ## Install or extract
 
@@ -10,7 +10,7 @@ The game and installer are **unsigned**. Windows may show an unknown publisher o
 
 ## Build on Windows
 
-The release was compiled locally on Windows 11 x64 with MSYS2 UCRT64, GNU Fortran 16.2.0, SDL3 3.4.22 and NSIS 3.13. The Win32 resources provide the icon and version. The executable uses the Windows GUI subsystem and needs no accompanying console. NSIS uses its conventional 32-bit Unicode bootstrap to install the 64-bit payload. It requests the current user's privileges and uses the 64-bit view of HKCU.
+The development build was compiled locally on Windows 11 x64 with MSYS2 UCRT64, GNU Fortran 16.2.0, SDL3 3.4.22 and NSIS 3.13. The Win32 resources provide the icon and version. The executable uses the Windows GUI subsystem and needs no accompanying console. NSIS uses its conventional 32-bit Unicode bootstrap to install the 64-bit payload. It requests the current user's privileges and uses the 64-bit view of HKCU.
 
 Install the toolchain from a Windows command prompt.
 
@@ -53,5 +53,7 @@ Setup labels the required component **Game (required)**. Its description explain
 Both Windows editions include LICENSE, NOTICE and THIRD-PARTY.md. The original game uses the PUNCHCARD '66 Non-Commercial Licence 1.0. The runtime licences remain separate.
 
 ## Logic Works verification
+
+Set `PC66_V120_ZIP` to the released v1.2.0 portable ZIP to exercise a Logic Works upgrade in the same isolated setup. The verification installs that payload, opens a synthetic portable profile and compares its circuit and deck fixtures after reinstall and uninstall.
 
 For a v1.1.0 upgrade, set `PC66_V110_ZIP` to the verified Windows portable ZIP before building with `--with-tests`. The isolated installer harness checks a saved bay, campaign, recording and grid setting after removal. It also runs `--logic-smoke` with a clean PATH. Use F2 to test borderless and fullscreen on an interactive desktop. The dummy display cannot test the monitor or exclusive mode.

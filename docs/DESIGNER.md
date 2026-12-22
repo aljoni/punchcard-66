@@ -19,7 +19,7 @@
 
 ![Selected shuttle, travel path and property controls](designer.png)
 
-Hover over a part for its purpose. The ghost follows the grid. Red indicates a problem. Watch the status line below the canvas for the first repair to make. The counters use one-based coordinates. A bay has 14 editable rows above the current. **Width** works in steps of four from 32 to 64 columns. The game camera follows Unit 06 in wider bays. **Wall** changes the cabinet finish.
+Hover over a part for its purpose. The ghost follows the grid. Red indicates a problem. Watch the status line below the canvas for the first repair to make. **Empty Bay** opens a signed grid. Build above or left of zero and the camera follows Unit 06 in both directions. Pick **Flag** and place it just above steel or tape to create a checkpoint. Read [the Address Map guide](ADDRESS-SPACE.md) to set boundaries and jump between floors. Older bays keep 14 working rows above the current. **Width** on a bounded bay works in steps of four from 32 to 64 columns. **Wall** changes the cabinet finish.
 
 | Parts | How they work |
 | --- | --- |
@@ -49,8 +49,9 @@ Use **Command** on Mac and **Ctrl** on Windows or Linux for the shortcuts marked
 | Select and move | Select, then click or drag. Start in empty space to draw a rectangle. Shift-click toggles membership. Double-click a floor tile in Select to take a strip. | V selects, Shift with arrows nudges the selection, Mod+A selects all |
 | Cut, copy, paste | Toolbar. Point to the upper-left destination first. | Mod+X, C or V respectively |
 | Duplicate or delete | Dupe or Del | Mod+D or Delete |
-| Undo and redo | Toolbar, 128 operations per open bay | Mod+Z and Mod+Shift+Z or Mod+Y |
+| Undo and redo | Toolbar, up to 128 operations within the history budget | Mod+Z and Mod+Shift+Z or Mod+Y |
 | Zoom and pan | Wheel or ±, middle-drag or pan buttons | = and − to zoom, move the grid pointer to scroll |
+| Travel | Map, Go To, Find or a bookmark | F9, Mod+G or Mod+F. Home goes to zero, Shift+Home to the entrance. |
 | Grid and connections | Grid or Links | G or L |
 | Test from start or pointer | Play or Test At | F5 or Shift+F5. R restarts. Z rewinds. F5 leaves a test. |
 | Save or save a new copy | Save or Save As | Mod+S or Mod+Shift+S |
@@ -78,7 +79,7 @@ Change the geometry and the desk puts old creator and computer recordings aside.
 
 Use **Export** and choose an unused filename. For an unconfirmed crossing choose **Export Anyway**, **Run Solver**, **Playtest** or **Cancel**. Sharing requires no account. A valid puzzle can remain unverified for its entire life.
 
-* **.p66bay** carries a single puzzle and its available solutions, or a standalone Workbench design. Wired creations require v1.2.0.
+* **.p66bay** carries a single puzzle and its available solutions, or a standalone Workbench design. Bounded wired creations require v1.2.0 or later. Expanded creations need v1.3.0 or later.
 * **.p66deck** carries a complete ordered campaign with its own copies of the bays.
 * **.p66run** includes the layout, so the receiver can watch without another download. **Export Run** favours your latest recorded play. Use **Export Computer Run** in Solve to send just the computer route.
 

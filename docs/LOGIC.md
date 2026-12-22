@@ -18,6 +18,10 @@ No robot, goal, account or solution is required. **Parts** adds scenery, platfor
 
 ![Counter running in Workbench](count.gif)
 
+## Following long connections
+
+Choose **Coast to Coast** to follow one switch across two million cells. Try **Clock District** to compare twelve running banks. Use F9 for the [Address Map](ADDRESS-SPACE.md), click an occupied dot to travel and use **Source** or **Output** to trace a connection. The analyser keeps sampling across the jump. Use **Name** for a device and **Bookmark** for a selection. The map can also expand earlier bounded designs.
+
 ## Operating the panel
 
 * Choose a drawer and hover for a description. **V** selects. Drag a box, hold Shift to add to a selection, then drag a selected chip to move the assembly. Use **R** to turn the selected part. Orientation also sets the direction of beams. The bottom dials change the selected device's inputs, width, period, high time, pitch, length and initial value as applicable.
@@ -76,7 +80,7 @@ In the miniature campaign, start with **Patch Tuesday**. Then try inversion, sim
 
 ![Display controls](settings.png)
 
-Press **F2**, or choose **Settings** on the title screen. Click arrows or move between rows with Up and Down. Change a value with Left or Right. Choose **Apply and Preview**, then **Keep** within 15 seconds. Esc or timeout reverts the trial. **F** or **F11** previews a switch between windowed and borderless.
+Press **F2**, or choose **Settings** on the title screen. Click arrows or move between rows with Up and Down. Change a value with Left or Right. Choose **Apply and Preview**, then **Keep** within 15 seconds. Esc or timeout reverts the trial. **F11** (or **F** outside the editor) previews a switch between windowed and borderless.
 
 * Choose Windowed, Borderless (desktop) or Fullscreen (closest supported mode). The OS can limit exclusive mode. Oversized windows are fitted to the desktop. **Auto Setup** uses a fitted window, automatic resolutions and automatic UI scaling.
 * Game and editor independently offer Classic 512 × 288, 768 × 432, 1,024 × 576, 1,280 × 720, 1,920 × 1,080, Native and Auto. Native fits a 16:9 rectangle in the display pixels up to 3,840 × 2,160. Auto selects the largest fitting preset. The camera always covers the original game area.
