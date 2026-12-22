@@ -183,3 +183,10 @@ world-art: build/world
 	  ffmpeg -y -v error -f rawvideo -pixel_format bgr0 -video_size $$z -i build/$$f.raw -frames:v 1 docs/$$f.png; done
 	ffmpeg -y -v error -f rawvideo -pixel_format bgr0 -video_size 512x288 -framerate 15 -i build/tower.raw \
 	  -vf "split[p][q];[p]palettegen=max_colors=192[pal];[q][pal]paletteuse=dither=none:diff_mode=rectangle" -loop 0 docs/tower.gif
+
+.PHONY: parity
+build/parity: $(GAME) $(INC) tests/parity.f90 build/demo.inc
+	mkdir -p build/parity-modules
+	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/parity-modules -Ibuild -Jbuild/parity-modules $(GAME) tests/parity.f90 -o $@ $(SDL_LIBS)
+parity: build/parity
+	./build/parity
