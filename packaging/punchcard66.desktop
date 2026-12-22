@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=PUNCHCARD '66
-Comment=Repair the mainframe in twelve puzzle bays
+Comment=Explore 28 puzzle bays and programme machines with cards and paper tape
 Exec=/opt/punchcard-66/punchcard66
 Icon=punchcard66
 Terminal=false

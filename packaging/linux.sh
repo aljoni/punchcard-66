@@ -46,7 +46,7 @@ Maintainer: Alex <alex@vilvic.com>
 Depends: libc6 (>= 2.36), libx11-6, libxext6, libxrandr2, libxcursor1, libxi6, libxfixes3, libxkbcommon0
 Recommends: libwayland-client0, libpulse0 | libasound2
 Description: PUNCHCARD '66 puzzle platformer
- Restore twelve bays of a mainframe with programmable rails and magnetic cores.
+ Explore 28 bays and build digital machines with punched cards and paper tape.
  The simulation, graphics and synthesiser are written in Fortran.
 CONTROL
 dpkg-deb --root-owner-group -Zgzip --build "$deb" "/tmp/$name.deb"
