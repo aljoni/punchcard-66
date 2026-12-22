@@ -6,6 +6,10 @@ In Deck Designer, choose **Solve**. Pick **Any Completion**, **Include Tube** or
 
 Choose **Watch Computer** for a successful search. Space pauses, a full stop steps, arrows change playback speed, I shows controller inputs, a tap of R restarts the recording and Esc returns. Save the bay to retain that route alongside your creator recording. Use **Export Computer Run** before searching again to keep a separate copy. An unsuccessful or cancelled search leaves the previous checked route alone. A computer run never awards a best time, player tube or creator completion.
 
+## Paper machinery
+
+The search does not model a human choosing, punching and transferring paper. A paper design directs you to playtest. You can still complete and verify it yourself or share it unverified. Ordinary searches use the corrected moving platform collision code. Watching an archived solution preserves its earlier contact timing.
+
 ## How it searches
 
 [search.f90](../src/search.f90) keeps a binary heap of simulation snapshots, parent indices and controller segments. It starts at the real reset state. The search calls the same fixed-form `cycle` as the player, exploring left, neutral, right, jump and, when useful, one E pulse on the first tick for rails or nearby switches. Most segments last eight ticks. Standing still to wait for a lift can take 24. A branch stops at death or a win. It never moves an object directly.

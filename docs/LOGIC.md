@@ -67,6 +67,12 @@ Inputs A through D follow the terminal order, top to bottom when facing east. Ro
 | 42 | Buzzer | HIGH requests a synthesised tone from 80 to 1,600 Hz. Up to three voices sound together. Mute applies. |
 | 43 | OUT lock | Every such input must be HIGH in addition to normal exit requirements. |
 | 44 | Junction | Joins all connected wires without a stored state or delay. |
+| 45–46 | Card reader and punch | Read or perforate twelve rows at once. |
+| 47–48 | Tape reader and punch | Eight tracks on a finite reel or loop. |
+| 49–50 | Store and keypunch | Queue paper or make holes by hand. |
+| 51–52 | Card and tape supplies | Supply stock to the next machine. |
+
+For **Paper Machines** use the [terminal and timing reference](PAPER.md#contacts-and-timing). The four signal channels stay electrical. The two chute outlets carry physical paper. A signal can be shared with many gates. A card travels to one destination.
 
 For an active-low sensor, put NOT after it and allow one extra tick. Sixty ticks equal one second at normal speed. Counters, flip-flops and pulse devices remember the previous edge input even during reset. For a latch built from ordinary gates, try **Cross Coupled Memory**. Simultaneous changes in a feedback network can oscillate. Single-step to see why.
 

@@ -83,3 +83,15 @@ Full-size colour processing was expensive on the CPU. The final version diffuses
 Alex playtested v1.4.0 and asked to keep the full adjustment ranges alongside immediate Classic recovery. Final review found a few instructions that relied on colour alone. Monochrome screens now distinguish solid output pins from hollow inputs and describe the timing of Clock Skew by the beam going out. The display changes preserve the original level text in recordings and exports.
 
 A separate native Mac session exercised the selector, calibration view, mouse Apply, LCD playback and F12 recovery. The [test account](docs/TESTING.md) distinguishes local automation from personal playtesting. [Display Lab](docs/PHOSPHOR.md) includes the matching Interlock frames and the settings used to recreate the custom example.
+
+## v1.5.0 · The Paper Programming Update
+
+Alex's brief asked what it would mean to carry a programme across a factory, put it in a machine and see the machine respond. The distinction between the original Key Card and ordinary paper mattered. The Key Card still has one particular job. All 960 positions on another card belong to the player.
+
+OpenAI Codex implemented the Fortran media, keypunch, programmable devices, inventory, campaign, example machines, sounds, editor integration, interchange, recording, tests and capture routines under Alex's direction. ChatGPT contributed to the wider design and specification process described above. The local playtest candidate and measurements are engineering evidence. They do not represent an independent player assessment of puzzle balance.
+
+The first design question was ownership. A card moving from an input hopper into the head must have exactly one home. A copy in Deck Designer, by contrast, must be independent. A circular queue handles the common feed operation. Bulk duplication allocates the tray list once. This reduced a measured 2,048-reader duplication from about 50 ms to less than 1 ms on the development Mac. The [measurements](docs/PERFORMANCE.md) include the test conditions.
+
+The next question was time. With the bag open, a player should be able to read a card at leisure. Successful hand operations therefore take their own recorded step while transport clocks stand still. On a machine tick a punch sees the reader's old column. Both heads can advance together. A physical chute can cross the entire address space without changing the sampling order. Individual steps rewind through an inverse journal. A test on both Linux targets exposed a lost high bit on restoration of a full-width field. Whole 64-bit registers now bypass variable-width extraction.
+
+An external playtester also described an intermittent missed landing. A separate [comparison with v1.4.0](docs/LANDINGS.md) isolated a half-pixel crossing. Testing a more general collision rule showed that *Bus Arbiter* relied on the lift moving before the robot's fall. The final repair keeps that ordering and the one-way rails. Pre-existing lift recordings preserve the old contact rule. The original controller scripts and recordings used for comparison remain unchanged.

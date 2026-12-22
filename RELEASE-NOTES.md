@@ -1,33 +1,18 @@
-# PUNCHCARD '66 v1.4.0 — The Phosphor Update
+# PUNCHCARD '66 v1.5.0 — The Paper Programming Update
 
-Unit 06 has found the monitor store. Play all twenty challenges, design a bay or run a circuit through a screen of your choice. The original **Classic** picture remains the default.
+Punch two holes in a card and open a bridge. Build a machine that copies the card. Then change one wire and see what it prints.
 
-## Try it
+* **Eight new bays** bring the total to 28. Press **B** on the title screen for Paper Programming. Start with *First Impression*, learn to sort and duplicate cards, then bring both floors of *The Programme Room* online. Each bay has a vacuum tube, a personal best and a watchable solution.
+* **Carry the programme.** Press **B** in a paper bay to pause and open the bag. Stack, label, split and reorder 80-column cards. Punch eight-track tape, splice reels and make loops. In play, holes are permanent until you rewind or restart. The gold Key Card still unlocks OUT and powers rail A.
+* **Build a paper machine.** Deck Designer and Workbench gain readers and punches for cards and tape, a store, a keypunch and two supplies. Wire the individual rows and control pins. Route paper down chutes. Inspect the head while a machine runs. Ten editable machines include a traffic controller, a duplicator, a sorter and a tape organ.
+* **Rewind the whole operation.** Restoring a frame restores the drives and the paper. Recorded solutions include the operator's actions. Editing and browsing do not advance the machinery. The automatic solver cannot plan physical paper handling. Sharing unverified creations remains available.
+* **Share offline.** Export one stack or reel as `.p66paper`. Export a whole creation with its starting stock as a bay or deck. Earlier formats remain readable. Keep backups before editing with this version. Paper creations and new vertical-lift recordings require v1.5 or later.
+* **Landing correction.** A rising shuttle could pass a descending robot's feet in a single tick. It now catches the robot during that crossing. Older movies retain their original contact rule. Jump up through active A/B rails and shuttles as before. Land on top. Steel still blocks both ways.
 
-* Press **F3** or choose **Visual Effects** in F2 Settings. Try Soft Bloom, Colour CRT, Green or Amber Phosphor, Vintage Monochrome LCD, Early Colour LCD, Plasma, Vacuum Fluorescent or Modern LCD. Adjust a dial to create your own mix.
-* Press **P** for a calibration chart. Drag the divider across the jumping robot or press **S** for a split view. **C** compares with Classic.
-* Press **L** to separate Menus, Game, Designer and Workbench. Each remembers its own choice and Custom mix. **Enter** keeps the changes. **Esc** cancels. **F12** immediately restores all four profiles to Classic and resets their custom settings.
-* In monochrome Engineering view, drag from a solid output to a hollow input. Look for an X on blocked placements, corner dots on the map’s camera frame and lightning bolts on relays.
-* Watch the beam light up Interlock or follow the counter traces on an amber Workbench. Phosphors fade with elapsed display time. The passive LCD cells darken and clear at different rates. All effects are optional.
+## Installation and upgrades
 
-## Upgrading and comfort
+Choose the Windows x86-64 installer or standalone ZIP, the Apple Silicon app ZIP, or the Debian package or portable archive for Linux amd64 or arm64. Compare the download to `SHA256SUMS`. Extract a portable archive in full. Windows packages are unsigned. macOS uses an ad hoc signature without notarisation. SmartScreen or Gatekeeper may ask you to review the application.
 
-Back up your whole profile. Use the same storage mode as before. Replace the Mac application or portable game files, keeping `portable.flag` and `userdata/` where applicable. Run Windows Setup as the same user or upgrade the Debian package in place. Existing saves, decks, circuits, recordings and resolution preferences remain compatible. Only the local `phosphor.cfg` stores monitor choices. No new data travels with a shared level.
+Close the old copy before upgrading. Keep the same data location and retain any `portable.flag` and `userdata` directory. Paper Programming has a separate campaign record. Display Lab profiles, the original campaign, Logic Works and custom slots remain separate. **F12** restores Classic.
 
-For sharp text or fast motion, try Soft Bloom or Classic. There is no refresh flicker. Reduce trails with Afterglow, LCD Darken and LCD Lighten. Use Economy detail on slower machines. Fine patterns depend on output size and some colours merge on the passive LCD. See docs/PHOSPHOR.md for the full guide and gallery.
-
-## Choose your download
-
-- **Windows x86-64** — Run the per-user Setup executable or extract the Windows ZIP and open `punchcard66.exe` alongside its DLLs.
-- **macOS Apple Silicon** — Extract the ARM64 ZIP and open **PUNCHCARD '66.app**.
-- **Linux x86-64 or ARM64** — Choose `amd64` or `arm64`. Install the Debian package or extract the matching tarball and run `punchcard66` with its adjacent `lib` folder.
-
-Check downloads against `SHA256SUMS`. The Windows files are unsigned and may trigger SmartScreen. The Mac application is ad hoc signed and has no Developer ID or notarisation. Gatekeeper may block it. Linux requires a glibc 2.36+ desktop.
-
-## About this release
-
-All game code is Fortran, from the fixed-step simulation to the pixel renderer and original score. Alex (aljoni) directed and playtested the project. ChatGPT supported planning and review. OpenAI Codex using GPT-6.3 Astra (Extra High reasoning) generated the original implementation, art and audio routines, levels, tests, packaging and documentation. Codex implemented Deck Designer, the solver and Logic Works, including the Workbench, display changes and tests. Codex implemented Extended Address Space and its verification tools, followed by the Fortran display pipeline, Display Lab, visual captures and tests in this update. See DEVELOPMENT.md in the source for the full account.
-
-The project source archive contains build instructions, the original brief, test methods and platform guides. The separate runtime source tar provides corresponding third-party materials. Neither source download is needed to play.
-
-This is a source-available release under the PUNCHCARD '66 Non-Commercial Licence 1.0. Free non-commercial forks and monetised gameplay videos, streams and editorial coverage are welcome. Commercial distribution of the game requires prior written permission. Read LICENSE, in particular section 3A, and the separate third-party notices.
+The game and editor remain entirely Fortran. The source is available under the PUNCHCARD '66 Non-Commercial Licence 1.0. Section 3A permits monetised recordings and editorial coverage. Bundled libraries retain their own terms. See the README for development credits, the field manual and platform instructions.

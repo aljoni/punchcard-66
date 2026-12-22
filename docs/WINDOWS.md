@@ -1,4 +1,4 @@
-# Windows x86-64 • v1.4.0
+# Windows x86-64 • v1.5.0
 
 ## Install or extract
 
@@ -53,6 +53,8 @@ Setup labels the required component **Game (required)**. Its description explain
 Both Windows editions include LICENSE, NOTICE and THIRD-PARTY.md. The original game uses the PUNCHCARD '66 Non-Commercial Licence 1.0. The runtime licences remain separate.
 
 ## Phosphor verification
+
+For the v1.5.0 upgrade check, also supply `PC66_V140_ZIP` pointing to the verified v1.4.0 Windows ZIP. The test instance retains a synthetic monitor profile along with campaigns and creations.
 
 Use `PC66_V130_ZIP` with the released v1.3.0 portable ZIP alongside the earlier versions before building with `--with-tests`. Run the isolated verifier to test the new Lab and check that the old display configuration and extended deck including recordings survive Setup, reinstall and removal. The default is Classic. Press F3 to experiment or F12 to reset the four local profiles.
 

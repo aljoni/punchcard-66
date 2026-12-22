@@ -65,6 +65,8 @@ program pressroom
               call photo('lcd',6);call photo('vfd',9)
               call photo('green',4);call photo('plasma',8);call photo('soft',2)
               call photo('modern',10);call photo('early',7)
+              desk_fx%own=cards(:,9);desk_fx%own(22)=7
+              call photo('custom',custom_slot)
               call paper_action(37);call photo('zoom',1)
            else
               call paper_action(37);call paper_action(37);call photo('tape',1)

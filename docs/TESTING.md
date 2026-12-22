@@ -8,6 +8,30 @@ The route generator in `tests/pilot.f90` starts each room at its regular spawn. 
 
 The resulting `build/demo.inc` stores runs of button states. The low bits encode direction plus one, jump and exchange. The remaining bits encode duration in ticks. The tests first play these records through H, check that observing them earns nothing, then check restoration of all thirty registers, the clock and the history pointer. A second pass feeds the recorded buttons into the ordinary player input handler and checks the score, transition and completion screen.
 
+## Paper Programming · v1.5.0
+
+Use a fresh source tree and run `make test test-storage`. The test programmes create their own levels, live inventories and synthetic profiles. A single complete run counts **76,633 checks**, with the 6,468 expanded state comparisons, storage and search exercises reported separately.
+
+| Suite | Checks per target |
+| --- | ---: |
+| Original controller, rendering and sound | 22,149 |
+| Interchange | 8,120 |
+| Designer | 153 |
+| Logic Works | 11,281 |
+| Extended world | 6,592 |
+| Hold to reset | 28 |
+| Display Lab | 952 |
+| Paper Programming | 9,475 |
+| Platforms and archived movies | 17,883 |
+
+The negative test for an unknown component now uses the first index beyond the device table. Its former value, 45, is a real card reader. The interchange truncation loop tests three more prefixes because the last template with a solution now uses format 4. The 7,916 original ticks and controller scripts are unchanged.
+
+* `tests/paper.f90` exercises hole packing, ordered queues, full-length tape, splicing, edge controls, blockage, feeds, sorting, copying across two million cells, rewind, checkpoint restoration, previews, UI, save/load, media interchange and corrupted inputs. It paints the Bag, Keypunch and Pins views in ten presets and a custom configuration, checks scaled pointer mapping and verifies independent tray copies. `tests/landings.f90` covers [the lift and one-way rail report](LANDINGS.md).
+* The eight recorded paper solutions take 217, 216, 193, 341, 289, 326, 386 and 782 elapsed steps respectively (2,750 in total). Each wins with its tube on independent playback. Verification replays recorded inputs, including 17 hand transactions in all. H restores the interrupted session. No solver completion is claimed for paper.
+* For interchange run `./build/paper --send programmes.p66deck stack.p66paper` and transfer both files to another platform. Run `./build/paper --receive programmes.p66deck stack.p66paper`. Compare the re-export with the originals. Include the two-way check for the old facility fixture and the `--trace` comparison described in the landing notes.
+* The packaged `--logic-smoke` test exercises scaled input in the application, including the last column, the twelfth terminal and physical punching followed by rewind. The Mac window and Linux virtual displays use automated events. Windows checks use the dummy drivers. Real keyboard feel, manual native file dialogues, hardware audio, readability on different monitors and puzzle difficulty need human review.
+* Recreate the silent recordings and PNGs with `bash tools/pressroom.sh`. It uses synthetic sessions, the actual Fortran renderer and timestamps four simulation ticks apart for display decay. Allow 3 GB free for raw frames. See [Performance](PERFORMANCE.md) for the benchmark methods.
+
 ## The Phosphor Update · v1.4.0 local verification
 
 The local package runs from clean source retained the six earlier suites (48,320 counted checks) and added 952 optical checks, for **49,272 checks on each target**. The table lists additional comparisons and checks separately. Each platform also passed the read-only storage case, the packaged controller, editor and circuit exercises and the new Display Lab test. The twelve original and eight Logic Works routes and both playable facility recordings still pass. The extended facility export matched the v1.3 fixture byte for byte across all four targets.

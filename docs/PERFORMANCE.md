@@ -1,5 +1,41 @@
 # Circuit scale and display measurements
 
+## Paper Programming · v1.5.0
+
+Build with `make build/feedrate`. Run `./build/feedrate` and `./build/feedrate --edit`. These are elapsed times with the optimised Fortran build. Each row times encoding and parsing in memory, then 160 live ticks including rewind bookkeeping, then 30 software redraws of the last state after a warm-up. The harness rewinds all 160 ticks. Disk I/O, SDL presentation and physical display latency are outside the measurement. Short runs are sensitive to scheduling and other work on the machine.
+
+### A bank of twelve-channel copiers
+
+One reader and one punch per lane, with a card at each head. All twelve row signals travel to the punch. On an M2 Max, mean tick time for 1, 32, 256, 1,024 and 2,048 lanes was 0.19, 3.28, 24.64, 98.92 and 199.68 µs. The table uses 2,048 lanes. The ordinary separation is 16 cells.
+
+| Local environment | Mean / worst tick µs | Draw µs | Encode / parse ms |
+| --- | ---: | ---: | ---: |
+| Apple Silicon native | 200 / 434 | 941 | 47 / 32 |
+| Windows x86-64 guest, native instructions | 763 / 3,413 | 1,544 | 196 / 79 |
+| Debian ARM64 in ARM64 VM | 194 / 352 | 957 | 39 / 27 |
+| Debian x86-64 emulated | 275 / 584 | 1,379 | 54 / 31 |
+| Apple Silicon, two million cells apart | 195 / 393 | 1,029 | 47 / 32 |
+
+Both spans had 655,360 bytes of raw media, 29,491,200 bytes of packed signal history and 8,060,928 bytes charged to the paper journal after the sample. This accounting excludes container and allocator overhead. Text grew from 2,089,838 to 2,100,078 bytes because the addresses have more digits. The Mac run with 2,048 sorters and two destinations each averaged 235 µs per tick, peaking at 1,484 µs. Its packed history used 44,236,800 bytes and the journal charged 98,304 bytes. Some machines finish their programme during the sample.
+
+The 32,768-card stack occupied 5,242,880 bytes of hole data and 10,485,964 bytes as a complete text bay. Encoding and parsing took 111 and 132 ms on the Mac. For a loop of 1,048,575 frames the corresponding figures were 1,048,575 bytes, 2,097,355 bytes and 22 and 26 ms. Peak resident memory across the whole Mac feedrate process was 174 MiB. It includes the editor, codec temporaries and history.
+
+Duplicating a selection of 2,048 stocked readers used to resize the tray list once per reader during development. Reserving the batch and filling the remapped entries took the mean from 49.74 to 0.78 ms over five copies on this Mac. Undo took 0.22 ms in both samples. This compares two builds of v1.5.
+
+### Repeating existing workloads
+
+`make scale display-bench` on the released v1.4.0 and the candidate, on the same Mac. Values are medians of the means from three alternating runs, in µs. The last two rows measure CPU redraws with Colour CRT.
+
+| Workload | v1.4.0 | v1.5.0 |
+| --- | ---: | ---: |
+| 65,536 idle devices | 479 | 526 |
+| 65,536 dense, 262,144 leads | 628 | 680 |
+| 65,536 memory | 657 | 678 |
+| Interlock at 1024 × 576 | 1,896 | 1,814 |
+| Clock District at 1920 × 1080 | 5,663 | 5,486 |
+
+The large board samples cost an extra 21–52 µs per tick. Inspection found the paper pass is gated on the presence of stations. Existing boards retain the narrow pin bank. Pin addressing now uses the board's stride and packing handles full transport words. These timings do not isolate the cost of either change. The dense sample still uses about 4% of a 60 Hz tick for the circuit test alone. Peak resident memory for a separate full scale pass measured 323 and 314 MiB respectively. These short local samples cannot predict sustained frame rates or establish a general rendering speed-up.
+
 ## Display Lab · v1.4.0
 
 Run `make display-bench`. The Fortran photometer paints Interlock at 512 × 288 and repeats the test with the Clock District Workbench at 1024 × 576, 959 devices and two probes. The latter is a live panel held at the same state after 150 steps. Each measurement times 18 redraws after three warm-ups. It includes the base renderer and CPU processing. It excludes simulation, texture upload, presentation, worker launch and recalculating the glass when changing size or settings. A 60 Hz frame has about 16.67 ms for **all** work.

@@ -6,7 +6,7 @@ mkdir -p build/paper-gallery
 ./build/pressroom
 ./build/pressroom motion
 in=(-f rawvideo -pixel_format bgr0 -video_size 1024x576 -framerate 15)
-for file in front paper floor generation plant machines stack bag blank key load pins card crt amber green lcd vfd soft plasma modern early zoom tape board0{1..9} board10 stock04 stock05 stock07; do
+for file in front paper floor generation plant machines stack bag blank key load pins card crt amber green lcd vfd soft plasma modern early custom zoom tape board0{1..9} board10 stock04 stock05 stock07; do
     ffmpeg -v error -y "${in[@]}" -i "build/$file.raw" -frames:v 1 -compression_level 9 "build/paper-gallery/$file.png"
 done
 for file in programme machine04 machine07 punching; do

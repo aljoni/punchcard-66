@@ -2,19 +2,35 @@
 
 # PUNCHCARD '66
 
-A puzzle platformer inside a 1960s mainframe. **Repair twelve bays, tackle eight Logic Works challenges, then build your own. Every pixel, jump and note programmed in Fortran.**
+A puzzle platformer inside a 1960s mainframe. **Explore 28 bays, punch a programme and build your own machinery. Every pixel, jump and note programmed in Fortran.**
 
 > **How this game was made**
 >
-> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the offline solver and Logic Works in Fortran, including the circuit simulation, Workbench, display settings and tests. Codex implemented the new world, editor and test code for Extended Address Space as well. For The Phosphor Update, Codex built the display simulations, calibration tools and verification suite. [Read the development account](DEVELOPMENT.md).
+> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the offline solver and Logic Works in Fortran, including the circuit simulation, Workbench, display settings and tests. Codex implemented the new world, editor and test code for Extended Address Space as well. For The Phosphor Update, Codex built the display simulations, calibration tools and verification suite. For Paper Programming, Codex implemented the media, machines, campaign, tests, landing correction and documentation. [Read the development account](DEVELOPMENT.md).
 
-[Play](#download-and-play) · [Display Lab](docs/PHOSPHOR.md) · [World map](docs/ADDRESS-SPACE.md) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
+[Play](#download-and-play) · [Paper Programming](docs/PAPER.md) · [Display Lab](docs/PHOSPHOR.md) · [World map](docs/ADDRESS-SPACE.md) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
 The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 is small enough to climb inside.
 
 ![Unit 06 jumps between platforms, collects the card and restores Cold Start](docs/play.gif)
 
-Recover each bay's punched card, rewire its platforms and reach the **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every original bay has an optional vacuum tube to collect and a personal best to beat.
+Recover each bay's gold Key Card, rewire its platforms and reach the **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every original bay has an optional vacuum tube to collect and a personal best to beat.
+
+## The Paper Programming Update · v1.5.0
+
+**Try it in two holes.** Press **B** on the title screen, then open *Key Punch*. On the keypunch beside Unit 06, punch rows **12** and **0** in the first column. Put the card into the reader's head. Watch the bridge appear.
+
+![Unit 06 punches two holes, loads a card and crosses the bridge in Key Punch](docs/punching.gif)
+
+Take a shift in **eight new bays**. Feed an ordered stack, sort the mail and make a machine print the very card you need. Hold Z to see the holes close up again. Press H to follow a recorded solution.
+
+| 80 columns · 12 independent signals | A loop of eight-track tape |
+| --- | --- |
+| ![Card with a diagonal lamp pattern in the keypunch](docs/paper-card.png) | ![Paper loop at four times magnification](docs/paper-tape.png) |
+
+**Deck Designer → Workbench → Paper Machines** opens ten examples you can take apart. Change the lights at a junction, invert a copy one row at a time or write a tune for the tape organ. A punched hole makes a signal. The wiring decides what that signal means.
+
+[Start with the field manual](docs/PAPER.md) · [Build a duplicator](docs/PAPER.md#2--duplicate-a-card) · [Share a programme](docs/PAPER.md#share-offline)
 
 ## The Phosphor Update · v1.4.0
 
@@ -60,7 +76,7 @@ Keep the original screen for precise editing, put green phosphor on the title re
 
 ![Unit 06 operates a switch and crosses a powered bridge in Patch Tuesday](docs/logic.gif)
 
-**Deck Designer → Workbench** gives you a blank sheet and ten editable machines. Connect a NOT gate to itself, pause and advance one tick at a time. Wire the result to a counter. Add lamps or a buzzer. There are 44 components and four wire channels, and you can rewind the entire circuit. Share a creation without a robot, exit or completion test.
+**Deck Designer → Workbench** gives you a blank sheet, ten logic examples and ten paper machines. Connect a NOT gate to itself, pause and advance one tick at a time. Wire the result to a counter. Add lamps or a buzzer. There are 52 components, four electrical channels and separate paper chutes, and you can rewind the entire circuit. Share a creation without a robot, exit or completion test.
 
 | Wire a counter | Watch its outputs |
 | --- | --- |
@@ -90,7 +106,7 @@ Choose **Deck Designer → Start Guided Build**. Unit 06 walks you through your 
 
 ## Download and play
 
-In **Releases**, choose **PUNCHCARD '66 v1.4.0 — The Phosphor Update** and expand **Assets**. The source archives are for developers. Players need one of the following downloads.
+Choose the version you want under **Releases** and expand **Assets**. This branch describes v1.5.0. Older versions lack the paper desk. The source archives are for developers. Players need one of the following downloads.
 
 | System | Download | Start the game |
 | --- | --- | --- |
@@ -129,7 +145,7 @@ These native window captures show earlier builds with the old R hint. Hold R for
 | Left / Right or A / D | Move. Walk into a striped core to push it. |
 | Space, Up or W | Jump. Tap for a short hop or hold for maximum height. |
 | E or X | After picking up the card, exchange the A and B rails. Works in midair. |
-| Z | Hold to rewind the last 15 seconds at triple speed. The bar above the instructions shows stored history. |
+| Z | Hold to rewind up to 15 seconds at triple speed. The bar above the instructions shows stored history. |
 | Hold R for 0.75 seconds | Restart the current bay from the entrance, clearing its clock and checkpoint. Release early to cancel. |
 | H | Watch this bay's solution when available. H or Esc returns to your original position. |
 | Esc | Pause or go back. Choose **Title Screen** in the original campaign or **Leave Bay** in a custom run. |
@@ -140,6 +156,7 @@ These native window captures show earlier builds with the old R hint. Hold R for
 | F9 / Home / Shift+Home | Open the Address Map, return to zero or find the spawn on a creation. |
 | F / Shift+F at the desk | Fit the creation or selection. Use Ctrl or Command with G to jump to a cell or F to find a chip. |
 | F11, or F outside the editor | Preview borderless fullscreen or windowed mode. Drag the window edge to resize. |
+| B | Open Paper Programming from the title screen or the paper desk in a paper creation. |
 | L | Open Logic Works from the title screen or change circuit visibility in a wired bay. |
 | E | Operate a nearby switch or button. A collected card also changes rail phase. |
 | P / F5 | In the designer, change layers or run the creation. In a live Workbench, P pauses and F5 returns to editing. |
@@ -206,16 +223,18 @@ For distributions without SDL3, `make linux-amd64` or `make linux-arm64` uses Do
 ## Tests and architecture
 
 * `make test` retains the 22,149 original checks. The controller plays 7,916 ticks of recorded inputs across all 12 bays, collecting all 12 tubes. The tests also check collisions, rewind, solution playback, rendering and audio synthesis.
-* The same target runs 8,117 interchange checks and 153 editor checks, plus a blind [19-bay search benchmark](docs/SOLVER.md). It compares all thirty simulation registers on every original campaign tick after a save and reload.
+* The same target runs 8,120 interchange checks and 153 editor checks, plus a blind [19-bay search benchmark](docs/SOLVER.md). It compares all thirty simulation registers on every original campaign tick after a save and reload.
 * Logic Works adds 11,281 checks in the measured full run, including gate tables, feedback, the reference evaluator, restored circuit states, legacy creations, all eight challenges and display-independent playback. `make logic-art` regenerates the circuit images and animations. `make scale` measures the circuit engine.
 * Extended Address Space adds 6,592 checks covering sparse coordinates, checkpoints, legacy data, the four examples and display-independent replay. The same run includes 28 hold-to-reset checks and 6,468 comparisons of complete machine state. `make distance` compares four separations. `make world-art` captures the new screens and gameplay clip.
 * Display Lab adds 952 checks to `make test`. Use `make display-bench` for CPU stage timings. With FFmpeg installed, `bash tools/museum.sh` captures the gallery and comparison animation. Pass a destination directory to keep the extended PNG and MP4 collection too. Allow 3 GB of scratch space.
+* Paper Programming adds 9,475 checks. Run `make build/feedrate && ./build/feedrate` to [measure transport and storage costs](docs/PERFORMANCE.md). Run `bash tools/pressroom.sh` with FFmpeg to record the new screens and films.
+* A further 17,883 checks exercise [moving lifts, rail exchanges and archived recordings](docs/LANDINGS.md).
 * `make test-storage` exercises isolated synthetic profiles, migration, corrupt data, portable mode and failed writes.
 * `make smoke` opens a short automated game session, resizes the window and checks playback and pause without loading your campaign. [Test methods and manual checks](docs/TESTING.md)
 * `make designer-art` regenerates the editor stills and demonstration.
 * `make art` regenerates the banner, six game views and short animation with Fortran and FFmpeg. `make preview` encodes a longer video with the original soundtrack. Allow 1 GB of scratch space.
 
-The 60 Hz simulation combines thirty original registers with a packed circuit tape. Fortran draws the Classic camera and a resizable editor surface and synthesises *Night Shift* at 48 kHz. SDL3 presents frames, reports input and plays the samples.
+The 60 Hz simulation combines thirty original registers with a packed circuit tape and a reversible journal of changes to paper. Fortran draws the Classic camera and a resizable editor surface and synthesises *Night Shift* at 48 kHz. SDL3 presents frames, reports input and plays the samples.
 
 The fixed-form code borrows numbered loops, `COMMON`, `EQUIVALENCE` and computed `GO TO` from the punched-card era. It also uses FORTRAN 77 and later features. Modern modules, array operations and `ISO_C_BINDING` keep the platform interfaces in Fortran too. [Architecture, standards and source inventory](docs/ARCHITECTURE.md)
 

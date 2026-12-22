@@ -6,6 +6,11 @@ A native GNU Fortran main program owns the window loop. It pumps SDL3 events, ad
 
 | Source | Responsibility |
 | --- | --- |
+| `src/paper.f90`, `src/transport.inc` | Packed holes, queues, feeder arbitration, clock edges and inverse operations |
+| `src/handling.inc`, `src/paper_format.inc` | Reach and access rules, recorded transactions and the media codec |
+| `src/stock_controls.inc`, `src/stock_screen.inc`, `src/cabinets.inc` | Keypunch, inventory, terminal selection and live machinery |
+| `src/printshop.inc`, `tools/pressroom.f90` | Paper campaign, example machines and capture operator |
+| `tests/paper.f90`, `tests/feedrate.f90`, `tests/landings.f90` | Paper operations, transport costs and [platform experiments](LANDINGS.md) |
 | `src/address.f90` | Signed cell conversion, packed cell keys, sparse terrain and flags |
 | `src/navigation.f90`, `src/survey.inc` | Coordinate entry, labelled regions, device search, live map and wire tracing |
 | `src/facilities.inc`, `tests/world.f90`, `tests/distance.f90` | Four tours, independent playback, screenshot driver and gap benchmark |
@@ -53,7 +58,7 @@ On wired boards `clock_board` samples pre-motion contacts and the E pulse, evalu
 
 The classic board spans 32 columns by 16 rows of 16 pixels. Bounded custom boards can extend to 64 columns. Two rows are reserved above the working area. Coordinates count sixteenths of a pixel. Positive Y points down. Positions refer to the centre of an object's feet. The robot's collision box is 12 × 16 pixels. Its antenna and decorative edges extend beyond the box. A full jump covers 840 fixed-point units, or 52.5 pixels, just over three tiles. A grounded push caps the robot at one pixel per tick.
 
-Steel and belts reject penetrating rectangles using half-open edges. The vertical sweep picks the first crossed support. A/B rails and shuttles only catch downward motion. A rail swap can happen during a jump, and a core falls when its rail switches off. The simulation uses integers throughout, so the recordings have the same contact timing on the two CPU architectures.
+Steel and belts reject penetrating rectangles using half-open edges. The vertical sweep picks the first crossed support. A/B rails and shuttles are one-way. A rising top crossing non-rising feet also counts as a landing. The [lift regression](LANDINGS.md) explains the tick ordering and older movies. A rail swap can happen during a jump, and a core falls when its rail switches off. The simulation uses integers throughout, so the recordings have the same contact timing on the two CPU architectures.
 
 ## Addressing and views
 
@@ -67,11 +72,19 @@ The desk caches the mounted layout and validation between changes. Picking uses 
 
 The original deck occupies `/wiring/`. The base simulation uses thirty default integers in `/cpu/`. An EQUIVALENCE declaration exposes the same storage as `regs(30)`. Capturing one step copies all thirty words. With the supplied compiler settings, 900 snapshots consume 108,000 bytes. Rewinding restores the local clock, platform positions derived from that clock, switches, core velocities, collectibles and jump state together.
 
-Wired boards store a separate packed tape. Each field occupies 1–60 consecutive bits within a 64-bit word. Fields include clock phase, delay history, actuator clocks and previous inputs. Restoring fields rebuilds nets, motors, locks and driven tiles. The wiring map, component configuration and renderer stay outside snapshots. The [resource measurements](PERFORMANCE.md) give tape depth for each workload.
+Wired boards store a separate packed tape. Ordinary fields occupy 1–60 consecutive bits within a 64-bit word. Each paper drive takes one complete word, copied directly to preserve bit 63 across compilers. Fields include clock phase, delay history, actuator clocks and previous inputs. Restoring fields rebuilds nets, motors, locks and driven tiles. The wiring map, component configuration and renderer stay outside snapshots. The [resource measurements](PERFORMANCE.md) give tape depth for each workload.
 
-An expanded board adds three fall accumulators per frame in a separate 10,800-byte ring. A flag holds one copy of the registers, fall counters and current device words. Activating a different flag resets the ring origin. Watching a run saves and restores the active flag as well. Expanded playable circuits use a uniform 8 MiB packed tape allowance for cross-machine replay. Workbench retains its configurable allowance. The board geometry, view, labels and connection graph never enter the ring.
+An expanded board adds three fall accumulators per frame in a separate 10,800-byte ring. A flag holds one copy of the registers, fall counters and current device words. Activating a different flag resets the ring origin. Watching a run saves and restores the active flag as well. Expanded playable circuits and playable paper bays use a uniform 8 MiB packed tape allowance for cross-machine replay. Workbench retains its configurable allowance. The board geometry, view, labels and connection graph never enter the ring.
 
 The score clock, campaign progress and audio stream remain outside the tape. H saves one extra snapshot, resets the current room and consumes the compressed input stream from the build. The observer can leave playback early. Either way the prior snapshot and history survive. Tests verify that a demonstration cannot improve a stored score.
+
+## Physical paper
+
+A starting consignment belongs to a stable component ID and lane or a bag pocket. Installation creates separate live stock. A card stores 120 bytes of holes and 40 bytes of name and label. FIFO queues use circular indexing and grow geometrically. Reading a column, moving a head and feeding one card do not require a copy of the stack. A tape position directly indexes one byte. Whole-stack transformations, splices and snapshots of edited designs can copy data.
+
+The net compiler keeps physical chutes out of electrical union-find. It orders stations by stable ID. On a tick all devices see the previous nets. Head operations precede deliveries, so a newly delivered card cannot make a second hop during that tick. See the [pin reference](PAPER.md#contacts-and-timing). The live 64-bit word carries outputs, remembered edges, transport state, offset and drive phase. Wire length and camera visibility have no timing effect.
+
+The circuit tape saves head state. A second journal, indexed by the same rewind slot, stores inverse moves, old hole masks or changed bundles for larger edits. Restoring first undoes physical transactions and then restores the board. Flags and suspended sessions retain independent stock. The editor counts stock towards its undo budget. A hand action is a recorded input. The bay clock charges one step but the mechanics wait while the desk is open. Replaying validates the same access rules, starting state and exact event order.
 
 ## From punched card to running machine
 
@@ -129,14 +142,14 @@ All game implementation is Fortran. Run `make count` for physical lines, includi
 
 | Source category | Files | Lines |
 | --- | ---: | ---: |
-| Fixed-form game and includes | 7 | 1,115 |
-| Free-form game and includes, with bindings | 34 | 11,112 |
-| Fortran tests and route generator | 14 | 2,755 |
-| Fortran artwork and capture tools | 5 | 417 |
-| **All Fortran** | **60** | **15,399** |
-| Shell scripts | 8 | 606 |
-| Makefile | 1 | 216 |
-| PowerShell | 1 | 214 |
+| Fixed-form game and includes | 7 | 1,146 |
+| Free-form game and includes, with bindings | 42 | 13,916 |
+| Fortran tests and route generator | 17 | 3,666 |
+| Fortran artwork and capture tools | 6 | 555 |
+| **All Fortran** | **72** | **19,283** |
+| Shell scripts | 9 | 678 |
+| Makefile | 1 | 231 |
+| PowerShell | 1 | 228 |
 | NSIS | 1 | 235 |
 | Windows resources | 1 | 36 |
 | Dockerfile | 1 | 20 |

@@ -20,9 +20,15 @@ The game creates required folders as needed. A fresh profile contains these file
 | `settings.cfg` | Sound on or off. |
 | `migration.done` | Records that normal startup has handled legacy data. Leave it in place when resetting the campaign. |
 
+## Paper Programming
+
+`decks/paper-works.p66` holds the new series, including its own resume point, times, tubes and recordings. Keep this file, any `.bak` and the rest of `decks/` together. Designs and recovery files include the starting pockets and machine contents. An unsaved running experiment lives in memory. Export a changed stack or reel as `.p66paper` from the paper desk to keep it, then import it in Edit. Exports can include typed names and notes. Check them before sharing.
+
+Older games cannot read format 4. Keep an earlier copy if you will need to go back. Loading a pre-v1.5 vertical shuttle movie retains its original contact timing. New play uses the corrected landing rule.
+
 ## Logic Works and the display
 
-The eight new challenges have their own `decks/logic-works.p66`. It holds the campaign resume point, bests, tubes and recordings separately from both personal slots and the original campaign. Workbench designs share the normal library and recovery mechanism. Keep a copy of your v1.1 library before upgrading. A v1.1 reader cannot open wired slots. Unwired creations still use the old format.
+The eight new challenges have their own `decks/logic-works.p66`. It holds the campaign resume point, bests, tubes and recordings separately from both personal slots and the original campaign. Workbench designs share the normal library and recovery mechanism. Keep a copy of your v1.1 library before upgrading. A v1.1 reader cannot open wired slots. Simple bounded unwired creations without new lift recordings still use the old format.
 
 `display.cfg` sits beside `settings.cfg`, including in portable mode. Only confirmed changes are written. It contains A followed by six digits for display mode, window preset, game preset, editor preset, UI size and presentation. They are one-based choices in menu order. Missing or malformed settings fall back to Classic. If a monitor change makes the game hard to see, close it and move just this file aside. Machine resource budgets are local environment settings and never travel with exports.
 
