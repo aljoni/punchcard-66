@@ -179,7 +179,7 @@ contains
     if(from_here) then
        sx=gx*tile+128; sy=(gy+1)*tile
     endif
-    call begin_tape
+    call begin_tape;hand_count=0
     if(memory_error)then
        call tell('NO SPACE FOR REWIND / SAVE BEFORE RUNNING');return
     endif
@@ -234,6 +234,7 @@ contains
     personal_best=.false.
     if(.not.from_here.and.elapsed<=max_ticks) then
        r%keys=captured(:elapsed)
+       if(hand_count>0)r%events=hand_log(:hand_count)
        if(.not.check_route(sheet%plan,r)) then
           call tell('COULD NOT REPRODUCE RUN / RETRY FROM START')
        else if(testing) then

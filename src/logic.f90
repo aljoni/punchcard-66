@@ -2,6 +2,7 @@
 ! A socket is a physical junction. Wire crossings between sockets are insulated.
 module logic
   use address_space
+  use paper_stock
   implicit none
   include 'machine.inc'
   integer,parameter :: chips=131072,leads=524288
@@ -13,13 +14,14 @@ module logic
        g_high=19,g_low=20,g_key=21,g_button=22,g_plate=23,g_body=24,g_core=25,g_socket=26,g_tube=27, &
        g_card=28,g_ray=29,g_near=30,g_door=31,g_bridge=32,g_floor=33,g_lift=34,g_belt=35,g_beam=36, &
        g_spike=37,g_lamp=38,g_rgb=39,g_digit=40,g_panel=41,g_tone=42,g_exit=43,g_joint=44
-  character(13),parameter :: device(44)=[character(13)::&
+  character(13),parameter :: device(52)=[character(13)::&
        'AND','OR','NOT','NAND','NOR','XOR','XNOR','BUFFER','TOGGLE','SR LATCH','D FLIP FLOP','DELAY',&
        'CLOCK','TIMER','PULSE','RISING EDGE','FALLING EDGE','COUNTER','HIGH','LOW','SWITCH','BUTTON',&
        'PLATE','UNIT SENSOR','CORE SENSOR','SOCKET SENSOR','TUBE SENSOR','CARD SENSOR','LIGHT CURTAIN',&
        'PROXIMITY','DOOR','BRIDGE','PLATFORM','SHUTTLE DRIVE','TAPE DRIVE','LASER','HOT TILE','LAMP',&
-       'COLOUR LAMP','HEX DIGIT','BIT PANEL','BUZZER','OUT LOCK','JUNCTION']
-  character(64),parameter :: legend(44)=[character(64)::&
+       'COLOUR LAMP','HEX DIGIT','BIT PANEL','BUZZER','OUT LOCK','JUNCTION',&
+       'CARD READER','CARD PUNCH','TAPE READER','TAPE PUNCH','STORE','KEYPUNCH','CARD SUPPLY','TAPE SUPPLY']
+  character(64),parameter :: legend(52)=[character(64)::&
        'ALL INPUTS HIGH','ANY INPUT HIGH','REVERSES THE SIGNAL / TRY WIRING BACK TO ITSELF',&
        'LOW WHEN ALL INPUTS HIGH','HIGH WHEN ALL INPUTS LOW','ODD NUMBER OF HIGH INPUTS','EVEN NUMBER OF HIGH INPUTS',&
        'COPIES A SIGNAL AFTER ONE TICK','A RISING EDGE FLIPS Q / B RESETS','A SETS / B RESETS AND WINS TIES',&
@@ -35,7 +37,15 @@ module logic
        'HIGH FIRES ALONG ARROW FOR RANGE TILES','HIGH MAKES THIS TILE LETHAL',&
        'LIGHTS WHEN HIGH','A RED / B GREEN / C BLUE','SHOWS HEX 0 TO F / A IS BIT 0',&
        'FOUR LIGHTS / A IS BIT 0','HIGH PLAYS A TONE / PITCH IN HZ','ALL LOCKS MUST BE HIGH TO OPEN OUT',&
-       'ZERO DELAY / JOIN AND BRANCH ANY NUMBER OF LEADS']
+       'ZERO DELAY / JOIN AND BRANCH ANY NUMBER OF LEADS',&
+       '12 OUTPUTS FROM ONE COLUMN / B FOR THE HOPPER AND PIN LIST',&
+       '12 INPUTS / FIRE ADDS HOLES WITHOUT ERASING',&
+       '8 OUTPUTS AND A SPROCKET / LOOPS RETURN TO THE FIRST FRAME',&
+       'RECORD EIGHT SIGNALS AT ONCE / STEP TO THE NEXT FRAME',&
+       'STORE OR FEED MEDIA / EJECT SELECTS CHUTE A OR B',&
+       'MANUAL PUNCH AND TAPE SPLICER / STAND NEARBY AND PRESS B',&
+       'BLANK CARDS / STOCK THE TRAY OR ENABLE FREE SUPPLY',&
+       'BLANK TAPE / STOCK THE TRAY OR ENABLE FREE SUPPLY']
   type chip
      integer :: id=0,k=0,x=0,y=0,rot=0,arg=1,duty=1,initial=0
   end type
@@ -48,10 +58,12 @@ module logic
      integer :: n=0,m=0,serial=1,cols=0,rows=14
      type(chip),allocatable :: c(:)
      type(lead),allocatable :: l(:)
+     type(consignment),allocatable :: stock(:)
   end type
   type gridmap
      integer,allocatable :: net(:),a(:),b(:)
-     integer :: motor(2)=0
+     integer :: motor(2)=0,bank=4
+     integer,allocatable :: stations(:),chute(:,:)
   end type
   type(patch),save :: rack
   type(gridmap),save :: wiring_map
@@ -60,6 +72,7 @@ module logic
   integer :: layer=1
   logical,save :: interlock=.true.
 contains
+  include 'transport.inc'
   function standard_chip(k,x,y) result(p)
     integer k,x,y
     type(chip) p
@@ -95,6 +108,8 @@ contains
        maximum=3600
     case(g_ray,g_near,g_beam)
        maximum=64
+    case(g_reader:g_coil)
+       maximum=3600
     case(g_tone)
        maximum=1600
     end select
@@ -111,6 +126,9 @@ contains
        inputs=3
     case(g_digit,g_panel)
        inputs=4
+    case(g_reader:g_coil)
+       inputs=5
+       if(p%k==g_punch.or.p%k==g_tpunch)inputs=6+channels(p%k)
     case(g_high:g_near)
        inputs=0
     end select
@@ -119,6 +137,7 @@ contains
     type(chip) p
     outputs=merge(1,0,p%k<g_door.or.p%k==g_joint)
     if(p%k==g_count) outputs=p%arg
+    if(p%k>=g_reader)outputs=channels(p%k)+8
   end function
   subroutine configure_budget
     character(16) value
@@ -250,6 +269,10 @@ contains
     type(chip) p
     initial_limit=0
     select case(p%k)
+    case(g_reader:g_tpunch)
+       initial_limit=4*merge(80,max_roll,channels(p%k)==12)-1
+    case(g_bin:g_coil)
+       initial_limit=3
     case(1:11,g_key)
        initial_limit=1
     case(g_count)
@@ -261,6 +284,7 @@ contains
   logical function safe_patch(r,width)
     type(patch),intent(in) :: r
     integer width,i,a,b
+    logical,allocatable :: paths(:,:)
     integer,allocatable :: idx(:)
     logical ok
     safe_patch=.false.
@@ -274,7 +298,7 @@ contains
     if(r%rows<14.or.r%rows>4096) return
     if(.not.r%bench.and.(r%cols/=0.or.r%rows/=14)) return
     if(r%n==0) then
-       safe_patch=r%m==0; return
+       safe_patch=r%m==0.and..not.allocated(r%stock); return
     endif
     if(.not.allocated(r%c)) return
     if(r%n>size(r%c)) return
@@ -297,12 +321,28 @@ contains
     if(.not.ok) return
     call sorted_ids(r,idx,.false.,ok)
     if(.not.ok) return
+    if(allocated(r%stock))then
+       if(.not.safe_cargo(r,idx))return
+    endif
+    if(has_paper(r))then
+       allocate(paths(2,r%n));paths=.false.
+    endif
     do i=1,r%m
        associate(w=>r%l(i))
          a=index_id(r,w%src,idx); b=index_id(r,w%dst,idx)
          if(min(a,b)==0) return
          if(w%op<1.or.w%op>outputs(r%c(a)).or.w%ip<1.or.w%ip>inputs(r%c(b))) return
-         if(w%ch<1.or.w%ch>4.or.w%bend<0.or.w%bend>1) return
+         if(w%ch<1.or.w%ch>5.or.w%bend<0.or.w%bend>1) return
+         if(w%ch==5)then
+            if(min(r%c(a)%k,r%c(b)%k)<g_reader.or.w%op>2.or.w%ip/=1)return
+            if(paths(w%op,a))return
+            if(r%c(a)%k==g_bin.or.r%c(a)%k==g_press)then
+               if(r%c(b)%k/=g_bin.and.r%c(b)%k/=g_press)return
+            else if(r%c(b)%k/=g_bin.and.r%c(b)%k/=g_press)then
+               if(channels(r%c(a)%k)/=channels(r%c(b)%k))return
+            endif
+            paths(w%op,a)=.true.
+         endif
        end associate
     enddo
     safe_patch=.true.
@@ -318,25 +358,38 @@ contains
     if(.not.ok) then
        memory_error=.true.; return
     endif
-    allocate(g%net(8*r%n),g%a(r%m),g%b(r%m),stat=stat)
+    if(has_paper(r))then
+       g%bank=20
+       allocate(g%chute(2,r%n),stat=stat)
+       if(stat/=0)then
+          memory_error=.true.;return
+       endif
+       g%chute=0
+       g%stations=pack([(j,j=1,r%n)],r%c(:r%n)%k>=g_reader)
+    endif
+    allocate(g%net(2*g%bank*r%n),g%a(r%m),g%b(r%m),stat=stat)
     if(stat/=0) then
        memory_error=.true.; return
     endif
     g%motor=0
-    do i=1,8*r%n
+    do i=1,size(g%net)
        g%net(i)=i
     enddo
     do i=1,r%n
-       if(r%c(i)%k==g_joint) call join_pin(i*8-7,i*8-3)
+       if(r%c(i)%k==g_joint) call join_pin((i-1)*2*g%bank+1,(2*i-1)*g%bank+1)
     enddo
     do i=1,r%m
        associate(w=>r%l(i))
          a=index_id(r,w%src,idx); b=index_id(r,w%dst,idx)
          g%a(i)=a; g%b(i)=b
-         call join_pin(8*a-4+w%op,8*b-8+w%ip)
+         if(w%ch==5)then
+            g%chute(w%op,a)=3*b-2
+         else
+            call join_pin((2*a-1)*g%bank+w%op,(2*b-2)*g%bank+w%ip)
+         endif
        end associate
     enddo
-    do i=1,8*r%n
+    do i=1,size(g%net)
        j=i
        do while(g%net(j)/=j)
           j=g%net(j)
@@ -367,11 +420,13 @@ contains
     if(r%wide.neqv.s%wide)return
     if(any(r%bounds/=s%bounds))return
     if(r%n/=s%n.or.(r%bench.neqv.s%bench)) return
+    if(.not.same_cargo(r,s))return
+    if(has_paper(r).neqv.has_paper(s))return
     if(r%n>0) then
        if(r%bench) return
        call compile_patch(r,g); call compile_patch(s,h)
        if(memory_error) return
-       allocate(forward(8*r%n),inverse(8*r%n),stat=stat)
+       allocate(forward(size(g%net)),inverse(size(g%net)),stat=stat)
        if(stat/=0) return
        call sorted_ids(s,idx,.false.,ok)
        if(.not.ok) return
@@ -384,8 +439,12 @@ contains
             if(a%k>=g_key.and.a%k<=g_spike.and.(a%x/=b%x.or.a%y/=b%y)) return
             if((a%k==g_beam.or.a%k==g_ray).and.a%rot/=b%rot) return
           end associate
-          do t=1,8
-             u=g%net(8*(i-1)+t); v=h%net(8*(j-1)+t)
+          if(r%c(i)%k>=g_reader)then
+             if(i/=j.or.r%c(i)%x/=s%c(j)%x.or.r%c(i)%y/=s%c(j)%y)return
+             if(any(g%chute(:,i)/=h%chute(:,j)))return
+          endif
+          do t=1,2*g%bank
+             u=g%net(2*g%bank*(i-1)+t); v=h%net(2*g%bank*(j-1)+t)
              if(forward(u)/=0.and.forward(u)/=v.or.inverse(v)/=0.and.inverse(v)/=u) return
              forward(u)=v; inverse(v)=u
           enddo
@@ -395,18 +454,18 @@ contains
   end function
   subroutine drive
     integer i,j,u
-    volts(:8*rack%n)=0
+    volts=0
     do i=1,rack%n
-       if(rack%c(i)%k>=g_door) cycle
+       if(rack%c(i)%k>=g_door.and.rack%c(i)%k<g_reader) cycle
        do j=1,outputs(rack%c(i))
           if(.not.btest(bits(i),j-1)) cycle
-          u=wiring_map%net(i*8-4+j); volts(u)=1
+          u=wiring_map%net((2*i-1)*wiring_map%bank+j); volts(u)=1
        enddo
     enddo
   end subroutine
   integer function signal_at(i,p)
     integer i,p
-    signal_at=volts(wiring_map%net(8*i-8+p))
+    signal_at=volts(wiring_map%net((2*i-2)*wiring_map%bank+p))
   end function
   integer function sample_pins(i)
     integer i,j
@@ -475,7 +534,7 @@ contains
     do i=1,rack%n
        associate(p=>rack%c(i))
          k=p%k
-         if(k<g_door) cycle
+         if(k<g_door.or.k>=g_reader) cycle
          if(k==g_lift) then
             do j=1,nl
                if(wiring_map%motor(j)/=i) cycle
@@ -524,9 +583,19 @@ contains
     interlock=.true.
     if(rack%n==0) return
     manual=0
+    if(allocated(freight%bin).or.allocated(wiring_map%stations))then
+       call forget_paper
+       call load_stock(rack,freight)
+       if(memory_error)return
+    endif
     do i=1,rack%n
        associate(p=>rack%c(i))
          bits(i)=p%initial
+         if(p%k>=g_reader)then
+            bits(i)=0
+            if(freight%bin(3*i-1)%n>0)bits(i)=shiftl(int(p%initial/4,8),32)
+            call reader_signals(i)
+         endif
          if(p%k==g_high) bits(i)=1
          if(p%k==g_clock) bits(i)=p%initial*2+merge(1,0,p%initial<p%duty)
          if(p%k==g_lift) then
@@ -554,6 +623,8 @@ contains
        field_width=17
     case(g_lift)
        field_width=12
+    case(g_reader:g_coil)
+       field_width=64
     case(g_belt,g_panel,g_digit,g_rgb)
        field_width=4
     end select
@@ -564,7 +635,8 @@ contains
     if(rack%n==0) return
     ! A shared recording contains rewind commands. Every supported local
     ! budget can hold the same 8 MiB of playable circuit frames.
-    rewind_slots=min(900,merge(8388608,tape_budget,rack%wide.and..not.rack%bench)/(8*words_used))
+    rewind_slots=min(900,merge(8388608,tape_budget, &
+         (rack%wide.or.allocated(wiring_map%stations)).and..not.rack%bench)/(8*words_used))
     if(allocated(history_bits)) then
        if(size(history_bits,1)==words_used.and.size(history_bits,2)==rewind_slots) return
        deallocate(history_bits)
@@ -578,16 +650,18 @@ contains
   end subroutine
   subroutine pack_frame(slot_no)
     integer slot_no,i,w
+    if(allocated(freight%bin))call paper_frame(slot_no)
     do i=1,rack%n
        w=fields(1,i)
        call mvbits(bits(i),0,fields(3,i),history_bits(w,slot_no),fields(2,i))
     enddo
     do i=1,size(probes)
-       if(probes(i)>0.and.probes(i)<=8*rack%n) probe_trace(i,slot_no)=volts(wiring_map%net(probes(i)))
+       if(probes(i)>0.and.probes(i)<=size(wiring_map%net)) probe_trace(i,slot_no)=volts(wiring_map%net(probes(i)))
     enddo
   end subroutine
   subroutine unpack_frame(slot_no)
     integer slot_no,i
+    if(allocated(freight%bin))call undo_paper(slot_no)
     do i=1,rack%n
        nextbits(i)=ibits(history_bits(fields(1,i),slot_no),fields(2,i),fields(3,i))
     enddo
@@ -597,6 +671,7 @@ contains
     type(patch) r
     integer i
     still_connected=.false.
+    if(allocated(wiring_map%stations))return
     if(r%n/=rack%n.or.r%m/=rack%m.or.r%n==0) return
     do i=1,r%n
        associate(p=>r%c(i),q=>rack%c(i))
@@ -638,10 +713,15 @@ contains
     if(allocated(volts)) deallocate(volts)
     if(allocated(manual)) deallocate(manual)
     if(allocated(fields)) deallocate(fields)
-    allocate(bits(n),nextbits(n),volts(8*n),manual(n),fields(3,n),stat=stat)
+    allocate(bits(n),nextbits(n),volts(size(temp%net)),manual(n),fields(3,n),stat=stat)
     if(stat/=0) then
        memory_error=.true.; call unplug; return
     endif
+    wiring_map%bank=temp%bank
+    call move_alloc(temp%stations,wiring_map%stations)
+    call move_alloc(temp%chute,wiring_map%chute)
+    if(allocated(rack%stock))deallocate(rack%stock)
+    if(allocated(r%stock))rack%stock=r%stock
     call move_alloc(temp%net,wiring_map%net)
     call move_alloc(temp%a,wiring_map%a)
     call move_alloc(temp%b,wiring_map%b)
@@ -664,6 +744,10 @@ contains
   end subroutine
   subroutine unplug
     preview_valid=.false.;viewport_valid=.false.
+    if(allocated(freight%bin))then
+       freight=inventory();call forget_paper
+    endif
+    if(allocated(wiring_map%stations))wiring_map=gridmap()
     rack=patch(); interlock=.true.; wiring_map%motor=0; words_used=0; rewind_slots=900
   end subroutine
   logical function within_reach(p)
@@ -675,6 +759,8 @@ contains
   subroutine clock_board(exchange)
     integer exchange,i,j,a,b,c,d,u,t,k,z
     logical trigger,weight
+    clack=0
+    if(allocated(wiring_map%stations))call run_paper
     do i=1,rack%n
        associate(p=>rack%c(i))
          k=p%k
@@ -766,6 +852,7 @@ contains
     enddo
     manual(:rack%n)=0
     call energise(.true.)
+    if(clack>0.and.noise==0.and.mod(ticks,3)==0)noise=clack
   end subroutine
   subroutine check_live
     integer i

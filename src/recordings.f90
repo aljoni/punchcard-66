@@ -9,14 +9,21 @@ module recordings
   type recovery_point
      integer :: id=0,state(nreg)=0,drops(0:2)=0
      integer(8),allocatable :: circuit(:)
+     type(inventory) :: pockets
   end type
   type(recovery_point) :: station,return_station
+  type(inventory),save :: suspended
+  type(paper_tape),save :: suspended_log
+  type(handling),allocatable :: film_ops(:)
+  type(handling),save :: hand_log(max_ticks)
+  integer :: hand_count=0,film_count=0
   character(max_ticks) :: captured
   character(:),allocatable :: film
   integer(8),allocatable,save :: saved_bits(:),saved_history(:,:)
   integer :: old_fall(0:2),old_falls(0:2,900)
   integer :: return_regs(nreg),return_tape(nreg,900),return_state(6),end_hold
 contains
+  include 'handling.inc'
   subroutine begin_tape
     station=recovery_point()
     call reset
@@ -39,6 +46,9 @@ contains
           if(station%id>0)then
              call cut_video
              regs=station%state;falling=station%drops
+             if(allocated(station%pockets%bin))then
+                freight=station%pockets;call forget_paper
+             endif
              if(rack%n>0)call restore_board(station%circuit)
              head=0;available=0;error_time=0;rewinding=9;event_sound=11
              return
@@ -66,6 +76,9 @@ contains
              ! of the static map or a second ring of world frames is needed.
              station%id=key;station%state=regs;station%drops=falling
              if(rack%n>0)station%circuit=bits
+             if(allocated(freight%bin))then
+                station%pockets=freight;call forget_paper
+             endif
              head=0;available=0;noise=5
           endif
        endif
@@ -85,11 +98,14 @@ contains
     if(memory_error)return
     call begin_tape
     if(memory_error)return
+    m=0
     do i=1,len(r%keys)
-       m=index(alphabet,r%keys(i:i))-1
-       if(m<0.or.(mod(m,4)==3.and.m/=15).or.won/=0) return
-       call advance(m,s)
+       if(won/=0)return
+       if(.not.route_step(r%keys(i:i),s,r%events,m))return
     enddo
+    if(allocated(r%events))then
+       if(m/=size(r%events))return
+    endif
     check_route=won==1.and.dead==0
     if(check_route) r%prize=tube
   end function
@@ -146,15 +162,25 @@ contains
     computer_film=.false.; failed_film=.false.; step_film=.false.
     if(present(computer)) computer_film=computer
     if(present(failed)) failed_film=failed
+    if(allocated(film_ops))deallocate(film_ops)
+    if(allocated(r%events))film_ops=r%events
+    if(allocated(freight%bin))then
+       suspended=freight
+       suspended_log=journal
+    endif
     film=r%keys; speed=1; freeze=.false.; watching=.true.
     call rewind_film
     call show_screen(running)
   end subroutine
   subroutine rewind_film
     call begin_tape
-    end_hold=0; watch_at=0; freeze=.false.
+    film_count=0;end_hold=0; watch_at=0; freeze=.false.
   end subroutine
   subroutine leave_film
+    if(allocated(suspended%bin))then
+       freight=suspended;journal=suspended_log
+       suspended=inventory();suspended_log=paper_tape()
+    endif
     station=return_station;falling=old_fall;fall_tape=old_falls
     watching=.false.; computer_film=.false.; failed_film=.false.; regs=return_regs; tape=return_tape
     if(rack%n>0) then
@@ -179,7 +205,9 @@ contains
     do i=1,merge(1,max(1,speed),step_film)
        watch_at=watch_at+1
        walkmask=index(alphabet,film(watch_at:watch_at))-1
-       call advance(walkmask,s)
+       if(.not.route_step(film(watch_at:watch_at),s,film_ops,film_count))then
+          freeze=.true.;failed_film=.true.;exit
+       endif
        if(watch_at==len(film)) exit
     enddo
     step_film=.false.

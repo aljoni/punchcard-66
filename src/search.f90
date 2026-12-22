@@ -3,7 +3,7 @@
 ! Each child of the queue is obtained solely by clocking the real CPU.
 module search
   use address_space, only: has_prize,rails,wide_world
-  use layouts, only: memory_error,layout,install_layout,fault,max_ticks,rack,bits,restore_board,g_key,g_button,within_reach
+  use layouts, only: memory_error,layout,install_layout,fault,max_ticks,rack,bits,restore_board,g_key,g_button,within_reach,wiring_map
   implicit none
   include 'machine.inc'
   private
@@ -47,6 +47,9 @@ contains
     limit=max_nodes(budget); step_size=8
     words=rack%n+merge(3,0,wide_world)
     if(words>0)limit=min(limit,80000000/(172+8*words))
+    if(allocated(wiring_map%stations))then
+       search_status=limited;objective='PAPER / USE PLAYTEST';return
+    endif
     if(rack%n>8192.or.memory_error)then
        search_status=limited;objective='LARGE RACK / USE PLAYTEST';return
     endif

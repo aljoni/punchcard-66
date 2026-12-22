@@ -401,7 +401,7 @@ contains
        case(10)
           q%c(3)%arg=99999999
        case(11)
-          q%c(4)%k=45
+          q%c(4)%k=size(device)+1 ! first unknown device, including paper stations
        end select
        original%bays(1)%plan%wiring=q
        call unpack(packed(original,'BAY'),clone,.false.,err)

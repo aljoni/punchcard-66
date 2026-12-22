@@ -13,8 +13,8 @@ SDL_PREFIX ?= /opt/homebrew/opt/sdl3
 SDL_LIBS ?= -L$(SDL_PREFIX)/lib -lSDL3
 endif
 MOD = -cpp $(PLATFORM) -Isrc -Ibuild -Jbuild
-CORE = src/address.f90 src/logic.f90 src/decks.f src/engine.f
-INC = src/machine.inc src/paint.inc src/survey.inc src/facilities.inc src/monitor.inc
+CORE = src/address.f90 src/paper.f90 src/logic.f90 src/decks.f src/engine.f
+INC = src/paper_format.inc src/handling.inc src/transport.inc src/machine.inc src/paint.inc src/survey.inc src/facilities.inc src/monitor.inc
 STORE = src/filesystem.f90 src/storage.f90
 GAME = $(CORE) $(STORE) src/glass.f90 src/monitors.f90 src/scanlines.f90 src/phosphor.f90 src/raster.f src/sprites.f src/synth.f src/panel.f90 \
        src/layout.f90 src/search.f90 src/recordings.f90 src/projects.f90 src/format.f90 \
@@ -27,7 +27,7 @@ DEBUG = -std=legacy -O1 -g -fcheck=all -ftrapv -ffpe-trap=invalid,zero,overflow
 all: $(BIN)
 build:
 	mkdir -p build
-build/pilot: $(CORE) src/machine.inc tests/pilot.f90 | build
+build/pilot: $(CORE) src/transport.inc src/machine.inc tests/pilot.f90 | build
 	$(FC) $(DEBUG) $(MOD) $(CORE) tests/pilot.f90 -o $@
 build/demo.inc: build/pilot tests/routes.txt
 	./build/pilot
@@ -52,7 +52,10 @@ build/world: $(GAME) $(INC) tests/world.f90 build/demo.inc
 build/reset: $(GAME) $(INC) tests/reset.f90 build/demo.inc
 	mkdir -p build/reset-modules
 	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/reset-modules -Ibuild -Jbuild/reset-modules $(GAME) tests/reset.f90 -o $@ $(SDL_LIBS)
-test: build/optics build/check build/interchange build/designer build/solver build/logic build/world build/reset build/parity
+build/paper: $(GAME) $(INC) tests/paper.f90 build/demo.inc
+	mkdir -p build/paper-modules
+	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/paper-modules -Ibuild -Jbuild/paper-modules $(GAME) tests/paper.f90 -o $@ $(SDL_LIBS)
+test: build/paper build/optics build/check build/interchange build/designer build/solver build/logic build/world build/reset build/parity
 	./build/check
 	./build/interchange
 	./build/designer
@@ -62,6 +65,7 @@ test: build/optics build/check build/interchange build/designer build/solver bui
 	./build/reset
 	./build/parity
 	./build/optics
+	./build/paper
 
 .PHONY: app art count
 build/prints: $(GAME) $(INC) tools/prints.f90 build/demo.inc

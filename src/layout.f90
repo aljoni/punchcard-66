@@ -8,7 +8,7 @@ module layouts
   integer,parameter :: quota(19)=[max_parts,max_parts,max_parts,max_parts,max_parts,1,1,1,1,2,2,2,3,2,16,16,0,0,max_parts]
   integer,parameter :: ud(4)=[1,0,-1,0],vd(4)=[0,-1,0,1]
   character(13),parameter :: part(19)=[character(13)::'STEEL','RAIL A','RAIL B','TAPE RIGHT','TAPE LEFT',&
-      'UNIT 06','OUT DOOR','PUNCH CARD','VACUUM TUBE','MAGNET CORE','SOCKET','RELAY','BEAM','SHUTTLE','PILOT LAMP',&
+      'UNIT 06','OUT DOOR','KEY CARD','VACUUM TUBE','MAGNET CORE','SOCKET','RELAY','BEAM','SHUTTLE','PILOT LAMP',&
       'REEL','','','CHECKPOINT']
   character(62),parameter :: tip(19)=[character(62)::&
       'DRAG TO BUILD A PLATFORM. DOUBLE CLICK TO SELECT A ROW.',&
@@ -44,6 +44,7 @@ module layouts
      character(:),allocatable :: keys
      integer :: prize=0
      logical :: rechecked=.false.
+     type(handling),allocatable :: events(:)
   end type
   type page
      type(layout) :: plan
@@ -245,7 +246,7 @@ contains
     endif
     msg='PLACE UNIT 06 ON A FLOOR'; if(used(robot)==0) return
     msg='PLACE AN OUT DOOR'; if(used(outlet)==0) return
-    msg='ADD A GOLD PUNCH CARD'; if(used(punch)==0) return
+    msg='ADD A KEY CARD'; if(used(punch)==0) return
     msg='ADD ONE SOCKET FOR EACH CORE'; if(used(core)/=used(socket)) return
     msg='ADD A RELAY TO CONTROL THE BEAM'; if(used(laser)>0.and.used(switch)==0) return
     do i=1,b%n

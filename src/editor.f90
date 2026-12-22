@@ -141,7 +141,7 @@ contains
   end subroutine
   integer function owned_bytes(r)
     type(patch) r
-    owned_bytes=0
+    owned_bytes=stock_size(r)
     if(allocated(r%c)) owned_bytes=36*size(r%c)
     if(allocated(r%l)) owned_bytes=owned_bytes+24*size(r%l)
   end function

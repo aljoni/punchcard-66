@@ -61,19 +61,23 @@ contains
        t(n:n)=merge(s(i:i),'?',k<128)
     enddo
   end function
+  include 'paper_format.inc'
   function packed(v,kind) result(data)
     type(volume),intent(in) :: v
     character(*) kind
     character(:),allocatable :: data,buf
     character(128) line
     integer n,i,j,start_at,id,stat,cap
-    logical extended,sparse,full
+    logical extended,sparse,full,paper
     full=.false.
     data=''
-    cap=512
+    cap=512;paper=.false.
     do i=1,v%n
        associate(b=>v%bays(i)%plan)
          cap=cap+1024+3*max_ticks+56*b%n+56*b%wiring%n+34*b%wiring%m+80*note_count(b)
+         paper=paper.or.has_paper(b%wiring)
+         cap=cap+2*stock_size(b%wiring)+extra_run(v%bays(i)%personal)+extra_run(v%bays(i)%solution)+&
+              extra_run(v%bays(i)%computer)
          cap=min(cap,max_file)
        end associate
     enddo
@@ -81,9 +85,9 @@ contains
     if(stat/=0) return
     extended=any(v%bays(:v%n)%plan%wiring%n>0).or.any(v%bays(:v%n)%plan%wiring%bench)
     n=0
-    sparse=any(v%bays(:v%n)%plan%wiring%wide)
+    sparse=paper.or.any(v%bays(:v%n)%plan%wiring%wide)
     extended=extended.or.sparse
-    call put('P66 '//kind//merge(' 3 3',merge(' 2 2',' 1 1',extended),sparse))
+    call put('P66 '//kind//merge(' 4 4',merge(' 3 3',merge(' 2 2',' 1 1',extended),sparse),paper))
     call put(num(v%n)//' '//num(merge(v%resume,1,kind=='LOCAL'))//' '//num(merge(1,0,v%collection)))
     if(v%collection) call put_caption(v%info)
     do i=1,v%n
@@ -126,6 +130,20 @@ contains
               enddo
             end associate
          endif
+         if(paper)then
+            associate(r=>b%wiring)
+              if(allocated(r%stock))then
+                 call put(num(size(r%stock)))
+                 do j=1,size(r%stock)
+                    associate(q=>r%stock(j))
+                      call put(num(q%owner)//' '//num(q%lane));call put(stock_text(q%parcel))
+                    end associate
+                 enddo
+              else
+                 call put('0')
+              endif
+            end associate
+         endif
          id=checkword(buf(start_at:n))
          if(kind=='RUN'.and.allocated(p%personal%keys)) then
             call put_route(p%personal,'PLAYER')
@@ -159,8 +177,17 @@ contains
     subroutine put_route(r,origin)
       character(*) origin
       type(input_run) r
+      integer t
       if(allocated(r%keys)) then
          call put(merge('REPLAY ','DIRECT ',r%rechecked)//origin//' '//num(id)//' '//r%keys)
+         if(paper.and.allocated(r%events))then
+            do t=1,size(r%events)
+               associate(e=>r%events(t))
+                 write(line,'(6(i0,1x))')e%op,e%a,e%b,e%row,e%col,e%value
+                 call put(trim(line));call put(trim(e%text))
+               end associate
+            enddo
+         endif
       else
          call put('UNVERIFIED')
       endif
@@ -175,17 +202,19 @@ contains
     logical local
     character(*) err
     integer pos,a(8),i,j,first,id,last
-    logical ok,extended,sparse
+    logical ok,extended,sparse,paper
+    integer batches,amount
     character(:),allocatable :: s
     character(5) kind
     err='EMPTY OR TOO LARGE / USE A P66 FILE UNDER 32 MB'
     if(len(data)<20.or.len(data)>max_file) return
     ok=.true.; pos=1
     call take(24)
-    err='UNKNOWN FILE OR VERSION / NEED FORMAT 1, 2 OR 3'
+    err='UNKNOWN FILE OR VERSION / NEED FORMAT 1 TO 4'
     if(.not.ok) return
     if(len(s)<4)return
-    sparse=s(len(s)-3:)==' 3 3'
+    paper=s(len(s)-3:)==' 4 4'
+    sparse=paper.or.s(len(s)-3:)==' 3 3'
     extended=sparse.or.s(len(s)-3:)==' 2 2'
     if(.not.extended.and.len(data)>2000000) return
     if(extended) s=s(:len(s)-4)//' 1 1'
@@ -266,6 +295,30 @@ contains
                  r%l(j)=lead(a(1),a(2),a(3),a(4),a(5),a(6))
               enddo
             end associate
+         endif
+         if(paper)then
+            err='INVALID PAPER RECORD OR RESOURCE LIMIT'
+            call numbers(1)
+            if(.not.ok.or.a(1)>3*b%wiring%n+max_pockets.or.a(1)*55>len(data)-pos+1)return
+            batches=a(1);amount=0
+            if(batches>0)then
+               allocate(b%wiring%stock(batches),stat=j)
+               if(j/=0)return
+            endif
+            do j=1,batches
+               call numbers(2)
+               if(.not.ok)return
+               associate(q=>b%wiring%stock(j))
+                 q%owner=a(1);q%lane=a(2)
+                 call take(2*max_pile*card_len+49)
+                 if(.not.ok)return
+                 if(.not.read_stock(s,q%parcel))return
+                 amount=amount+96+weight_of(q%parcel)
+                 if(amount>stock_budget)return
+               end associate
+            enddo
+         else if(has_paper(b%wiring))then
+            return
          endif
          if(.not.safe_layout(b)) return
          id=checkword(data(first:pos-1))
@@ -356,7 +409,7 @@ contains
     subroutine read_route(r,origin)
       character(*) origin
       type(input_run) r
-      integer k
+      integer k,t,m
       character(:),allocatable :: prefix
       call take(max_ticks+32)
       if(.not.ok.or.s=='UNVERIFIED') return
@@ -371,6 +424,22 @@ contains
       if(len(s)<=k.or.len(s)>k+max_ticks) return
       if(s(:k)/=prefix) return
       r%keys=s(k+1:); ok=.true.
+      m=0
+      do t=1,len(r%keys)
+         if(r%keys(t:t)=='3')m=m+1
+      enddo
+      if(m==0)return
+      ok=paper.and.13*m<=len(data)-pos+1
+      if(.not.ok)return
+      allocate(r%events(m))
+      do t=1,m
+         call numbers(6)
+         if(.not.ok)return
+         call take(24)
+         ok=ok.and.printable(s)
+         if(.not.ok)return
+         r%events(t)=handling(a(1),a(2),a(3),a(4),a(5),a(6),s)
+      enddo
     end subroutine
   end subroutine
 end module

@@ -84,6 +84,26 @@ C     phase, so picking a new instantaneous pitch never clicks.
       h=.25
       ring=0.
       pan=.12
+C     A single escapement voice even with a bank of 1000 punches.
+      if(fx.ge.13) then
+         pan=.046+.009*mod(fx,5)
+         f=120.+41.*mod(fx,7)+1300.*exp(-190.*btime)
+         ring=.09+.16*exp(-130.*btime)
+         h=.13
+         if(fx.eq.13.or.fx.eq.14) then
+            ring=.28*exp(-90.*mod(btime,.023))
+            f=180.+240.*exp(-120.*btime)
+         else if(fx.eq.17.or.fx.eq.18) then
+            pan=.118
+            f=650.+180.*sin(140.*btime)
+            ring=.045
+         else if(fx.eq.20) then
+            pan=.16
+            f=91.
+            ring=.04
+         endif
+         go to 85
+      endif
       go to (71,72,73,74,75,76,77,78,79,80,81,82),fx
    71 f=270.+3400.*btime
       pan=.17
