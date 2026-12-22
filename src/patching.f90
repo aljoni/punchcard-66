@@ -8,10 +8,11 @@ module patching
   integer,parameter :: togglemode=1000,lab_menu=1001,works=1002,wire_tool=1003,spin=1004, &
        cycle_layer=1005,sim_hold=1006,sim_step=1007,sim_rate=1008,sim_back=1009,sim_reset=1010, &
        sim_edit=1011,clear_trace=1012,bend_key=1013,select_chip=1014,del_chip=1015,probe_key=1016
-  character(11),parameter :: drawer(6)=[character(11)::'INPUTS','LOGIC','MEMORY','TIMING','MACHINERY','OUTPUTS']
-  integer,parameter :: palette_ids(12,6)=reshape([19,20,21,22,23,24,25,26,27,28,29,30,&
+  character(11),parameter :: drawer(7)=[character(11)::'INPUTS','LOGIC','MEMORY','TIMING','MACHINERY','OUTPUTS','PAPER']
+  integer,parameter :: palette_ids(12,7)=reshape([19,20,21,22,23,24,25,26,27,28,29,30,&
        1,2,3,4,5,6,7,8,44,0,0,0,9,10,11,18,0,0,0,0,0,0,0,0,12,13,14,15,16,17,0,0,0,0,0,0,&
-       31,32,33,34,35,36,37,43,0,0,0,0,38,39,40,41,42,0,0,0,0,0,0,0],[12,6])
+       31,32,33,34,35,36,37,43,0,0,0,0,38,39,40,41,42,0,0,0,0,0,0,0,&
+       45,46,47,48,49,50,51,52,0,0,0,0],[12,7])
   integer :: lab_origin=studio_home
   integer :: group_no=1,part_no=g_key,channel=1,bend=0,anchor=0,pin_no=1
   integer :: test_pin=0,terminal=5,trace_slot=1,latched=0
@@ -54,14 +55,14 @@ contains
     latched=0; lab_frame=0; toast_ticks=0; anchor=0; part_no=0
     if(rewind_slots<900) call tell('LARGE DELAYS / REWIND LIMITED TO '//num(rewind_slots)//' TICKS')
     if(test_pin==0.and.rack%n>0) then
-       test_pin=1; terminal=merge(5,1,outputs(rack%c(1))>0)
+       test_pin=1; terminal=merge(wiring_map%bank+1,1,outputs(rack%c(1))>0)
     endif
   end subroutine
   subroutine inspect_pin(i,j)
     integer i,j,u
     test_pin=i; terminal=j
     if(i==0.or..not.analysing) return
-    u=8*(i-1)+j
+    u=2*wiring_map%bank*(i-1)+j
     if(any(probes(:trace_rows)==u)) return
     trace_slot=min(trace_slot,trace_rows)
     probe_trace(trace_slot,:)=-1
@@ -138,6 +139,13 @@ contains
          if(.not.ok) then
             call tell('NOT ENOUGH SPACE FOR THE CLIPBOARD'); return
          endif
+         if(allocated(r%stock))then
+            do j=1,size(r%stock)
+               associate(s=>r%stock(j))
+                 if(index_id(clip,s%owner,idx)>0)call seed_stock(clip,s%owner,s%lane,s%parcel)
+               end associate
+            enddo
+         endif
          do j=1,r%m
             associate(wire=>r%l(j))
               if(index_id(clip,wire%src,idx)==0.or.index_id(clip,wire%dst,idx)==0) cycle
@@ -213,6 +221,14 @@ contains
          r%n=base; r%serial=r%serial-clip%n
          return
       endif
+      if(allocated(clip%stock))then
+         do j=1,size(clip%stock)
+            associate(s=>clip%stock(j))
+              i=base+index_id(clip,s%owner,idx)
+              call seed_stock(r,r%c(i)%id,s%lane,s%parcel)
+            end associate
+         enddo
+      endif
       do j=1,clip%m
          associate(w=>clip%l(j))
            call connect(r,base+index_id(clip,w%src,idx),base+index_id(clip,w%dst,idx),w%ip,w%ch,w%op,w%bend)
@@ -259,6 +275,7 @@ contains
       do j=1,r%m
          associate(w=>r%l(j))
            if(w%src/=r%c(anchor)%id.or.w%dst/=r%c(i)%id.or.w%op/=pin_no.or.w%ip/=q) cycle
+           if(w%ch==5)cycle
            w%ch=channel; w%bend=bend
            return
          end associate
@@ -280,7 +297,7 @@ contains
       endif
       if(i>0) then
          out=output_side(r%c(i))
-         k=pick_pin(r%c(i),out)+merge(4,0,out)
+         k=pick_pin(r%c(i),out)+merge(wiring_map%bank,0,out)
          call inspect_pin(i,k)
       endif
       if(live) then
@@ -299,7 +316,7 @@ contains
          if(part_no==-1) then
             do j=r%m,1,-1
                associate(w=>r%l(j))
-                 if((w%src==r%c(i)%id.and.w%op+4==k).or.(w%dst==r%c(i)%id.and.w%ip==k)) then
+                 if((w%src==r%c(i)%id.and.w%op+wiring_map%bank==k).or.(w%dst==r%c(i)%id.and.w%ip==k)) then
                     call remove_lead(r,j); call commit_edit(.true.); return
                  endif
                end associate
@@ -339,7 +356,7 @@ contains
       endif
       call put_chip(r,part_no,gx,gy)
       chosen=.false.; chosen(r%n)=.true.
-      test_pin=r%n; terminal=merge(5,1,outputs(r%c(r%n))>0)
+      test_pin=r%n; terminal=merge(wiring_map%bank+1,1,outputs(r%c(r%n))>0)
       call commit_edit(.true.)
     end associate
   end subroutine

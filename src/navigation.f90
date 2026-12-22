@@ -64,7 +64,7 @@ contains
     patching_mode=.true.
     associate(p=>board%wiring%c(j))
       call go_xy(p%x,p%y)
-      test_pin=j;terminal=merge(5,1,outputs(p)>0)
+      test_pin=j;terminal=merge(wiring_map%bank+1,1,outputs(p)>0)
       if(.not.live.and.anchor==0)then
          chosen=.false.;chosen(j)=.true.;part_no=0
       endif

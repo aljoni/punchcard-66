@@ -143,6 +143,9 @@ contains
     endif
     select case(view)
     case(title)
+       if(hit(5).and..not.recovery)then
+          call works_index(.true.);goto 90
+       endif
        if(hit(15).and..not.recovery) then
           call works_index; goto 90
        endif

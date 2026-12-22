@@ -228,7 +228,7 @@ contains
     x=182
     if(phase==0) then
        call frame(x-8,8,16,10,steelc)
-       call stamp(x+14,9,'CARD',1,frost)
+       call stamp(x+14,9,'KEY',1,frost)
     else
        call card(x,13,1)
        call stamp(x+14,9,merge('A','B',phase==1),1,merge(mint,orange,phase==1))
@@ -263,7 +263,11 @@ contains
     if(rewinding>0) msg='<<  REWINDING MEMORY'
     if(dead/=0) msg='SIGNAL LOST    REWINDING TO THE LAST SAFE STEP'
     if(custom.and.dead==0.and.rewinding==0) then
-       msg='COLLECT THE CARD AND OPEN OUT'
+       msg='COLLECT THE KEY CARD AND OPEN OUT'
+       if(allocated(freight%bin))then
+          call box(439,3,73,20,teal)
+          call center(475,9,'B  PAPER',1,milk)
+       endif
        if(ready()) msg='CIRCUIT LIVE   REACH THE GREEN EXIT'
        if(rack%n>0) then
           msg='E SWITCH   L VIEW   Z REWIND'

@@ -20,10 +20,15 @@ module studio
   character(1024) :: details_message=''
   character(56) :: prompt=''
   character(:),allocatable :: transfer_data
-  character(8) :: extension=''
+  character(12) :: extension=''
   type(caption) :: form
   logical :: typing=.false.,export_mode=.false.,fresh_text=.false.,menu_import=.false.
+  logical :: paper_series=.false.,paper_examples=.false.
 contains
+  function works_file() result(path)
+    character(:),allocatable :: path
+    path=join(root,merge('paper-works.p66','logic-works.p66',paper_series))
+  end function
   subroutine bank_progress(ok)
     logical ok
     ok=.false.
@@ -31,23 +36,32 @@ contains
        ok=save_job(.false.,.false.); return
     endif
     if(writing.and..not.files%blocked.and.len(root)>0) then
-       if(make_dir(root)) ok=protected_write(join(root,'logic-works.p66'),packed(job,'LOCAL'),.true.)
+       if(make_dir(root)) ok=protected_write(works_file(),packed(job,'LOCAL'),.true.)
     endif
-    if(.not.ok) call tell('COULD NOT SAVE LOGIC WORKS / CHECK STORAGE')
+    if(.not.ok) call tell('COULD NOT SAVE CAMPAIGN / CHECK STORAGE')
   end subroutine
-  subroutine works_index
+  subroutine works_index(press)
+    logical,optional :: press
     integer i
     character(72) err
     character(:),allocatable :: path
+    paper_series=.false.
+    if(present(press))paper_series=press
     if(view/=works_menu) works_origin=view
     call blank_job
     job%n=8; job%collection=.true.; job%info%name='LOGIC WORKS'
+    if(paper_series)job%info%name='PAPER PROGRAMMING'
     do i=1,8
-       call works_card(job%bays(i)%plan,i)
-       call works_demo(job%bays(i),i)
+       if(paper_series)then
+          call press_bay(job%bays(i)%plan,i)
+          call press_demo(job%bays(i),i)
+       else
+          call works_card(job%bays(i)%plan,i)
+          call works_demo(job%bays(i),i)
+       endif
     enddo
     if(len(root)>0) then
-       path=join(root,'logic-works.p66')
+       path=works_file()
        call unpack(load_text(path,max_file),reader,.true.,err)
        if(err/=''.and.exists(path//'.bak')) call unpack(load_text(path//'.bak',max_file),reader,.true.,err)
        if(err==''.and.reader%n==8) then

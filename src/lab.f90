@@ -7,45 +7,51 @@ contains
   subroutine patch_catalogue
     integer i,x,y
     call nameplate('WORKBENCH')
-    call stamp(22,49,'WIRE A CIRCUIT   /   NO EXIT OR SCORE REQUIRED',1,mint)
+    call stamp(22,49,'CHOOSE A MACHINE TO OPEN AND EDIT',1,mint)
+    call keycap(1901,284,43,206,merge('SHOW LOGIC EXAMPLES','PAPER MACHINES   > ',paper_examples),gold,hgt=19)
     call keycap(1803,187,65,149,'COAST TO COAST',teal,'SWITCH AND COUNTER TWO MILLION CELLS APART',24)
     call keycap(1804,340,65,150,'CLOCK DISTRICT',teal,'NAVIGATE TWELVE BANKS OF BINARY COUNTERS',24)
     call keycap(1201,21,65,162,'+  NEW WORKBENCH',orange,'START EMPTY. SWITCH TO PARTS TO ADD UNIT 06.',24)
     do i=2,11
        x=21+237*mod(i,2); y=99+(i-2)/2*29
-       call keycap(1200+i,x,y,231,'',merge(sea,slate,mod(i,2)==0),'OPEN AN EDITABLE EXAMPLE',26)
+       if(paper_examples)then
+          call keycap(1909+i,x,y,231,'',merge(teal,slate,mod(i,2)==0),press_tips(i-1),26)
+          call stamp(x+26,y+9,press_names(i-1),1,milk)
+       else
+          call keycap(1200+i,x,y,231,'',merge(sea,slate,mod(i,2)==0),'OPEN AN EDITABLE EXAMPLE',26)
+          call stamp(x+26,y+9,sample_names(i),1,milk)
+       endif
        call lamp(x+12,y+12,lead_colour(1+mod(i,4)))
-       call stamp(x+26,y+9,sample_names(i),1,milk)
        call stamp(x+210,y+9,'>',1,mint)
     enddo
     call footer('CHOOSE AN EXAMPLE. RUN IT AND CLICK A SWITCH.')
   end subroutine
   subroutine campaign_list
     integer i,y
-    call nameplate('LOGIC WORKS')
+    call nameplate(trim(job%info%name))
     call stamp(22,49,'SELECT A BAY TO PLAY',1,mint)
     call stamp(302,49,'BEST     TUBE     TEMPLATE',1,frost)
     do i=1,8
        y=63+23*(i-1)
-       call keycap(1300+i,21,y,370,'',merge(teal,slate,i==job%resume),screen_hint(direction_card(i)),21)
+       call keycap(1300+i,21,y,370,'',merge(teal,slate,i==job%resume),screen_hint(job%bays(i)%plan%info%note),21)
        call stamp(30,y+7,two(i),1,gold)
-       call stamp(58,y+7,works_name(i),1,milk)
+       call stamp(58,y+7,job%bays(i)%plan%info%name,1,milk)
        if(job%bays(i)%best>0) call stamp(279,y+7,watch(job%bays(i)%best),1,mint)
        if(job%bays(i)%found==1) call valve(372,y+10)
        call keycap(1400+i,399,y,90,'EDIT COPY',blue,'OPEN A COPY IN DECK DESIGNER',21)
     enddo
-    call footer('E AT A SWITCH   L WIRING   Z REWIND   H SOLUTION')
+    call footer('B PAPER   E SWITCH   L WIRING   Z REWIND   H SOLUTION')
   end subroutine
   subroutine parts_drawer
     integer i,x,y,k
     call panel_box(398,26,109,191,blue,slate,ink)
-    do i=1,6
-       call keycap(1150+i,402,30+16*(i-1),101,drawer(i),merge(teal,deep,i==group_no),hgt=15)
+    do i=1,7
+       call keycap(1150+i,402,28+14*(i-1),101,drawer(i),merge(teal,deep,i==group_no),hgt=14)
     enddo
     do i=1,12
        k=palette_ids(i,group_no); if(k==0) cycle
        x=403+mod(i-1,4)*25; y=128+(i-1)/4*23
-       call keycap(1100+k,x,y,24,'',merge(orange,ink,k==part_no),trim(device(k))//' / '//legend(k),23)
+       call keycap(merge(1100+k,1306+k,k<=44),x,y,24,'',merge(orange,ink,k==part_no),trim(device(k))//' / '//legend(k),23)
        call draw_chip(standard_chip(k,0,0),x+12,y+10,16,1,.true.)
     enddo
     k=max(1,part_no)
@@ -66,7 +72,7 @@ contains
     call stamp(403,228,'QUICK PARTS',1,peach)
     do i=1,min(16,4*((extra_y-24)/24))
        k=fav(i); x=403+25*mod(i-1,4); y=241+24*((i-1)/4)
-       call keycap(1100+k,x,y,24,'',merge(orange,slate,k==part_no),trim(device(k))//' / '//legend(k),23)
+       call keycap(merge(1100+k,1306+k,k<=44),x,y,24,'',merge(orange,slate,k==part_no),trim(device(k))//' / '//legend(k),23)
        call draw_chip(standard_chip(k,0,0),x+12,y+10,16,1,.true.)
     enddo
   end subroutine
@@ -104,12 +110,12 @@ contains
        call box(76+32*j,220,1,11*trace_rows-1,slate)
     enddo
     do j=1,trace_rows
-       if(probes(j)==0.or.probes(j)>rack%n*8) cycle
+       if(probes(j)==0.or.probes(j)>rack%n*2*wiring_map%bank) cycle
        n=wiring_map%net(probes(j))
        y=222+(j-1)*11; x=492+extra_x
-       k=(probes(j)-1)/8+1
-       call stamp(12,y,short(num(rack%c(k)%id)//merge('Q','I',mod(probes(j)-1,8)>=4)//&
-            num(mod(probes(j)-1,4)+1),7),1,lead_colour(mod(j-1,4)+1))
+       k=(probes(j)-1)/(2*wiring_map%bank)+1
+       call stamp(12,y,short(num(rack%c(k)%id)//merge('Q','I',mod(probes(j)-1,2*wiring_map%bank)>=wiring_map%bank)//&
+            num(mod(probes(j)-1,wiring_map%bank)+1),7),1,lead_colour(mod(j-1,4)+1))
        call stamp(59,y,num(volts(n)),1,milk)
        a=volts(n)
        do i=0,min(available-1,103+extra_x/4)
@@ -134,14 +140,14 @@ contains
     a=0; b=0
     do i=1,rack%n
        do j=1,inputs(rack%c(i))
-          if(wiring_map%net(8*i-8+j)==n) a=a+1
+          if(wiring_map%net((2*i-2)*wiring_map%bank+j)==n) a=a+1
        enddo
        do j=1,outputs(rack%c(i))
-          if(wiring_map%net(8*i-4+j)==n) b=b+1
+          if(wiring_map%net((2*i-1)*wiring_map%bank+j)==n) b=b+1
        enddo
     enddo
     associate(p=>rack%c(test_pin))
-      msg=trim(device(p%k))//' '//num(p%id)//'  '//merge('IN ','OUT',terminal<=4)//num(mod(terminal-1,4)+1)//&
+      msg=trim(device(p%k))//' '//num(p%id)//'  '//merge('IN ','OUT',terminal<=wiring_map%bank)//num(mod(terminal-1,wiring_map%bank)+1)//&
            merge(' HIGH',' LOW ',volts(n)==1)//'  '//num(a)//' IN '//num(b)//' OUT'
       if(b>1) msg=trim(msg)//' WIRED OR'
       if(p%k==g_count) msg=trim(msg)//' COUNT '//num(int(iand(bits(test_pin),15_8)))
@@ -185,7 +191,7 @@ contains
        enddo
     endif
     n=0
-    if(test_pin>0.and.test_pin<=rack%n) n=wiring_map%net((test_pin-1)*8+terminal)
+    if(test_pin>0.and.test_pin<=rack%n) n=wiring_map%net((test_pin-1)*2*wiring_map%bank+terminal)
     if(.not.board%wiring%wide.and.(patch_width(rack,board%width)*z<cw.or.rack%rows*z<chh))then
        w=min(cw,(patch_width(rack,board%width)-panx)*z)
        h=min(chh,(rack%rows-pany+2)*z)

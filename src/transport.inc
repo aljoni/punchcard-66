@@ -71,7 +71,7 @@
   end function
   logical function same_cargo(r,s)
     type(patch),intent(in) :: r,s
-    integer i
+    integer i,j
     same_cargo=.false.
     if(allocated(r%stock).neqv.allocated(s%stock))return
     if(allocated(r%stock))then
@@ -80,7 +80,13 @@
           associate(a=>r%stock(i),b=>s%stock(i))
             if(a%owner/=b%owner.or.a%lane/=b%lane)return
             if(a%parcel%form/=b%parcel%form.or.a%parcel%n/=b%parcel%n)return
-            if(a%parcel%raw/=b%parcel%raw)return
+            if(a%parcel%form==card_form)then
+               do j=1,weight_of(a%parcel),card_len
+                  if(a%parcel%raw(j:j+119)/=b%parcel%raw(j:j+119))return
+               enddo
+            else
+               if(a%parcel%raw/=b%parcel%raw)return
+            endif
           end associate
        enddo
     endif
@@ -181,14 +187,14 @@
        bits(i)=ibclr(bits(i),27)
        rate=rack%c(i)%arg
        phase_now=int(ibits(bits(i),52,12))+1
-       auto=rate>1.and.phase_now>=rate
+       auto=rate>1.and.phase_now>=rate.and.k/=g_coil
        if(phase_now>=rate)phase_now=0
        call mvbits(int(phase_now,8),0,12,bits(i),52)
        call mvbits(int(u,8),0,6,bits(i),20)
        if(iand(edges,47)==0.and..not.auto)cycle
        bits(i)=ibclr(ibclr(bits(i),29),30)
        if(k>=g_bin)then
-          if(btest(edges,3).or.btest(edges,0).or.auto)bits(i)=ibset(bits(i),28)
+          if((btest(edges,3).or.btest(edges,0).or.auto).and.freight%bin(h-1)%n>0)bits(i)=ibset(bits(i),28)
           cycle
        endif
        op=0

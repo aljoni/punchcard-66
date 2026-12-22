@@ -142,7 +142,7 @@ contains
   integer function owned_bytes(r)
     type(patch) r
     owned_bytes=stock_size(r)
-    if(allocated(r%c)) owned_bytes=36*size(r%c)
+    if(allocated(r%c)) owned_bytes=owned_bytes+36*size(r%c)
     if(allocated(r%l)) owned_bytes=owned_bytes+24*size(r%l)
   end function
   subroutine prune_undo
@@ -204,13 +204,25 @@ contains
     integer j,i
     type(cell_map) devices
     preview_valid=.false.
-    if(physical.and.note_count(board)>0)then
+    if(physical.and.(note_count(board)>0.or.allocated(board%wiring%stock)))then
        if(.not.prepare(devices,board%wiring%n))then
           call restore(before);call tell('LOW MEMORY / EDIT CANCELLED');return
        endif
        do j=1,board%wiring%n
           call assign_cell(devices,board%wiring%c(j)%id,0,j)
        enddo
+       associate(r=>board%wiring)
+         if(allocated(r%stock))then
+            i=0
+            do j=1,size(r%stock)
+               if(r%stock(j)%owner/=0.and.query(devices,r%stock(j)%owner,0)==0)cycle
+               i=i+1
+               if(i/=j)r%stock(i)=r%stock(j)
+            enddo
+            if(i<size(r%stock))r%stock=r%stock(:i)
+            if(i==0)deallocate(r%stock)
+         endif
+       end associate
        do j=1,note_count(board)
           associate(m=>board%notes(j))
             if(m%id==0)cycle

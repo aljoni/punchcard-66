@@ -281,11 +281,21 @@ contains
        lab_origin=view; call show_screen(patch_menu)
     case(1600)
        call open_settings
-    case(works)
+    case(works,1900)
        if(recovery) then
           call show_screen(studio_home); call tell('RESTORE OR DISCARD THE AUTOSAVE FIRST'); return
        endif
-       call works_index
+       call works_index(id==1900)
+    case(1901)
+       paper_examples=.not.paper_examples
+    case(1911:1920)
+       call blank_job;call begin_panel
+       call print_sample(job%bays(1)%plan,id-1910)
+       call setup_board;call changed
+       group_no=7;part_no=0;test_pin=1
+       call tell(press_tips(id-1910))
+    case(1351:1358)
+       part_no=id-1350+44;anchor=0;chosen=.false.
     case(1201:1211)
        call blank_job; call begin_panel
        call project_card(job%bays(1)%plan,id-1200)
@@ -305,13 +315,17 @@ contains
        call start_custom(library,.false.)
     case(1401:1408)
        call blank_job; call begin_panel
-       call works_card(job%bays(1)%plan,id-1400)
+       if(paper_series)then
+          call press_bay(job%bays(1)%plan,id-1400)
+       else
+          call works_card(job%bays(1)%plan,id-1400)
+       endif
        call setup_board; call changed
     case(togglemode)
        call switch_layer
     case(1101:1144)
        part_no=id-1100; anchor=0; chosen=.false.
-    case(1151:1156)
+    case(1151:1157)
        group_no=id-1150; anchor=0; part_no=palette_ids(1,group_no)
     case(1161:1164)
        channel=id-1160; part_no=-1

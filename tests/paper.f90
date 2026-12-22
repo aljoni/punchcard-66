@@ -97,6 +97,32 @@ program paper_tests
     call unpack(data,u,.false.,err)
     call verify(err/='','legacy format refuses new machinery')
   end associate
+  v=volume();v%n=8;v%collection=.true.
+  do i=1,10
+     call print_sample(u%bays(1)%plan,i)
+     call verify(safe_patch(u%bays(1)%plan%wiring,32),'example wiring')
+  enddo
+  do i=1,8
+     associate(p=>v%bays(i))
+       call press_bay(p%plan,i)
+       if(fault(p%plan)/='')print *,i,fault(p%plan)
+       call press_demo(p,i)
+       call verify(check_route(p%plan,p%computer),'press demo '//num(i))
+       call verify(p%computer%prize==1,'optional tube '//num(i))
+       print '(a24,i5,a,i2,a)',print_names(i),elapsed,' ticks ',hand_count,' transactions'
+     end associate
+  enddo
+  data=packed(v,'DECK')
+  call unpack(data,u,.false.,err)
+  if(err/='')print *,err
+  call verify(err=='','paper campaign round trip')
+  call verify(packed(u,'DECK')==data,'preserve solution events')
+  if(arg=='--send')then
+     call get_command_argument(2,arg)
+     open(75,file=trim(arg),access='stream',form='unformatted',status='replace')
+     write(75)data
+     close(75)
+  endif
   print '(a,i0)','PASS paper checks ',checks
 contains
   subroutine verify(truth,why)
