@@ -508,10 +508,20 @@ contains
     enddo
   end subroutine
   subroutine display_tests
-    integer m,z,h,pass,g,base(nreg,900),old_view
+    integer m,z,h,pass,g,base(nreg,900),old_view,pattern
+    integer,parameter :: expected_masks(0:15)=[63,6,91,79,102,109,125,7,127,111,119,124,57,94,121,113]
+    integer,parameter :: sample_x(0:6)=[0,2,2,0,-2,-2,0],sample_y(0:6)=[-4,-2,2,4,2,-2,0]
     character(7) cfg
     logical allocated_ok
     old_view=view
+    do g=0,15
+       call draw_chip(standard_chip(g_digit,0,0),42,42,24,g,.false.)
+       pattern=0
+       do m=0,6
+          if(pic(42+sample_x(m),42+sample_y(m))==lemon)pattern=ibset(pattern,m)
+       enddo
+       call require(pattern==expected_masks(g),'seven-segment raster')
+    enddo
     config=[2,5,6,7,3,2]; cfg=encode_screen()
     call decode_screen('A100901'); call require(all(config==default_screen),'bad screen config')
     call decode_screen(cfg); call require(encode_screen()==cfg,'settings round trip')

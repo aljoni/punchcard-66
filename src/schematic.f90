@@ -63,6 +63,7 @@ contains
     integer x,y,z,value,h,k,c,i,j,u,v,t,bg,r
     logical faces,on
     integer,parameter :: rgb(0:7)=[blue,red,mint,lemon,sky,lilac,ice,milk]
+    integer,parameter :: horizontal(0:2)=[0,6,3]
     integer,parameter :: leds7(0:15)=[63,6,91,79,102,109,125,7,127,111,119,124,57,94,121,113]
     k=p%k; h=z/2-1; on=value>0
     c=merge(ice,frost,on); bg=merge(teal,slate,on)
@@ -98,7 +99,7 @@ contains
        call box(x-3,y-4,7,9,ink)
        t=leds7(iand(value,15))
        do j=0,2
-          if(btest(t,merge(6,3*j,j==1))) call box(x-1,y-4+4*j,3,1,lemon)
+          if(btest(t,horizontal(j))) call box(x-1,y-4+4*j,3,1,lemon)
        enddo
        do j=0,1
           if(btest(t,j+1)) call box(x+2,y-3+4*j,1,3,lemon)

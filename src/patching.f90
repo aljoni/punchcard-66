@@ -63,7 +63,7 @@ contains
     u=8*(i-1)+j
     if(any(probes(:trace_rows)==u)) return
     trace_slot=min(trace_slot,trace_rows)
-    probe_trace(trace_slot,:)=0
+    probe_trace(trace_slot,:)=-1
     probes(trace_slot)=u; trace_slot=mod(trace_slot,trace_rows)+1
   end subroutine
   ! Convert a pointer in a rotated cell to a numbered pin. Whole edge

@@ -84,6 +84,16 @@ contains
     call keycap(cycle_layer,403,172,99,layers(layer),blue,'L / CHANGE WIRING VIEW')
     call keycap(sim_edit,403,191,99,'F5   EDIT',gold,hgt=21)
     dock_x=0; dock_y=extra_y
+    if(extra_y>=130)then
+       dock_x=extra_x; dock_y=0
+       call panel_box(398,224,109,85,blue,deep,ink)
+       call stamp(405,233,'PROBES',1,peach)
+       call stamp(405,247,num(count(probes(:trace_rows)>0))//' OF '//num(trace_rows),1,ice)
+       call stamp(405,263,'I    ANALYSER',1,milk)
+       call stamp(405,275,'L    WIRING',1,milk)
+       call stamp(405,287,'M    SOUND',1,milk)
+       dock_x=0; dock_y=extra_y
+    endif
     if(.not.analysing) return
     dock_y=extra_y-11*(trace_rows-4)
     call panel_box(6,218,499+extra_x,4+11*trace_rows,blue,ink,deep)
@@ -101,6 +111,7 @@ contains
        a=volts(n)
        do i=0,min(available-1,103+extra_x/4)
           t=modulo(head-i-1,rewind_slots)+1; b=probe_trace(j,t)
+          if(b<0)exit
           call line(x,y+6-6*a,x,y+6-6*b,lead_colour(mod(j-1,4)+1)); call box(x-4,y+6-6*b,5,1,lead_colour(mod(j-1,4)+1))
           a=b; x=x-4
        enddo

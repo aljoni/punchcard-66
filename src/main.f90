@@ -339,6 +339,13 @@ contains
        config(5)=2
        do j=1,3
           view=scenes(j)
+          if(view==running)call start(1)
+          if(view==workbench)then
+             live=.false.; call action(1208); call run_panel
+             do l=1,180
+                call run_logic
+             enddo
+          endif
           call update_display
           call paint; call magnify
           first=SDL_GetTicksNS()
