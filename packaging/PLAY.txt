@@ -19,6 +19,13 @@ An empty portable.flag beside punchcard66 redirects both to userdata
 beside the executable. Remove the flag to resume your normal campaign.
 Leave migration.done in place when resetting campaign.sav.
 
+For a first level, open Deck Designer and choose Start Guided Build.
+Drag to paint, right-drag to erase. F5 tests and returns to your work.
+Save adds a local copy to Custom Decks. Export shares a bay or campaign
+without your progress. Use Import or drop a file on Custom Decks.
+Solving is optional. Press K while paused in a custom campaign to skip
+without scoring. Back up the decks folder with your saved game.
+
 Free for non-commercial use. Monetised gameplay videos and streams
 are welcome. See the PUNCHCARD '66 Non-Commercial Licence 1.0 in
 LICENSE, including section 3A. Keep the third-party notices with copies.

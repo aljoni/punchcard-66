@@ -65,8 +65,36 @@ touch /tmp/play/punchcard-66/portable.flag
 xvfb-run -a /tmp/play/punchcard-66/punchcard66 --smoke-portable
 test -s /tmp/play/punchcard-66/userdata/campaign.sav
 test -s /tmp/play/punchcard-66/userdata/settings.cfg
+# In the disposable container only, optionally exercise a real v1.0 upgrade.
+profile=/opt/punchcard-66/userdata
+if [ -f "/previous/$name.deb" ]; then
+    case "$arch" in
+        amd64) sha=2d1b57ec5baf88f16eaedb65110fb02a9db043bb1d041e74ec4c69ab637a9e27 ;;
+        arm64) sha=10b34695f44e81e30f7ed8c40874e1bf50304cd56f3d8478974d47d1eaf3a2dd ;;
+    esac
+    echo "$sha  /previous/$name.deb" | sha256sum -c -
+    dpkg -i "/previous/$name.deb"
+    touch /opt/punchcard-66/portable.flag
+    mkdir -p "$profile"
+    cp build/controller-profile/campaign.sav build/controller-profile/settings.cfg "$profile/"
+    xvfb-run -a /usr/bin/punchcard66 --smoke-portable
+fi
 dpkg -i "/tmp/$name.deb"
 test -x /usr/bin/punchcard66
 test -s /usr/share/applications/punchcard66.desktop
 xvfb-run -a /usr/bin/punchcard66 --smoke
+xvfb-run -a /usr/bin/punchcard66 --designer-smoke
+if [ ! -e /opt/punchcard-66/portable.flag ]; then
+    touch /opt/punchcard-66/portable.flag
+    mkdir -p "$profile"
+    cp build/controller-profile/campaign.sav build/controller-profile/settings.cfg "$profile/"
+fi
+mkdir -p "$profile/decks"
+cp build/slot-01.p66 "$profile/decks/"
+/usr/bin/punchcard66 --check-upgrade
+dpkg -r punchcard-66
+test ! -e /usr/bin/punchcard66
+test ! -e /opt/punchcard-66/punchcard66
+cmp build/slot-01.p66 "$profile/decks/slot-01.p66"
+for f in campaign.sav settings.cfg; do cmp "build/controller-profile/$f" "$profile/$f"; done
 cp "/tmp/$name.deb" "/tmp/$name.tar.gz" /out/

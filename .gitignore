@@ -27,6 +27,11 @@
 portable.flag
 userdata/
 *.sav
+*.p66
+*.p66.bak
+*.p66bay
+*.p66deck
+*.p66run
 settings.cfg
 migration.done
 .env

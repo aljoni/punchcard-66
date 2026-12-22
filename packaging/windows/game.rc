@@ -3,8 +3,8 @@
 #define PC_VERSION 0,9,0,0
 #define PC_VERSION_TEXT "0.9.0"
 #else
-#define PC_VERSION 1,0,0,0
-#define PC_VERSION_TEXT "1.0.0"
+#define PC_VERSION 1,1,0,0
+#define PC_VERSION_TEXT "1.1.0"
 #endif
 1 ICON "Punchcard.ico"
 1 VERSIONINFO

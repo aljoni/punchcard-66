@@ -83,4 +83,12 @@ if [[ ${1:-} == --with-tests ]]; then
     '-DOUTPUT=build\test-setup.exe' packaging/windows/installer.nsi
   MSYS2_ARG_CONV_EXCL='*' "$nsis/makensis.exe" -NOCD -V2 -DTEST_INSTANCE -DVERSION=0.9.0 \
     '-DOUTPUT=build\previous-setup.exe' '-DPAYLOAD=build\previous' packaging/windows/installer.nsi
+  # Optional released payload in an isolated test registration.
+  if [[ -n ${PC66_V100_ZIP:-} ]]; then
+    echo "e197e5881fb234cc2e659222431e6554ac4234ffd64fef132f8e695a36a59bfa  $PC66_V100_ZIP" | sha256sum -c -
+    mkdir build/old100
+    unzip -q "$PC66_V100_ZIP" -d build/old100
+    MSYS2_ARG_CONV_EXCL='*' "$nsis/makensis.exe" -NOCD -V2 -DTEST_INSTANCE -DVERSION=1.0.0 \
+      '-DOUTPUT=build\upgrade-setup.exe' '-DPAYLOAD=build\old100\Punchcard66' packaging/windows/installer.nsi
+  fi
 fi

@@ -1,4 +1,4 @@
-PUNCHCARD '66   /   WINDOWS x86-64   /   1.0.0
+PUNCHCARD '66   /   WINDOWS x86-64   /   1.1.0
 
 Open punchcard66.exe to start the game. Keep the DLL files beside it.
 The portable and installed versions share your progress and best times
@@ -21,6 +21,13 @@ F toggles full screen. M toggles sound.
 The game and installer are unsigned. Use the supplied checksums to
 verify the release. You do not need administrator access to play.
 See Licenses for the third-party runtime notices.
+
+For a first level, open Deck Designer and choose Start Guided Build.
+Drag to paint, right-drag to erase. F5 tests and returns to your work.
+Save adds a local copy to Custom Decks. Export shares a bay or campaign
+without your progress. Use Import or drop a file on Custom Decks.
+Solving is optional. Press K while paused in a custom campaign to skip
+without scoring. Back up the decks folder with your saved game.
 
 Free for non-commercial use. Monetised gameplay videos and streams
 are welcome. See the PUNCHCARD '66 Non-Commercial Licence 1.0 in

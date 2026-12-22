@@ -47,7 +47,9 @@ function Smoke($path, $label, $option = '--smoke') {
   Check ($p.WaitForExit(45000)) "Launch timed out in $path"
   $out = $p.StandardOutput.ReadToEnd().Trim()
   $err = $p.StandardError.ReadToEnd()
-  Check (($p.ExitCode -eq 0) -and ($out -match 'ticks 451.*audio packets [1-9]')) "Game failed in $path. $out $err"
+  $expectedOutput = 'ticks 451.*audio packets [1-9]'
+  if ($option -eq '--designer-smoke') { $expectedOutput = '(?s)PASS designer window.*ticks 181.*audio packets [1-9]' }
+  Check (($p.ExitCode -eq 0) -and ($out -match $expectedOutput)) "Game failed in $path. $out $err"
   foreach ($dll in Get-ChildItem -LiteralPath $path -Filter '*.dll') {
     Check ($modules -contains $dll.FullName) "Runtime module missing from $path - $($dll.Name)"
   }
@@ -98,6 +100,12 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
   $saveHash = (Get-FileHash -LiteralPath $save).Hash
   $prefsHash = (Get-FileHash -LiteralPath $settings).Hash
   Registered '0.9.0' $true
+  $upgrade = Join-Path $root 'build\upgrade-setup.exe'
+  if (Test-Path -LiteralPath $upgrade) {
+    RunSetup $upgrade '/S'
+    Registered '1.0.0' $true
+    Smoke $target 'Released v1.0.0 payload' '--smoke-portable'
+  }
   $marker = Join-Path $target 'unrelated-test.txt'
   $other = Join-Path $target 'Licenses\unrelated-test.txt'
   foreach ($item in @($marker,$other)) { [IO.File]::WriteAllText($item,'must survive') }
@@ -105,6 +113,11 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
   Registered $versionNow $true
   Payload $target
   Smoke $target 'Upgraded installation with synthetic portable data' '--smoke-portable'
+  $bay = Join-Path $target 'userdata\decks\slot-01.p66'
+  New-Item -ItemType Directory -Path (Split-Path $bay) | Out-Null
+  Copy-Item -LiteralPath (Join-Path $root 'build\slot-01.p66') -Destination $bay
+  $bayHash = (Get-FileHash -LiteralPath $bay).Hash
+  Smoke $target 'Deck Designer scaled pointer and playtest' '--designer-smoke'
   RunSetup $old '/S' 5
   Registered $versionNow $true
   Write-Output 'PASS accidental downgrade refused'
@@ -113,12 +126,18 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
   RunSetup $setup '/S /DESKTOP=1'
   Registered $versionNow $true
   Payload $target
+  RunSetup (Join-Path $target $exe) '--check-upgrade'
+  Check ((Get-FileHash -LiteralPath $bay).Hash -eq $bayHash) 'Reinstall changed the bay'
   Write-Output 'PASS same-version reinstall and desktop shortcut choices'
   RunSetup (Join-Path $target 'Uninstall.exe') '/S'
   for ($i=0; $i -lt 120 -and (Test-Path (Join-Path $target 'Uninstall.exe')); $i++) { Start-Sleep -Milliseconds 250 }
   foreach ($item in @($reg,$desk,$start)) { Check (-not (Test-Path -LiteralPath $item)) "Still present after uninstall - $item" }
   foreach ($item in @($marker,$other)) { Check ([IO.File]::ReadAllText($item) -eq 'must survive') "Unrelated file changed - $item" }
   Check ((Get-FileHash -LiteralPath $save).Hash -eq $saveHash) 'Uninstall lost player progress'
+  Check ((Get-FileHash -LiteralPath $bay).Hash -eq $bayHash) 'Uninstall lost user content'
+  [IO.File]::Delete($bay)
+  [IO.Directory]::Delete((Split-Path $bay))
+  Write-Output 'PASS user bay and verified run survived reinstall and uninstall'
   Check (@(Get-ChildItem -LiteralPath $target -File -Recurse -Force).Count -eq 5) 'Owned files remain after uninstall'
   Write-Output 'PASS uninstall removed files, links and registration, keeping unrelated files and save'
   foreach ($item in @($marker,$other)) { [IO.File]::Delete($item) }
