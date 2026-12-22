@@ -93,6 +93,21 @@ if [ -f "/v110/$name.deb" ]; then
     /usr/bin/punchcard66 --check-upgrade
     xvfb-run -a /usr/bin/punchcard66 --smoke-portable
 fi
+if [ -f "/v120/$name.deb" ]; then
+    case "$arch" in
+        amd64) sha=697260d705309f509aa11701ccea6030d95363d713edc2d1b453de9dfd689c00 ;;
+        arm64) sha=338c1ae0df0e70bf3be0e4293e95198f32e69d418afb4f13e6ab93086a0cbaac ;;
+    esac
+    echo "$sha  /v120/$name.deb" | sha256sum -c -
+    dpkg -i "/v120/$name.deb"
+    touch /opt/punchcard-66/portable.flag
+    mkdir -p "$profile/decks"
+    cp build/controller-profile/campaign.sav build/controller-profile/settings.cfg "$profile/"
+    for f in tests/v120/*.txt; do cp "$f" "$profile/decks/$(basename "$f" .txt)"; done
+    if [ ! -f "/v110/$name.deb" ]; then for f in tests/v110/*.txt; do cp "$f" "$profile/decks/$(basename "$f" .txt)"; done; fi
+    /usr/bin/punchcard66 --check-upgrade
+    xvfb-run -a /usr/bin/punchcard66 --smoke-portable
+fi
 dpkg -i "/tmp/$name.deb"
 test -x /usr/bin/punchcard66
 test -s /usr/share/applications/punchcard66.desktop
@@ -114,6 +129,10 @@ cmp build/slot-01.p66 "$profile/decks/slot-01.p66"
 if [ -f "/v110/$name.deb" ]; then
     for f in tests/v110/*.txt; do cmp "$f" "$profile/decks/$(basename "$f" .txt)"; done
     echo 'PASS Debian 1.1.0 upgrade and removal'
+fi
+if [ -f "/v120/$name.deb" ]; then
+    for f in tests/v120/*.txt; do cmp "$f" "$profile/decks/$(basename "$f" .txt)"; done
+    echo 'PASS Debian 1.2.0 upgrade and removal'
 fi
 for f in campaign.sav settings.cfg; do cmp "build/controller-profile/$f" "$profile/$f"; done
 cp "/tmp/$name.deb" "/tmp/$name.tar.gz" /out/

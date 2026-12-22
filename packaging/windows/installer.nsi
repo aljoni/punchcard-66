@@ -19,7 +19,7 @@ SetCompressor /SOLID zlib
 !endif
 !define PROGRAM "punchcard66.exe"
 !ifndef VERSION
-  !define VERSION "1.2.0"
+  !define VERSION "1.3.0"
 !endif
 !ifndef OUTPUT
   !define OUTPUT "dist\PUNCHCARD-66-Setup-x86_64.exe"

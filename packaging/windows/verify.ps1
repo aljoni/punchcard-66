@@ -118,6 +118,20 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
     RunSetup (Join-Path $target $exe) '--check-upgrade'
     Smoke $target 'Released v1.1.0 payload' '--smoke-portable'
   }
+  $previous120 = Join-Path $root 'build\upgrade120.exe'
+  $v120 = @(Get-ChildItem -LiteralPath (Join-Path $root 'tests\v120') -File -Filter '*.txt')
+  if (Test-Path -LiteralPath $previous120) {
+    RunSetup $previous120 '/S'
+    Registered '1.2.0' $true
+    if (-not (Test-Path -LiteralPath $legacy)) {
+      New-Item -ItemType Directory -Path $legacy | Out-Null
+      foreach ($f in $fixtures) { Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $legacy $f.BaseName) }
+    }
+    foreach ($f in $v120) { Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $legacy $f.BaseName) }
+    RunSetup (Join-Path $target $exe) '--check-upgrade'
+    Smoke $target 'Released v1.2.0 payload' '--smoke-portable'
+    $fixtures += $v120
+  }
   $marker = Join-Path $target 'unrelated-test.txt'
   $other = Join-Path $target 'Licenses\unrelated-test.txt'
   foreach ($item in @($marker,$other)) { [IO.File]::WriteAllText($item,'must survive') }
@@ -126,7 +140,7 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
   Payload $target
   Smoke $target 'Upgraded installation with synthetic portable data' '--smoke-portable'
   $bay = Join-Path $target 'userdata\decks\slot-01.p66'
-  if (-not (Test-Path -LiteralPath $previous110)) {
+  if (-not ((Test-Path -LiteralPath $previous110) -or (Test-Path -LiteralPath $previous120))) {
     New-Item -ItemType Directory -Path (Split-Path $bay) | Out-Null
     Copy-Item -LiteralPath (Join-Path $root 'build\slot-01.p66') -Destination $bay
   }
@@ -151,13 +165,14 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
   foreach ($item in @($marker,$other)) { Check ([IO.File]::ReadAllText($item) -eq 'must survive') "Unrelated file changed - $item" }
   Check ((Get-FileHash -LiteralPath $save).Hash -eq $saveHash) 'Uninstall lost player progress'
   Check ((Get-FileHash -LiteralPath $bay).Hash -eq $bayHash) 'Uninstall lost user content'
-  if (Test-Path -LiteralPath $previous110) {
+  if ((Test-Path -LiteralPath $previous110) -or (Test-Path -LiteralPath $previous120)) {
     foreach ($f in $fixtures) {
       $legacyFile = Join-Path $legacy $f.BaseName
       Check ((Get-FileHash $legacyFile).Hash -eq (Get-FileHash $f.FullName).Hash) 'Legacy creation changed'
       if ($legacyFile -ne $bay) { [IO.File]::Delete($legacyFile) }
     }
     Write-Output 'PASS Windows 1.1.0 bay, deck, recording and grid settings'
+    if (Test-Path -LiteralPath $previous120) { Write-Output 'PASS Windows 1.2.0 circuit and deck retention' }
   }
   [IO.File]::Delete($bay)
   [IO.Directory]::Delete((Split-Path $bay))

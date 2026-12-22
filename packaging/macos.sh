@@ -34,7 +34,7 @@ test -s userdata/campaign.sav
 test -s userdata/settings.cfg
 codesign --verify --deep --strict "$app"
 cd - >/dev/null
-# Exercise both historical versions independently when provided.
+# Exercise the historical versions independently when provided.
 if [[ -n ${PC66_V110_ZIP:-} ]]; then
     echo "c9bc7aed508c8a3eec51e47e116d6fbecedcd7871289e7801bf93a7490ca336a  $PC66_V110_ZIP" | shasum -a 256 -c -
     base="$stage/old110"
@@ -53,6 +53,26 @@ if [[ -n ${PC66_V110_ZIP:-} ]]; then
     for f in tests/v110/*.txt; do cmp "$f" "$base/userdata/decks/$(basename "$f" .txt)"; done
     for f in campaign.sav settings.cfg; do cmp "build/controller-profile/$f" "$base/userdata/$f"; done
     echo 'PASS macOS 1.1.0 replacement and data retention'
+fi
+if [[ -n ${PC66_V120_ZIP:-} ]]; then
+    echo "280d93b891102a7f3f62f9d7a66f563b2b8ee586afbd77a80375ba149f7a3e41  $PC66_V120_ZIP" | shasum -a 256 -c -
+    base="$stage/old120"
+    mkdir -p "$base/userdata/decks"
+    unzip -q "$PC66_V120_ZIP" -d "$base"
+    touch "$base/portable.flag"
+    cp build/controller-profile/{campaign.sav,settings.cfg} "$base/userdata/"
+    for f in tests/v110/*.txt; do cp "$f" "$base/userdata/decks/$(basename "$f" .txt)"; done
+    for f in tests/v120/*.txt; do cp "$f" "$base/userdata/decks/$(basename "$f" .txt)"; done
+    "$base/$exe" --check-upgrade
+    "$base/$exe" --smoke-portable
+    mv "$base/$app" "$stage/before120.app"
+    unzip -q "$stage/app.zip" -d "$base"
+    "$base/$exe" --check-upgrade
+    "$base/$exe" --designer-smoke
+    mv "$base/$app" "$stage/after120.app"
+    for f in tests/v120/*.txt; do cmp "$f" "$base/userdata/decks/$(basename "$f" .txt)"; done
+    for f in campaign.sav settings.cfg; do cmp "build/controller-profile/$f" "$base/userdata/$f"; done
+    echo 'PASS macOS 1.2.0 replacement and data retention'
 fi
 # Replace only disposable bundles. Compare the external profile after removal.
 if [[ -n ${PC66_V100_ZIP:-} ]]; then
