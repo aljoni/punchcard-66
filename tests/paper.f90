@@ -299,6 +299,7 @@ contains
   subroutine check_desk
     integer j,i,x,y
     type(bundle) f
+    type(monitor_card) eye
     character(:),allocatable :: bytes
     logical good
     call surface(.false.,good)
@@ -343,6 +344,21 @@ contains
     call exit_custom
     call action(1911);call paint;call open_stock;call paper_action(3)
     call verify(paper_page==2,'first card')
+    bytes=wrapping(freight%bin(target_bin))
+    do i=1,custom_slot
+       eye%slot=i
+       eye%own=cards(:,9);eye%own(22)=7
+       call cut_video;call fx_prepare(eye,915,515,.false.,good)
+       call verify(good,'desk profile')
+       do j=2,4
+          call paper_action(j);call paint
+          call fx_process(16666667_8*j)
+          call verify(paper_page==j-1.and.wrapping(freight%bin(target_bin))==bytes,'desk view preserves holes')
+          if(i/=1)call verify(maxval(fx_pixels)>0,'visible desk')
+       enddo
+       call fx_release
+    enddo
+    eye%slot=1;call fx_prepare(eye,1024,576,.false.,good);call paper_action(3)
     call paint;call point_mouse(58,75,3,1,1);call point_mouse(58,75,3,-1,1)
     call verify(holes(board%wiring%stock(1)%parcel,1,1)==2048,'creative erase')
     call paper_action(53)
@@ -412,6 +428,33 @@ contains
        call verify(position_of(bits(1))==1+2*i,'tape playback unaffected by resolution')
     enddo
     config=default_screen;call surface(.false.,good)
+    call action(sim_edit)
+    call blank_job;call begin_panel;call setup_board
+    patching_mode=.true.
+    associate(w=>board%wiring)
+       w%bench=.true.;w%wide=.true.
+       call put_chip(w,g_reader,4,5);call put_chip(w,g_punch,7,5)
+       call put_chip(w,g_reader,-20,5)
+       call connect(w,1,2,1,5,2)
+       f=blank_pack(card_form,1)
+       do i=1,3
+          call imprint(f,1,80,101*i)
+          call seed_stock(w,1,i,f)
+       enddo
+       call seed_stock(w,2,1,f);call seed_stock(w,3,2,f);call seed_stock(w,0,28,f)
+       chosen=.false.;chosen(:2)=.true.
+       call patch_edit(25)
+       call verify(w%n==5.and.w%m==2.and.size(w%stock)==10,'multi-tray duplication excludes pockets and other chips')
+       call verify(w%l(2)%ch==5.and.w%l(2)%src==4.and.w%l(2)%dst==5,'duplicate internal chute')
+       do i=1,3
+          call verify(w%stock(6+i)%owner==4.and.w%stock(6+i)%lane==i,'tray owner')
+          call verify(holes(w%stock(6+i)%parcel,1,80)==101*i,'tray bits')
+       enddo
+       call imprint(w%stock(7)%parcel,1,80,0)
+       call verify(holes(w%stock(1)%parcel,1,80)==101,'tray copies independent')
+       call undo(-1);call verify(w%n==3.and.w%m==1.and.size(w%stock)==6,'undo multi-tray')
+       call undo(1);call verify(w%n==5.and.w%m==2.and.size(w%stock)==10,'redo multi-tray')
+    end associate
   end subroutine
   subroutine verify(truth,why)
     logical truth

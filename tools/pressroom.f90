@@ -6,6 +6,7 @@ program pressroom
   implicit none
   logical ok,animate
   integer i,j,n
+  integer(8) :: samples=0
   type(monitor_card) desk_fx
   character(10) arg
   call get_command_argument(1,arg)
@@ -96,7 +97,10 @@ contains
   subroutine draw_frame(unit)
     integer unit,r
     call paint
-    call fx_process(0_8)
+    ! Motion samples every fourth tick. Supply real intervals to phosphor
+    ! decay and LCD response even when capturing faster than wall time.
+    samples=samples+1
+    call fx_process(samples*1000000000_8/15)
     if(fx_active)then
        write(unit)fx_pixels
     else

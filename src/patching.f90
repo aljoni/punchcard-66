@@ -119,7 +119,7 @@ contains
     r%c(i:r%n-1)=r%c(i+1:r%n); r%n=r%n-1
   end subroutine
   subroutine patch_edit(id)
-    integer id,i,j,x,y,w,h,a,b,n
+    integer id,i,j,x,y,w,h,a,b,n,stat
     integer,allocatable :: idx(:)
     logical ok
     if(live) return
@@ -139,12 +139,25 @@ contains
          if(.not.ok) then
             call tell('NOT ENOUGH SPACE FOR THE CLIPBOARD'); return
          endif
+         ! Count first. Growing a consignment array for every tray
+         ! makes duplication quadratic even with single-card readers.
          if(allocated(r%stock))then
+            n=0
             do j=1,size(r%stock)
-               associate(s=>r%stock(j))
-                 if(index_id(clip,s%owner,idx)>0)call seed_stock(clip,s%owner,s%lane,s%parcel)
-               end associate
+               if(index_id(clip,r%stock(j)%owner,idx)>0)n=n+1
             enddo
+            if(n>0)then
+               allocate(clip%stock(n),stat=stat)
+               if(stat/=0)then
+                  clip=patch()
+                  call tell('NOT ENOUGH SPACE FOR THE CLIPBOARD');return
+               endif
+               n=0
+               do j=1,size(r%stock)
+                  if(index_id(clip,r%stock(j)%owner,idx)==0)cycle
+                  n=n+1;clip%stock(n)=r%stock(j)
+               enddo
+            endif
          endif
          do j=1,r%m
             associate(wire=>r%l(j))
@@ -192,12 +205,14 @@ contains
     end associate
   end subroutine
   logical function insert_copy(dx,dy)
-    integer dx,dy,i,j,base
+    integer dx,dy,i,j,base,n,stat
+    type(consignment),allocatable :: joined(:)
     integer,allocatable :: idx(:)
     logical ok
     insert_copy=.false.
     associate(r=>board%wiring)
       if(r%serial+clip%n>99999999) return
+      if(stock_size(r)+stock_size(clip)>stock_budget)return
       if(.not.reserve(r,r%n+clip%n,r%m+clip%m)) return
       do i=1,clip%n
          associate(p=>clip%c(i))
@@ -222,12 +237,23 @@ contains
          return
       endif
       if(allocated(clip%stock))then
+         n=0
+         if(allocated(r%stock))n=size(r%stock)
+         allocate(joined(n+size(clip%stock)),stat=stat)
+         if(stat/=0)then
+            r%n=base;r%serial=r%serial-clip%n
+            return
+         endif
          do j=1,size(clip%stock)
-            associate(s=>clip%stock(j))
-              i=base+index_id(clip,s%owner,idx)
-              call seed_stock(r,r%c(i)%id,s%lane,s%parcel)
-            end associate
+            i=base+index_id(clip,clip%stock(j)%owner,idx)
+            joined(n+j)=clip%stock(j)
+            joined(n+j)%owner=r%c(i)%id
          enddo
+         do j=1,n
+            joined(j)%owner=r%stock(j)%owner;joined(j)%lane=r%stock(j)%lane
+            call swap_bins(joined(j)%parcel,r%stock(j)%parcel)
+         enddo
+         call move_alloc(joined,r%stock)
       endif
       do j=1,clip%m
          associate(w=>clip%l(j))

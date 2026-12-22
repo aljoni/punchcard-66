@@ -12,11 +12,17 @@ program feedrate
   type(volume),save :: reload
   type(bundle) parcel
   logical ok
+  character(16) option_name
   writing=.false.;root=''
   call surface(.false.,ok)
   call system_clock(a,hz)
   us=1000000._8/hz
   units=[1,32,256,1024,2048]
+  call get_command_argument(1,option_name)
+  if(option_name=='--edit')then
+     call clip_speed
+     stop
+  endif
   print '(a)','load pairs span media_B encoded_B save_ms load_ms tick_us max_us paint_us paper_log_B packed_rewind_B'
   do k=1,6
      do m=1,merge(1,5,k<3)
@@ -85,4 +91,41 @@ program feedrate
         end associate
      enddo
   enddo
+contains
+  subroutine clip_speed
+    integer r,idx,pass
+    print '(a)','stocked_readers repetitions duplicate_ms undo_ms'
+    parcel=blank_pack(card_form,1)
+    do r=1,size(units)
+       n=units(r)
+       call blank_job;call begin_panel;call setup_board
+       patching_mode=.true.
+       associate(w=>board%wiring)
+         w%bench=.true.;w%wide=.true.
+         if(.not.reserve(w,2*n,0,.true.))error stop 'duplication size'
+         allocate(w%stock(n))
+         do idx=1,n
+            call put_chip(w,g_reader,3,idx+2,2)
+            call imprint(parcel,1,80,idx)
+            w%stock(idx)=consignment(w%c(idx)%id,2,parcel)
+         enddo
+         chosen=.false.;chosen(:n)=.true.
+         dt=0;worst=0
+         do pass=1,5
+            call system_clock(a);call patch_edit(25);call system_clock(b)
+            if(w%n/=2*n.or.size(w%stock)/=2*n)error stop 'copied readers'
+            do idx=1,n
+               if(w%stock(n+idx)%owner/=w%c(n+idx)%id)error stop 'tray remap'
+               if(holes(w%stock(n+idx)%parcel,1,80)/=idx)error stop 'payload'
+            enddo
+            call imprint(w%stock(2*n)%parcel,1,80,0)
+            if(holes(w%stock(n)%parcel,1,80)/=n)error stop 'aliased stock'
+            call system_clock(c);call undo(-1);call system_clock(d)
+            if(w%n/=n.or.size(w%stock)/=n.or.count(chosen)/=n)error stop 'restore'
+            dt=dt+b-a;worst=worst+d-c
+         enddo
+         print '(i7,i5,2f12.3)',n,5,dt*us/5000,worst*us/5000
+       end associate
+    enddo
+  end subroutine
 end program
