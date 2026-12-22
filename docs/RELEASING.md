@@ -14,11 +14,17 @@ The Mac script accepts `FC` and `SDL_PREFIX` environment variables. Keep the wor
 
 The Debian 12 container builds the pinned SDL archive with development packages from Debian. The game is compiled and tested offline with a read-only source mount. The script checks local dynamic linkage, compares the extracted package and tarball, installs the package in the disposable container and tests both editions using Xvfb.
 
+## Upgrade rehearsal
+
+Use a disposable checkout. For macOS and Windows, set `PC66_V100_ZIP` to the matching published v1.0.0 application or portable ZIP before running the package command above. On Windows use a UCRT64 path, then run the PowerShell verifier. To test Debian upgrades add a read-only mount at `/previous` containing the original Debian packages when invoking the existing build container. Each script checks the old package digest first. Never run the container install script on a host system.
+
+Normal builds run the editor tests and the scaled pointer test without old downloads. The additional upgrade exercise uses synthetic data and a disposable copy of the old executable. Preserve the installed game's profile when updating real systems. Test a copied profile or use portable mode.
+
 ## Version and sources
 
-1. Update `VERSION`, the Mac plist, Windows resource and Setup versions, Windows play notes, README, Windows guide and release notes together. Run `bash packaging/check.sh v1.0.0` with the intended tag. The game reports its compiled version through `--version`. Debian adds packaging revision `-1`.
+1. Update `VERSION`, the Mac plist, Windows resource and Setup versions, Windows play notes, README, Windows guide and release notes together. Run `bash packaging/check.sh v1.1.0` with the intended tag. The game reports its compiled version through `--version`. Debian adds packaging revision `-1`.
 2. Inspect the runtime inventory for each build. The release assembler checks the exact reviewed compiler and library sources against the packaged versions. If a rolling toolchain changes, review its licence, shared-library imports, source availability and patches. Update the checks and `packaging/runtime.sha256` together. A mismatch stops assembly.
-3. Gather the seven files listed in `packaging/assets.txt` into `dist/`. From a clean index, run `bash packaging/assemble.sh v1.0.0`. The script archives the Git index, collects the matching vendor sources, verifies hashes and prepares `build/release/`. Supply `PC66_SOURCE_CACHE` for a local directory of the reviewed archives. Cache hits receive the same hash checks. Start with an absent `build/release/` to avoid stale packages.
+3. Gather the seven files listed in `packaging/assets.txt` into `dist/`. From a clean index, run `bash packaging/assemble.sh v1.1.0`. The script archives the Git index, collects the matching vendor sources, verifies hashes and prepares `build/release/`. Supply `PC66_SOURCE_CACHE` for a local directory of the reviewed archives. Cache hits receive the same hash checks. Start with an absent `build/release/` to avoid stale packages.
 4. Review the source tarball, runtime sources, notices and executable archives for private information. Run `shasum -a 256 -c SHA256SUMS` from the prepared release. Include the corresponding sources alongside the binaries. See [Third-party terms](../THIRD-PARTY.md).
 
 ## Hosted checks and drafts

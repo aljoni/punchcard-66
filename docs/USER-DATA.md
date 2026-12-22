@@ -20,7 +20,16 @@ The game creates required folders as needed. A fresh profile contains these file
 | `settings.cfg` | Sound on or off. |
 | `migration.done` | Records that normal startup has handled legacy data. Leave it in place when resetting the campaign. |
 
-There are no empty directories for future features. Screenshots, deck editing and replay export are outside this release.
+## Deck Designer data
+
+The campaign data directory now also contains `decks/` once needed. Its equivalent under portable mode is `userdata/decks/`. No change to the v1.0.0 campaign or sound format is required. Close all instances before backing up the whole folder. Keep portable data and the flag outside the Mac bundle. Copy both when replacing a portable installation.
+
+* `slot-01.p66` through `slot-64.p66` hold bays and campaigns. Each slot has its own progress, latest recorded player run, creator and computer recordings and any campaign resume point. Identical titles are safe. Save As uses a new slot. Copying individual slot files over another profile can replace records, so use Export and Import to merge libraries.
+* `grid.cfg` and `sort.cfg` remember grid visibility and sort order. Filenames come from the game, never the title or creator.
+* `recovery.p66` is the periodic checkpoint. After approximately 30 seconds of unsaved work the desk saves a copy, deferring during drags. Unapplied form text, undo history and unsuccessful candidates remain in memory only. After an interruption open Deck Designer and restore the checkpoint. Save to keep the recovered work in a new slot. Confirming discard or saving normally clears recovery.
+* Before replacing a slot or recovery record, the writer preserves the prior bytes as a sibling with suffix `.bak`. If a slot fails validation, the reader tries its backup. Save a recovered copy in a new slot and inspect it before removing damaged files. Deleting an item after confirmation removes its backup too.
+
+An unwritable profile leaves the current creation in memory. Export to a new filename in a writable folder before exiting. Shared files omit local records and progress. A shared run explicitly carries the recording. [Sharing instructions](DESIGNER.md) explain the difference. Uninstallation leaves user data in place.
 
 ## How to back up, restore or move a campaign
 

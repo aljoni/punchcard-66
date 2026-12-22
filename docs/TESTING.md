@@ -2,11 +2,22 @@
 
 ## What the tests prove
 
-`make test` passed on Windows 11 x86-64, macOS ARM64, Debian 12 ARM64 and Debian 12 x86-64. Each run executed 22,149 checks, including 7,916 controller ticks across twelve complete solutions. All twelve routes ended with the card, the bonus vacuum tube, every required core parked, every relay lit, and no deaths. These are reproducible automated completions.
+`make test` passed on Windows 11 x86-64, macOS ARM64, Debian 12 ARM64 and Debian 12 x86-64. Each run retained the original 22,149 checks, including 7,916 controller ticks across twelve complete solutions. All twelve routes ended with the card, the bonus vacuum tube, every required core parked, every relay lit, and no deaths. These are reproducible automated completions.
 
 The route generator in `tests/pilot.f90` starts each room at its regular spawn. It chooses ordinary left, right, jump and exchange inputs and calls the production simulation. A command that takes too long, a death, a missing tube or an unpowered exit fails the build. It never writes the robot's position or grants the solution items.
 
 The resulting `build/demo.inc` stores runs of button states. The low bits encode direction plus one, jump and exchange. The remaining bits encode duration in ticks. The tests first play these records through H, check that observing them earns nothing, then check restoration of all thirty registers, the clock and the history pointer. A second pass feeds the recorded buttons into the ordinary player input handler and checks the score, transition and completion screen.
+
+## Deck Designer regression suite
+
+The same `make test` command includes the following native Fortran executables.
+
+* `build/interchange` performs 8,117 checks. Each original bay becomes a template, is serialised and reloaded and reproduces all thirty registers on each of 7,916 input ticks. The suite also rejects false completions, duplicate IDs, oversized arrays, incompatible versions, truncation and malformed UTF-8.
+* `build/designer` performs 151 checks, using the actual controller, painted hit regions and synthetic profiles. It paints a bridge, adds interactive parts and a hazard, removes a required relay, corrects the mistake, tests from a chosen location, finishes with rewind and saves. It exports to a Unicode filename, imports into a clean portable profile, plays, records and watches. It checks grouped editing, clipboard operations, recovery, campaign ordering, resume, skip without credit, cosmetic edits, cancellation, failed tapes, separate human and machine records and deliberately sealed content.
+* `build/solver 2 2` runs [19 blind searches](SOLVER.md). The twelve campaign templates, three examples and two additional traversable cases must complete with their tubes. Both sealed fixtures must return the limited result.
+* The executable's `--designer-smoke` path exercises scale conversion, selection and returning from a playtest at 512 × 288, 915 × 661 and 1024 × 576. It uses synthetic pointer events. It does not write a profile.
+
+The local v1.1.0 rehearsal used an Apple Silicon Mac, a Windows 11 x86-64 VM and Debian containers on ARM64 and emulated x86-64. The exported `build/interchange.p66bay` bytes matched across targets. The Windows and Debian builds consumed the Mac fixture and the Mac read their output with `./build/designer --receive path.p66bay`. The test requires the included recording to finish with its tube.
 
 ## Campaign results
 
@@ -43,15 +54,23 @@ Coverage includes absent or invalid roots, relative and absolute XDG values, fir
 
 ## Automated packaging checks
 
-* **Windows 11 x86-64.** The test harness launches the ZIP extraction with a system-only search path, observes loaded modules and checks the installer version. A second registration protects an existing installation. The suite upgrades a 0.9.0 fixture, refuses a downgrade, repairs the installation, switches the optional shortcut on and off, and uninstalls. Synthetic saves, preferences and unrelated files survive. The game uses dummy SDL devices for these tests. A separate local check opens the rebuilt Choose Shortcuts page, counts the two items and checks the native horizontal scrollbar state at the test desktop's scaling.
+* **Windows 11 x86-64.** The test harness launches the ZIP extraction with a system-only search path, observes loaded modules and checks the installer version. A second registration protects an existing installation. The suite upgrades a 0.9.0 fixture, refuses a downgrade, repairs the installation, switches the optional shortcut on and off, and uninstalls. Synthetic saves, preferences and unrelated files survive. The game uses dummy SDL devices for these tests. The v1.1.0 rehearsal also used the released v1.0.0 payload under the test registration and checked preservation of a custom bay and recording.
 * **macOS ARM64.** The packaging script verifies the ad hoc signature, checks the CPU and dynamic library paths, runs the extracted application and checks portable data outside the signed bundle. A synchronised folder may introduce Finder metadata that interferes with signature checks.
 * **Debian 12 ARM64 and x86-64.** Docker uses a virtual X11 display, software presentation and dummy audio. The tests compare the extracted payloads, check runtime resolution, run the portable copy, install the Debian package in the container and exercise its command. The local x86-64 check uses emulation. These tests do not measure hardware performance or verify Wayland or physical audio.
 
-## Manual checks reported by Alex
+The Mac upgrade rehearsal replaces the old bundle beside an isolated portable profile. Linux installs the new Debian package over v1.0.0 then removes it in a disposable container. Package checks compare the original synthetic progress and settings and a newly created bay after removal. No test requires touching an installed personal copy.
+
+## Manual checks reported by Alex for v1.0.0
 
 On Windows 11 x86-64 Alex personally played the game, used the graphical installer, launched the installed game and checked its registration in Windows Installed Apps. Alex successfully uninstalled and reinstalled it and confirmed that campaign progress survived. The [Windows capture](windows.png) comes from that playtest. The test preceded the shorter component label and final licence packaging. The new label received a separate automated check.
 
 During development a visible Mac session also exercised the title screen, keyboard movement, jumping, solution playback, restart and pause. The native Linux capture uses an automated run under Openbox.
+
+## Graphical checks for v1.1.0
+
+A separate visible Mac automation session selected Guided Build, placed tiles and a card, requested a computer route, paused playback, edited the title and saved through the toolbar. A window test also ran against the native bundle. The README editor images and GIF use actual frames from the automated controller. These checks do not establish human playability, physical mouse behaviour on every platform, native file chooser behaviour, audio quality or hardware frame rates.
+
+For personal testing try a trackpad drag, modifier shortcuts, free text, the file picker and drag-and-drop, a long shuttle puzzle, a mid-run rewind, an edited route and a mixed campaign with a skipped bay. Check display scaling, sound and a fresh launch with your own desktop environment.
 
 ## Reproducing the checks
 

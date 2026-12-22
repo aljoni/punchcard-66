@@ -1,4 +1,4 @@
-# Windows x86-64 • v1.0.0
+# Windows x86-64 • v1.1.0
 
 ## Install or extract
 
@@ -44,7 +44,7 @@ To reproduce the automated installer tests on a disposable Windows test profile,
 powershell.exe -NoProfile -NonInteractive -Command "Invoke-Command -ScriptBlock ([scriptblock]::Create((Get-Content -Raw -LiteralPath packaging\windows\verify.ps1)))"
 ```
 
-Look for **PASS all Windows release checks**. The two test installers use a distinct PC66 Verification registration, separate shortcuts and a worktree test location. The lower version is a generated 0.9.0 fixture. The test extracts the real ZIP into a fresh folder and checks the GUI executable with a system-only PATH, an empty working directory, SDL dummy drivers and loaded-module inspection. It verifies a version upgrade, downgrade refusal, reinstall, both shortcut options, silent uninstall, untouched synthetic portable saves and unrelated files. The release installer is built without this test registration.
+Look for **PASS all Windows release checks**. The test installers use a distinct PC66 Verification registration, separate shortcuts and a worktree test location. The lower version is a generated 0.9.0 fixture. With `PC66_V100_ZIP` set, Setup also installs the hash-checked v1.0.0 portable payload under the test identity before upgrading. The test checks a saved bay with a verified run after reinstallation and after removal. The test extracts the real ZIP into a fresh folder and checks the GUI executable with a system-only PATH, an empty working directory, SDL dummy drivers and loaded-module inspection. It verifies a version upgrade, downgrade refusal, reinstall, both shortcut options, silent uninstall, untouched synthetic portable saves and unrelated files. The release installer is built without this test registration.
 
 ## Verification and licensing
 

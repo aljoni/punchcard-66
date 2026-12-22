@@ -1,8 +1,16 @@
-# PUNCHCARD '66 v1.0.0
+# PUNCHCARD '66 v1.1.0 · The Deck Designer Update
 
-The night shift has gone home. Unit 06 still has twelve bays to fix.
+Unit 06 has a new workbench. Choose **Deck Designer → Start Guided Build** for your first repair. Drag out a bridge, place a card and press **F5** to play. Press it again to return with your selection, view and undo history intact.
 
-Restore the mainframe one punched card at a time. Switch rails in midair, park magnetic cores, ride the shuttles and shut down live beams. Collect a vacuum tube in every bay for a perfect restoration.
+* **Create** from a blank grid, three examples or a copy of any of the twelve original bays. Build wider rooms, adjust shuttles and beams, and inspect connections.
+* **Share offline** from Custom Decks. Export bays, campaigns of up to twelve bays and self-contained runs. Import through the file picker or drop a file on Custom Decks. Use a new filename for each export.
+* **Test at your own pace.** The optional solver tries real inputs. Watch, step through or export a computer route. The desk retries earlier solutions after an edit. Computer runs earn no player records.
+* **No proof required.** Keep drafts, share unverified levels and skip a custom campaign bay with **K** while paused. Skipping awards nothing. A search limit cannot establish impossibility.
+* **Upgrade safely.** Existing campaign progress and preferences use the same format. Close the game and back up the profile, including the new `decks` folder. Keep portable data beside the replacement application. Custom files require v1.1.0.
+
+The solver uses bounded heuristics. Recordings last up to ten minutes. The panel font shows a fallback for unsupported characters. Full Details uses system fonts.
+
+## Original campaign
 
 * **Play** with the arrow keys and Space. Use **E** to swap rails after collecting the card.
 * **Rewind** with **Z** for up to 15 seconds. Press **H** to see a solution and return to your own run.
@@ -18,7 +26,7 @@ Check downloads against `SHA256SUMS`. The Windows files are unsigned and may tri
 
 ## About this release
 
-All game code is Fortran, from the fixed-step simulation to the pixel renderer and original score. Alex (aljoni) directed and playtested the project. ChatGPT supported planning and review. OpenAI Codex using GPT-6.3 Astra (Extra High) generated the implementation, art and audio routines, levels, tests, packaging and documentation. See DEVELOPMENT.md in the source for the full account.
+All game code is Fortran, from the fixed-step simulation to the pixel renderer and original score. Alex (aljoni) directed and playtested the project. ChatGPT supported planning and review. OpenAI Codex using GPT-6.3 Astra (Extra High) generated the original implementation, art and audio routines, levels, tests, packaging and documentation. Codex implemented the editor and solver. See DEVELOPMENT.md in the source for the full account.
 
 The project source archive contains build instructions, the original brief, test methods and platform guides. The separate runtime source tar provides corresponding third-party materials. Neither source download is needed to play.
 

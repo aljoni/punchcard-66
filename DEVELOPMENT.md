@@ -37,3 +37,13 @@ SDL3 and operating-system functions sit behind Fortran interoperability declarat
 Public packaging adds a different test. A binary can pass its simulation tests and still fail on a player's computer if it finds a compiler DLL only through a developer's search path. The Windows verifier launches the extracted game with a system-only path, checks the loaded DLLs and runs an isolated installer lifecycle.
 
 See [Architecture](docs/ARCHITECTURE.md) for the fixed-form and modern Fortran split, and [User data](docs/USER-DATA.md) for migration and recovery.
+
+## v1.1.0 · Letting operators build the machine
+
+Alex specified the editor workflow, sharing rules, optional solver and separation of creator, computer and revalidated recordings. Codex implemented the integrated workbench, examples, search and tests, prepared the documentation and exercised the local packaging tools. The model description above records Alex's account of the original project. New work and automated interface tests do not imply fresh personal playtesting by Alex.
+
+The first question was whether an edited copy of Master Clock would still play like Master Clock. A template reads the actual room wiring. The tests then save, reload and replay each original layout, comparing every register at each tick. That made the existing game a precise test of the new representation.
+
+A second question came from creators. Why ask someone to beat the same puzzle again after moving a lamp? The desk compares the parts that drive the simulation. A change to those parts suspends the proof and queues the previous buttons for replay. A separate, optional best-first search can try new routes. It has no campaign solutions to consult. [The benchmark](docs/SOLVER.md) includes two sealed rooms to check the words shown when a search runs out of options.
+
+The editor uses modern derived types for owned recordings and undo snapshots. The thirty-word fixed-form machine still decides whether the jump lands.

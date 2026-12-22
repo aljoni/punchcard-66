@@ -2,13 +2,13 @@
 
 # PUNCHCARD '66
 
-A puzzle platformer inside a 1960s mainframe. **Twelve bays. Twelve vacuum tubes. Every pixel, jump and note programmed in Fortran.**
+A puzzle platformer inside a 1960s mainframe. **Repair twelve bays, then build your own. Every pixel, jump and note programmed in Fortran.**
 
 > **How this game was made**
 >
-> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High)** generated and implemented the game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. [Read the development account](DEVELOPMENT.md).
+> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer and its offline solver in Fortran. [Read the development account](DEVELOPMENT.md).
 
-[Play](#download-and-play) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
+[Play](#download-and-play) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
 The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 is small enough to climb inside.
 
@@ -16,9 +16,25 @@ The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 i
 
 Recover each bay's punched card, rewire its platforms and reach the green **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every bay has an optional vacuum tube to collect and a personal best to beat.
 
+## Deck Designer
+
+![Unit 06 builds a bridge, places a punched card and tests the crossing](docs/edit.gif)
+
+**Start Guided Build** walks you through your first bay. Drag out a bridge, place the gold card and press **F5** to try it. F5 brings you straight back. Start from a blank card, borrow any campaign layout or explore three examples. The original campaign stays intact.
+
+![Master Clock open in Deck Designer, with a shuttle selected and its route shown](docs/designer.png)
+
+**Custom Decks** keeps your creations and records separate from the original bays. Export a single bay, a whole campaign or a recording. A friend can drop the file on Custom Decks and play offline. No account, upload or proven solution required. When paused in a custom campaign, **K** skips a bay without awarding a clear or a tube.
+
+![The optional solver finds a route through Night Mail with its tube](docs/solver.png)
+
+**Solve** tries ordinary controller inputs. Watch the computer's route, try for a faster one or leave the puzzle open. A limit tells you where the search stopped. It cannot prove a bay impossible. Edit a verified bay and the desk quietly tries the last inputs again. Human and computer recordings stay separate.
+
+[Build, play and share](docs/DESIGNER.md) · [Solver and measurements](docs/SOLVER.md) · [File format](docs/FORMAT.md)
+
 ## Download and play
 
-Open **Releases** on this repository, choose **PUNCHCARD '66 v1.0.0** and expand **Assets**. The source archives are for developers. Players need one of the following downloads.
+Open **Releases** on this repository, choose **PUNCHCARD '66 v1.1.0** when available and expand **Assets**. The source archives are for developers. Players need one of the following downloads.
 
 | System | Download | Start the game |
 | --- | --- | --- |
@@ -42,7 +58,7 @@ Linux needs glibc 2.36 or later and a desktop with X11 or Wayland. Keep the extr
 | **Bay Select** | **Operator Guide** |
 | ![Select a bay and review tube collection and best times](docs/select.png) | ![In-game instructions showing movement and puzzle controls](docs/guide.png) |
 
-The six views come directly from the game renderer. The windows below show the native applications. Select an image to inspect the full capture.
+The six views come directly from the game renderer. The windows below show the original v1.0 applications. Select an image to inspect the full capture.
 
 | macOS · Apple Silicon | Windows 11 · x86-64 | Linux · ARM64 |
 | --- | --- | --- |
@@ -85,7 +101,7 @@ Each bay hides one optional vacuum tube. Bring it through OUT to bank it. A fall
 
 All editions default to these locations. To use separate portable data, create an empty `portable.flag` next to the executable, or beside the .app on macOS. Saves then live in the adjacent `userdata/` folder. Removing the flag restores standard behaviour and leaves portable files intact.
 
-With the game closed, back up or transfer `campaign.sav` and `settings.cfg`. Legacy saves migrate automatically on first normal launch and stay intact. To reset progress, leave `migration.done` in place and move only `campaign.sav` aside. [Backup, restore, conflict resolution and safe reset](docs/USER-DATA.md)
+With the game closed, back up `campaign.sav`, `settings.cfg` and the `decks/` folder. The editor saves a recovery copy every 30 seconds of active editing with unsaved changes. Legacy saves migrate automatically on first normal launch and stay intact. To reset progress, leave `migration.done` in place and move only `campaign.sav` aside. [Backup, restore, conflict resolution and safe reset](docs/USER-DATA.md)
 
 ## Why Fortran?
 
@@ -120,9 +136,11 @@ For distributions without SDL3, `make linux-amd64` or `make linux-arm64` uses Do
 
 ## Tests and architecture
 
-* `make test` runs 22,149 checks. The controller plays 7,916 ticks of recorded inputs across all 12 bays, collecting all 12 tubes. The tests also check collisions, rewind, solution playback, rendering and audio synthesis.
+* `make test` retains the 22,149 original checks. The controller plays 7,916 ticks of recorded inputs across all 12 bays, collecting all 12 tubes. The tests also check collisions, rewind, solution playback, rendering and audio synthesis.
+* The same target runs 8,117 interchange checks and 151 editor checks, plus a blind [19-bay search benchmark](docs/SOLVER.md). It compares all thirty simulation registers on every original campaign tick after a save and reload.
 * `make test-storage` exercises isolated synthetic profiles, migration, corrupt data, portable mode and failed writes.
 * `make smoke` opens a short automated game session, resizes the window and checks playback and pause without loading your campaign. [Test methods and manual checks](docs/TESTING.md)
+* `make designer-art` regenerates the editor stills and demonstration.
 * `make art` regenerates the banner, six game views and short animation with Fortran and FFmpeg. `make preview` encodes a longer video with the original soundtrack. Allow 1 GB of scratch space.
 
 A 60 Hz simulation stores its rewind state in thirty integer registers. Fortran draws a 512 × 288 pixel buffer and synthesises *Night Shift* at 48 kHz. SDL3 presents frames, reports input and plays the samples.
