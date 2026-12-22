@@ -212,7 +212,7 @@ Apparently it could. Somewhere between the first pixel and the twelfth puzzle, t
 
 ## Build from source
 
-Use a fresh checkout and GNU Fortran. The game calls SDL3 through its C ABI. The compiler builds native code directly. There is no game engine, transpiler or scripting runtime.
+Use a fresh checkout, GNU Fortran and SDL 3.4 or newer for the built-in [PNG exporter](DEVELOPMENT.md#let-the-game-print-its-own-cover). The game calls SDL3 through its C ABI. The compiler builds native code directly. There is no game engine, transpiler or scripting runtime.
 
 **macOS ARM64** needs Apple's command line tools and Homebrew. Use a local folder outside synchronised storage, as Finder metadata can interfere with signing.
 

@@ -97,3 +97,39 @@ The next question was time. With the bag open, a player should be able to read a
 The final review caught another timing problem. If the rewind journal filled, a punch could fail to write a hole and still advance the paper. The head now holds its position and signals a blockage. Tests exercise simultaneous firing and stepping, automatic retry at column 80, delivery and reversal.
 
 A [comparison with v1.4.0](docs/LANDINGS.md) isolated a half-pixel crossing. Testing a more general collision rule showed that *Bus Arbiter* relied on the lift moving before the robot's fall. The final repair keeps that ordering and the one-way rails. Pre-existing lift recordings preserve the old contact rule. The original controller scripts and recordings used for comparison remain unchanged.
+
+## Let the game print its own cover
+
+Alex asked whether the game could make its own box art. Codex built three scenes in Fortran, reviewed the results at three sizes and adjusted the staging, lighting and typography. No generated image model, imported illustration, external typeface or image editor contributes pixels. This is a developer tool in the game executable. There is no new menu item or version number.
+
+```sh
+make social-preview
+make social-preview-gallery
+make test-social-preview
+```
+
+The first target writes **`build/social-preview.png`**, a 1280 × 640 opaque, lossless PNG. The gallery writes the three compositions with eleven treatments under `build/social-preview/{1280,640,320}/`. Keep the prints out of Git. Choose the full-size file for an upload. The two smaller sizes are proofs of how it reads in a feed.
+
+Use the executable directly for a single print. On Windows use `build/punchcard66.exe`.
+
+```sh
+./build/punchcard66 --social-preview --help
+./build/punchcard66 --social-preview --output "my cover.png"
+./build/punchcard66 --social-preview --scene programmer --preset colour-crt --output punch.png
+./build/punchcard66 --social-preview --scene living-computer --preset vfd --width 320 --output small.png
+./build/punchcard66 --social-preview --preset amber-phosphor --dial 7=9 --dial 22=8 --output amber.png
+```
+
+The default file is `social-preview.png` in the working directory. Supply an existing parent directory and a PNG name. The command refuses to overwrite an existing file unless you specify `--replace`. The Make targets replace their own outputs. An invalid argument or failed write returns a non-zero status. PNG encoding finishes in memory before the game's checked temporary write and atomic rename.
+
+| `--scene` | What to look for |
+| --- | --- |
+| `machine-room` (default) | Unit 06 catches a gold Key Card under two turning reels. The card stock carries the original title and the console credits Fortran. |
+| `programmer` | A close-up at the keypunch. All eighty columns of the card come from the actual *Night Traffic* example. |
+| `living-computer` | A service aisle between banks of hot triodes, with Unit 06 framed by active traces. |
+
+The default `--preset box-art` starts from Soft Bloom and adjusts brightness, bloom, scanlines, edge shading, curvature and corners. The ten original settings are `classic`, `soft-bloom`, `colour-crt`, `green-phosphor`, `amber-phosphor`, `vintage-lcd`, `early-colour-lcd`, `plasma`, `vfd` and `modern-lcd`. Use repeated `--dial N=V` options for custom exposures. Numbers follow the one-based controls in [monitors.f90](src/monitors.f90), with their usual [Display Lab](docs/PHOSPHOR.md) ranges. For example, 7 controls bloom and 22 controls curvature. Print resolution replaces the detail selector, so only dials 1–23 apply. A dial override uses the custom optical path even when starting from Classic.
+
+[The scene routines](src/cover.f90) call the game's title plate, type, sprite, reels, lamps, oscilloscopes and cabinet routines on a 640 × 320 surface. [The print command](src/social.f90) runs before profile discovery, window creation, audio and simulation. Classic doubles each dot exactly. Other treatments use the live phosphor pipeline at 1280 × 640. Persistent displays see twelve fixed exposures spaced 16,666,667 ns apart. Each proof averages the final colour channels in 2 × 2 or 4 × 4 blocks. SDL 3.4 or newer provides the PNG encoder through direct bindings. No additional image library is required.
+
+Repeated exposures with the same build and arguments produced identical PNGs. On the tested builds, all 33 full-size files matched within each architecture pair (Mac and Linux ARM64, Windows and Linux x86-64). Across the pairs, 19 matched byte for byte, including all Classic scenes. The other 14 differed in at most 13 of 819,200 pixels by at most two levels per channel. Rebuilding on Apple Silicon with `-ffp-contract=off` reproduced all 33 x86-64 files. Normal compiler flags are unchanged. Use the same build for archival comparisons.
