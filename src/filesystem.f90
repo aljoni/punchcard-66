@@ -221,7 +221,9 @@ contains
     logical ok
     ok=erase(file//c_null_char)
   end subroutine
-  function load_text(file) result(text)
+  function load_text(file,limit) result(text)
+    integer,optional :: limit
+    integer cap
     character(*) file
     character(:),allocatable :: text
     type(path_info) meta
@@ -230,8 +232,10 @@ contains
     character(c_char),pointer :: buf(:)
     integer i
     text=''
+    cap=4096
+    if(present(limit)) cap=limit
     if(.not.info(file//c_null_char,meta)) return
-    if(meta%category/=1.or.meta%bytes>4096.or.meta%bytes<1) return
+    if(meta%category/=1.or.meta%bytes>cap.or.meta%bytes<1) return
     p=get_bytes(file//c_null_char,n)
     if(.not.c_associated(p)) return
     if(n==meta%bytes) then
@@ -272,7 +276,7 @@ contains
     tmp=file//suffix()
     if(exists(tmp)) return
     if(.not.put_bytes(tmp//c_null_char,text,len(text,kind=c_size_t))) goto 80
-    check=load_text(tmp)
+    check=load_text(tmp,len(text))
     if(len(check)/=len(text).or.check/=text) goto 80
 #ifdef PUNCHCARD_WINDOWS
     allocate(w1(len(tmp)+1),w2(len(file)+1))
@@ -293,7 +297,7 @@ contains
 #endif
 80  if(exists(tmp)) call remove_file(tmp)
     if(.not.store_text) return
-    check=load_text(file)
+    check=load_text(file,len(text))
     store_text=len(check)==len(text).and.check==text
   end function
 end module

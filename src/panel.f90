@@ -6,6 +6,10 @@ module panel
   include 'paint.inc'
   include 'demo.inc'
   integer,parameter :: title=1,index_view=2,guide=3,running=4,paused=5,cleared=6,ending=7
+  integer,parameter :: studio_home=8,workbench=9,library=10,catalogue=11,binder=12,designer_help=13
+  integer,parameter :: custom_end=14,details=15
+  logical :: custom=.false.,testing=.false.,previewing=.false.,watching=.false.,freeze=.false.
+  integer :: speed=1,scrollx=0,watch_at=0
   integer :: view=title,cursor=1,sel=1,clock60=0,unlocked=1,bests(nroom)=0,bottles(nroom)=0
   integer :: scene_time=0,return_to=title,replay=0,remaining=0,saved(nreg),replay_end=0
   integer :: error_time=0,rewinding=0,notice=0,mute=0,walkmask=0,elapsed=0,death_count=0
@@ -45,6 +49,7 @@ contains
   end subroutine
   subroutine start(i)
     integer :: i
+    custom=.false.; testing=.false.; watching=.false.
     call loadrm(i)
     call show_screen(running)
     error_time=0; head=0; available=0; rewinding=0; replay=0

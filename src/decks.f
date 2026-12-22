@@ -6,8 +6,11 @@ C     platform. bay arguments are start, exit, card, bonus tube.
       include 'machine.inc'
       integer number,i,j
       room=number
+      columns=32
+      wall=1+(room-1)/3
+      nd=0
       do 20 j=0,15
-      do 10 i=0,31
+      do 10 i=0,63
    10 deck(i,j)=0
    20 continue
       nb=0

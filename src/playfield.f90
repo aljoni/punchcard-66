@@ -64,9 +64,9 @@ contains
   subroutine elevator(i)
     integer i,x,y,u,v,w
     call shuttle(i,ticks,x,y)
-    x=x/16; y=y/16; w=lw(i)/16
-    do u=lx(i)/16,lx2(i)/16,6
-       do v=ly2(i)/16,ly(i)/16,6
+    x=x/16-scrollx; y=y/16; w=lw(i)/16
+    do u=min(lx(i),lx2(i))/16-scrollx,max(lx(i),lx2(i))/16-scrollx,6
+       do v=min(ly(i),ly2(i))/16,max(ly(i),ly2(i))/16,6
           call box(u+w/2-1,v+4,2,2,steelc)
        enddo
     enddo
@@ -86,7 +86,7 @@ contains
   subroutine door
     integer x,y,c,i
     logical powered
-    x=ex/16; y=ey/16
+    x=ex/16-scrollx; y=ey/16
     powered=ready()
     c=merge(mint,red,powered)
     call soft(x-16,y-38,32,39,ink)
@@ -116,7 +116,7 @@ contains
   subroutine circuits
     integer i,j,x,y,u,v,c,k
     do i=1,nf
-       x=fx(i)/16; y=fy(i)/16; v=fy2(i)/16
+       x=fx(i)/16-scrollx; y=fy(i)/16; v=fy2(i)/16
        if(danger()) then
           call box(x-2,y,5,v-y,berry)
           call box(x-1,y,3,v-y,red)
@@ -132,7 +132,7 @@ contains
        enddo
     enddo
     do i=1,nr
-       x=rx(i)/16; y=ry(i)/16
+       x=rx(i)/16-scrollx; y=ry(i)/16
        c=merge(lilac,mint,lit(i)==0)
        call glow(x,y-11,20,c,38)
        call soft(x-9,y-21,19,21,ink)
@@ -148,7 +148,7 @@ contains
        endif
     enddo
     do i=1,nb
-       x=padx(i)/16; y=pady(i)/16
+       x=padx(i)/16-scrollx; y=pady(i)/16
        c=merge(mint,gold,any(plug==i))
        call box(x-10,y-3,21,6,ink)
        call box(x-9,y-2,19,3,c)
@@ -161,7 +161,7 @@ contains
        endif
     enddo
     do i=1,nb
-       x=bx(i)/16; y=by(i)/16
+       x=bx(i)/16-scrollx; y=by(i)/16
        c=merge(mint,gold,plug(i)/=0)
        call soft(x-8,y-15,16,15,ink)
        call box(x-7,y-14,14,13,merge(teal,brown,plug(i)/=0))
@@ -174,12 +174,12 @@ contains
     enddo
     u=nint(2*sin(.073*ticks))
     if(phase==0) then
-       x=cx/16; y=cy/16+u
+       x=cx/16-scrollx; y=cy/16+u
        call glow(x,y,24,gold,54)
        call card(x,y,1)
        call glint(x+11,y-6,1+mod(ticks/11,3),lemon)
     endif
-    x=tx/16; y=ty/16-u
+    x=tx/16-scrollx; y=ty/16-u
     if(tube==0) then
        call glow(x,y,17,peach,40)
        call valve(x,y)
@@ -187,7 +187,7 @@ contains
     else if(ticks-spark<25) then
        call center(x,y-(ticks-spark)/2,'+1',1,lemon)
     endif
-    x=px/16; y=py/16
+    x=px/16-scrollx; y=py/16
     k=0
     if(abs(vx)>0) k=1
     if(contact==1) k=3
@@ -252,10 +252,20 @@ contains
     if(.not.ready().and.abs(px-ex)<270.and.abs(py-ey)<270) msg='OUT LOCKED   CHECK THE UNLIT SYMBOLS ABOVE'
     if(rewinding>0) msg='<<  REWINDING MEMORY'
     if(dead/=0) msg='SIGNAL LOST    REWINDING TO THE LAST SAFE STEP'
+    if(custom.and.dead==0.and.rewinding==0) then
+       msg='COLLECT THE CARD AND OPEN OUT'
+       if(ready()) msg='CIRCUIT LIVE   REACH THE GREEN EXIT'
+       if(testing) msg='F5 EDIT    R RESET    Z REWIND'
+    endif
     call stamp(10,271,msg,1,merge(peach,paper,dead/=0))
     call stamp(371,271,'R RESET',1,frost)
     call stamp(435,271,'H SOLUTION',1,frost)
-    if(replay>0) then
+    if(custom.and.tx<0) call box(296,1,55,24,ink)
+    if(watching) then
+       call box(0,263,512,24,ink)
+       call stamp(9,271,merge('PAUSED  ','PLAYBACK',freeze)//'  '//two(speed)//'X',1,gold)
+       call stamp(110,271,'SPACE PAUSE   ARROWS SPEED   R RESTART   ESC BACK',1,mint)
+    else if(replay>0) then
        call box(0,263,512,24,ink)
        call stamp(9,271,'PLAYBACK',1,gold)
        call stamp(92,271,'LEFT',1,merge(milk,blue,mod(walkmask,4)==0))
@@ -269,7 +279,18 @@ contains
   subroutine level
     integer x,y,i,w,k,t
     t=ticks
-    call racks(t,1+(room-1)/3)
+    if(.not.previewing) scrollx=max(0,min(px/16-256,16*columns-512))
+    call racks(t,wall)
+    do i=1,nd
+       x=dxwall(i)*16+8-scrollx; y=dywall(i)*16+8
+       if(dwtype(i)==15) then
+          call soft(x-6,y-6,13,13,ink)
+          call disk(x,y,4,mint)
+          call glow(x,y,16,mint,68)
+       else
+          call reel(x,y,8,clock60,1,frost,blue,deep)
+       endif
+    enddo
     call box(0,250,512,10,berry)
     do i=0,511
        y=251+nint(1.5*sin(.19*i+.18*t)+sin(.31*i-.15*t))
@@ -280,13 +301,13 @@ contains
     call door
     do y=0,15
        x=0
-       do while(x<32)
+       do while(x<columns)
           k=deck(x,y); w=1
-          do while(x+w<32)
+          do while(x+w<columns)
              if(deck(x+w,y)/=k) exit
              w=w+1
           enddo
-          if(k/=0) call platform(x*16,y*16,w*16,k)
+          if(k/=0) call platform(x*16-scrollx,y*16,w*16,k)
           x=x+w
        enddo
     enddo
@@ -294,6 +315,7 @@ contains
        call elevator(i)
     enddo
     call circuits
+    if(previewing) return
     if(rewinding>0.and.replay==0) then
        do y=30,257,4
           do x=0,511

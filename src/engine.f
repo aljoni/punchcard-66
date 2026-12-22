@@ -72,7 +72,7 @@ C     the robot. The two colored rail sets are thin one-way surfaces.
       integer x,y,w,h,id,i,j
       logical steel
       solid=.true.
-      if(x.lt.w.or.x.gt.8192-w.or.y-h.lt.464) return
+      if(x.lt.w.or.x.gt.columns*tile-w.or.y-h.lt.464) return
       do 20 j=max(0,(y-h)/tile),min(15,(y-1)/tile)
       do 10 i=(x-w)/tile,(x+w-1)/tile
       if(steel(deck(i,j))) return
@@ -100,7 +100,7 @@ C     ids 2 and 3 are moving; negative ids stand for a core.
       base=0
       if(dy.lt.0) return
       do 20 j=max(0,(y+255)/tile),min(15,(y+dy)/tile)
-      do 10 i=max(0,(x-w)/tile),min(31,(x+w-1)/tile)
+      do 10 i=max(0,(x-w)/tile),min(columns-1,(x+w-1)/tile)
       k=deck(i,j)
       if(.not.steel(k).and.(k.lt.2.or.k.ne.phase+1)) go to 10
       dy=j*tile-y

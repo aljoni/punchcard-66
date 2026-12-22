@@ -1,0 +1,261 @@
+! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
+module deck_format
+  use recordings
+  use pc_files
+  implicit none
+  integer,parameter :: max_file=1600000
+  character,parameter :: lf=achar(10)
+  character(*),parameter :: sim='1'
+contains
+  ! Integrity check for transcription damage. Only simulation proves a run.
+  integer function checkword(s)
+    character(*) s
+    integer i
+    integer(8) h
+    h=66
+    do i=1,len(s)
+       h=mod(h*257+ichar(s(i:i)),2147483647_8)
+    enddo
+    checkword=int(h)
+  end function
+  logical function printable(s)
+    character(*) s
+    integer i,j,v,n,t
+    printable=.false.; i=1
+    do while(i<=len(s))
+       v=ichar(s(i:i)); i=i+1
+       select case(v)
+       case(32:126)
+          cycle
+       case(194:223)
+          n=1; v=iand(v,31)
+       case(224:239)
+          n=2; v=iand(v,15)
+       case(240:244)
+          n=3; v=iand(v,7)
+       case default
+          return
+       end select
+       if(i+n-1>len(s)) return
+       do j=1,n
+          t=ichar(s(i:i)); i=i+1
+          if(t<128.or.t>191) return
+          v=v*64+t-128
+       enddo
+       if(v<160.or.(n==2.and.v<2048).or.(n==3.and.v<65536)) return
+       if(v>1114111.or.(v>=55296.and.v<=57343)) return
+       if((v>=8232.and.v<=8238).or.(v>=8294.and.v<=8297)) return
+    enddo
+    printable=.true.
+  end function
+  function shown(s) result(t)
+    ! Keep UTF-8 intact on disk. The limited panel font uses one fallback
+    ! glyph per unsupported code point, never per byte.
+    character(*) s
+    character(len(s)) t
+    integer i,n,k
+    t=''; n=0
+    do i=1,len_trim(s)
+       k=ichar(s(i:i))
+       if(k>=128.and.k<192) cycle
+       n=n+1
+       t(n:n)=merge(s(i:i),'?',k<128)
+    enddo
+  end function
+  function packed(v,kind) result(data)
+    type(volume),intent(in) :: v
+    character(*) kind
+    character(:),allocatable :: data,buf
+    character(128) line
+    integer n,i,j,start_at,id
+    allocate(character(max_file)::buf)
+    n=0
+    call put('P66 '//kind//' 1 '//sim)
+    call put(num(v%n)//' '//num(merge(v%resume,1,kind=='LOCAL'))//' '//num(merge(1,0,v%collection)))
+    if(v%collection) call put_caption(v%info)
+    do i=1,v%n
+       associate(b=>v%bays(i)%plan,p=>v%bays(i))
+         call put_caption(b%info)
+         start_at=n+1
+         write(line,'(4(i0,1x))') b%width,b%style,b%serial,b%n
+         call put(trim(line))
+         do j=1,b%n
+            associate(o=>b%obj(j))
+              write(line,'(8(i0,1x))') o%serial,o%k,o%x,o%y,o%w,o%d,o%travel,o%duration
+              call put(trim(line))
+            end associate
+         enddo
+         id=checkword(buf(start_at:n))
+         if(kind=='RUN'.and.allocated(p%personal%keys)) then
+            call put_route(p%personal)
+         else
+            call put_route(p%solution)
+         endif
+         if(kind=='LOCAL') then
+            call put(num(p%best)//' '//num(p%found))
+            call put_route(p%personal)
+         endif
+       end associate
+    enddo
+    call put('END '//num(checkword(buf(:n))))
+    data=buf(:n)
+  contains
+    subroutine put(s)
+      character(*) s
+      buf(n+1:n+len(s)+1)=s//lf
+      n=n+len(s)+1
+    end subroutine
+    subroutine put_caption(a)
+      type(caption) a
+      call put(trim(a%name)); call put(trim(a%author)); call put(trim(a%note))
+      call put(trim(a%tags)); call put(num(a%rating))
+    end subroutine
+    subroutine put_route(r)
+      type(route) r
+      if(allocated(r%keys)) then
+         call put('RUN '//num(id)//' '//r%keys)
+      else
+         call put('UNVERIFIED')
+      endif
+    end subroutine
+  end function
+
+  subroutine unpack(data,v,local,err)
+    ! Parse bounded records without list-directed I/O, repeat counts or
+    ! allocating from file-supplied numbers. Caller commits only on success.
+    character(*),intent(in) :: data
+    type(volume),intent(out) :: v
+    logical local
+    character(*) err
+    integer pos,a(8),i,j,first,id,last
+    logical ok
+    character(:),allocatable :: s
+    character(5) kind
+    err='EMPTY OR TOO LARGE / USE A P66 FILE UNDER 1.6 MB'
+    if(len(data)<20.or.len(data)>max_file) return
+    ok=.true.; pos=1
+    call take(24)
+    err='UNKNOWN FILE OR VERSION / NEED FORMAT 1 AND SIM 1'
+    if(.not.ok) return
+    select case(s)
+    case('P66 BAY 1 1')
+       kind='BAY'
+    case('P66 DECK 1 1')
+       kind='DECK'
+    case('P66 RUN 1 1')
+       kind='RUN'
+    case('P66 LOCAL 1 1')
+       kind='LOCAL'
+    case default
+       return
+    end select
+    if(local.neqv.(kind=='LOCAL')) return
+    err='CHECK THE DECK SIZE OR RESUME POSITION'
+    call numbers(3)
+    if(.not.ok.or.a(1)<1.or.a(1)>max_bays.or.a(2)<1.or.a(2)>a(1).or.a(3)>1) return
+    v%n=a(1); v%resume=a(2); v%collection=a(3)==1
+    if(.not.local.and.(v%resume/=1.or.(v%collection.neqv.(kind=='DECK')))) return
+    if(.not.v%collection.and.v%n/=1) return
+    err='CHECK THE TITLE, TEXT LENGTH OR DIFFICULTY'
+    if(v%collection) call read_caption(v%info)
+    if(.not.ok) return
+    do i=1,v%n
+       associate(b=>v%bays(i)%plan,p=>v%bays(i))
+         err='CHECK THE TITLE, TEXT LENGTH OR DIFFICULTY'
+         call read_caption(b%info)
+         if(.not.ok) return
+         first=pos; err='INVALID BAY SIZE, PART OR CONNECTION'
+         call numbers(4)
+         if(.not.ok.or.a(4)>capacity) return
+         b%width=a(1); b%style=a(2); b%serial=a(3); b%n=a(4)
+         do j=1,b%n
+            call numbers(8)
+            if(.not.ok) return
+            b%obj(j)=component(a(1),a(2),a(3),a(4),a(5),a(6),a(7),a(8))
+         enddo
+         if(.not.safe_layout(b)) return
+         id=checkword(data(first:pos-1))
+         err='RECORDING DOES NOT MATCH THIS BAY'
+         call read_route(p%solution)
+         if(kind=='RUN'.and..not.allocated(p%solution%keys)) return
+         if(.not.ok) return
+         if(local) then
+            call numbers(2)
+            if(.not.ok.or.a(2)>1.or.a(1)>99999999) return
+            p%best=a(1); p%found=a(2)
+            call read_route(p%personal)
+            if(.not.ok) return
+         endif
+       end associate
+    enddo
+    err='DAMAGED FILE / CHECK THE ORIGINAL COPY'
+    last=pos-1
+    call take(24)
+    if(.not.ok.or.pos/=len(data)+1.or.s/='END '//num(checkword(data(:last)))) return
+    err='REPLAY DOES NOT FINISH THIS BAY / CHECK THE VERSION'
+    do i=1,v%n
+       associate(p=>v%bays(i))
+         if(allocated(p%solution%keys)) then
+            if(.not.check_route(p%plan,p%solution)) return
+         endif
+         if(allocated(p%personal%keys)) then
+            if(.not.check_route(p%plan,p%personal)) return
+         endif
+       end associate
+    enddo
+    err=''
+  contains
+    subroutine take(limit)
+      integer limit,j
+      s=''
+      if(.not.ok) return
+      ok=.false.
+      if(pos>len(data)) return
+      j=index(data(pos:min(len(data),pos+limit)),lf)
+      if(j==0) return
+      s=data(pos:pos+j-2); pos=pos+j
+      if(len(s)>0) then
+         if(s(len(s):)==' ') return
+      endif
+      ok=.true.
+    end subroutine
+    subroutine numbers(n)
+      integer n,k,c,l,jnum
+      a=0; call take(96)
+      if(.not.ok) return
+      ok=.false.; k=1; l=0
+      do jnum=1,len(s)
+         c=ichar(s(jnum:jnum))-48
+         if(c==-16) then
+            if(k==n.or.l==0) return
+            k=k+1; l=0
+         else
+            if(c<0.or.c>9.or.l>=8) return
+            if(l>0.and.a(k)==0) return
+            a(k)=a(k)*10+c; l=l+1
+         endif
+      enddo
+      ok=k==n.and.l>0
+    end subroutine
+    subroutine read_caption(meta)
+      type(caption) meta
+      call take(48); meta%name=s; ok=ok.and.printable(s).and.len_trim(s)>0
+      call take(48); meta%author=s; ok=ok.and.printable(s)
+      call take(120); meta%note=s; ok=ok.and.printable(s)
+      call take(48); meta%tags=s; ok=ok.and.printable(s)
+      call numbers(1); meta%rating=a(1); ok=ok.and.a(1)>=1.and.a(1)<=5
+    end subroutine
+    subroutine read_route(r)
+      type(route) r
+      integer k
+      character(:),allocatable :: prefix
+      call take(max_ticks+16)
+      if(.not.ok.or.s=='UNVERIFIED') return
+      prefix='RUN '//num(id)//' '; k=len(prefix)
+      ok=.false.
+      if(len(s)<=k.or.len(s)>k+max_ticks) return
+      if(s(:k)/=prefix) return
+      r%keys=s(k+1:); ok=.true.
+    end subroutine
+  end subroutine
+end module

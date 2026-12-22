@@ -117,7 +117,9 @@ C     Column masks for a bespoke five by seven character generator.
      5 20,20,20,20,20,0,64,48,0,0,20,8,62,8,20,
      6 99,19,8,100,99/
       do 30 i=1,len_trim(str)
-      l=index(keys,str(i:i))
+      k=ichar(str(i:i))
+      if(k.ge.97.and.k.le.122) k=k-32
+      l=index(keys,char(k))
       if(l.eq.0) go to 30
       do 20 j=1,5
       p=font(j,l)

@@ -17,6 +17,7 @@ CORE = src/decks.f src/engine.f
 INC = src/machine.inc src/paint.inc
 STORE = src/filesystem.f90 src/storage.f90
 GAME = $(CORE) $(STORE) src/raster.f src/sprites.f src/synth.f src/panel.f90 \
+       src/layout.f90 src/recordings.f90 src/format.f90 \
        src/cabinet.f90 src/playfield.f90 src/display.f90 src/controller.f90
 SRC = $(GAME) src/sdl3.f90 src/main.f90
 BIN = build/punchcard66$(if $(RES),.exe)
@@ -44,8 +45,9 @@ clean:
 build/check: $(GAME) $(INC) tests/check.f90 build/demo.inc
 	mkdir -p build/test-modules
 	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/test-modules -Ibuild -Jbuild/test-modules $(GAME) tests/check.f90 -o $@ $(SDL_LIBS)
-test: build/check
+test: build/check build/interchange
 	./build/check
+	./build/interchange
 
 .PHONY: app art count
 build/prints: $(GAME) $(INC) tools/prints.f90 build/demo.inc
@@ -115,3 +117,8 @@ test-storage: $(STORE) tests/storage.f90 | build
 	mkdir -p build/data-modules
 	$(FC) $(DEBUG) -cpp $(PLATFORM) -Jbuild/data-modules $(STORE) tests/storage.f90 -o build/data-test $(SDL_LIBS)
 	bash tests/storage.sh
+
+# Keep test modules separate so debug builds never reuse release objects.
+build/interchange: $(GAME) $(INC) tests/interchange.f90 build/demo.inc
+	mkdir -p build/format-modules
+	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/format-modules -Ibuild -Jbuild/format-modules $(GAME) tests/interchange.f90 -o $@ $(SDL_LIBS)
