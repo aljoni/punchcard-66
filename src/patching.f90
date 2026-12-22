@@ -13,6 +13,8 @@ module patching
        1,2,3,4,5,6,7,8,44,0,0,0,9,10,11,18,0,0,0,0,0,0,0,0,12,13,14,15,16,17,0,0,0,0,0,0,&
        31,32,33,34,35,36,37,43,0,0,0,0,38,39,40,41,42,0,0,0,0,0,0,0,&
        45,46,47,48,49,50,51,52,0,0,0,0],[12,7])
+  ! Signed terminal selector for precise, device-independent wiring at any zoom.
+  integer :: exact_pin=0
   integer :: lab_origin=studio_home
   integer :: group_no=1,part_no=g_key,channel=1,bend=0,anchor=0,pin_no=1
   integer :: test_pin=0,terminal=5,trace_slot=1,latched=0
@@ -87,11 +89,15 @@ contains
     end select
     n=merge(outputs(p),inputs(p),output)
     j=max(1,min(n,1+t*n/zoom))
+    if(exact_pin/=0)j=max(1,min(n,abs(exact_pin)))
   end function
   logical function output_side(p)
     type(chip) p
     integer u,v
     u=mod(mx-canvas_x,zoom)-zoom/2; v=mod(my-canvas_y,zoom)-zoom/2
+    if(exact_pin/=0)then
+       output_side=exact_pin>0;return
+    endif
     output_side=inputs(p)==0
     if(inputs(p)*outputs(p)==0) return
     select case(p%rot)
