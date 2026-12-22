@@ -16,7 +16,7 @@ MOD = -cpp $(PLATFORM) -Isrc -Ibuild -Jbuild
 CORE = src/logic.f90 src/decks.f src/engine.f
 INC = src/machine.inc src/paint.inc
 STORE = src/filesystem.f90 src/storage.f90
-GAME = $(CORE) $(STORE) src/raster.f src/sprites.f src/synth.f src/panel.f90 \
+GAME = $(CORE) $(STORE) src/glass.f90 src/raster.f src/sprites.f src/synth.f src/panel.f90 \
        src/layout.f90 src/search.f90 src/recordings.f90 src/projects.f90 src/format.f90 \
        src/library.f90 src/proofs.f90 src/editor.f90 src/patching.f90 src/studio.f90 src/controls.f90 src/controller.f90 \
        src/cabinet.f90 src/schematic.f90 src/playfield.f90 src/workstation.f90 src/lab.f90 src/display.f90
@@ -158,9 +158,10 @@ scale: build/scale
 	./build/scale
 logic-art: build/logic
 	./build/logic --capture
-	@set -e; for f in front design run list; do \
+	@set -e; for f in front design run list settings; do \
 	  ffmpeg -loglevel error -y -f rawvideo -pixel_format bgr0 -video_size 512x288 -i build/$$f.raw \
 	    -vf scale=1024:576:flags=neighbor -frames:v 1 docs/$$f.png; done
+	ffmpeg -v error -y -f rawvideo -pixel_format bgr0 -video_size 1024x576 -i build/wide.raw -frames:v 1 docs/wide.png
 	@set -e; for f in count logic; do \
 	  ffmpeg -v error -y -f rawvideo -pixel_format bgr0 -video_size 512x288 -framerate 15 -i build/$$f.bgr0 \
 	    -vf "split[p][q];[p]palettegen=max_colors=192[pal];[q][pal]paletteuse=dither=none:diff_mode=rectangle" -loop 0 docs/$$f.gif; done

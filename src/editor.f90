@@ -39,18 +39,27 @@ contains
     if(patching_mode) then
        width=patch_width(board%wiring,width); height=board%wiring%rows
     endif
-    panx=max(0,min(panx,width-384/zoom))
-    pany=max(2,min(pany,height+2-168/zoom))
+    panx=max(0,min(panx,width-cw/zoom))
+    pany=max(2,min(pany,height+2-chh/zoom))
     gx=min(width-1,max(0,gx)); gy=min(height+1,max(2,gy))
   end subroutine
   subroutine reveal
-    panx=min(gx,max(gx+1-384/zoom,panx))
-    pany=min(gy,max(gy+1-168/zoom,pany))
+    panx=min(gx,max(gx+1-cw/zoom,panx))
+    pany=min(gy,max(gy+1-chh/zoom,pany))
     call clamp_camera
+  end subroutine
+  subroutine fit_sheet
+    integer w,h
+    w=board%width; h=14
+    if(patching_mode)then
+       w=patch_width(board%wiring,w); h=board%wiring%rows
+    endif
+    zoom=12*max(1,min(cw/w,chh/h)/12)
+    panx=0; pany=2
   end subroutine
   subroutine set_zoom(change)
     integer change,z
-    z=zoom; zoom=merge(24,12,change>0)
+    z=zoom; zoom=max(12,min(max(24,12*(chh/168+1)),zoom+merge(12,-12,change>0)))
     if(change==0) zoom=z
     panx=gx-(gx-panx)*z/zoom; pany=gy-(gy-pany)*z/zoom
     call clamp_camera

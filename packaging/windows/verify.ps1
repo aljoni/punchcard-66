@@ -48,6 +48,7 @@ function Smoke($path, $label, $option = '--smoke') {
   $out = $p.StandardOutput.ReadToEnd().Trim()
   $err = $p.StandardError.ReadToEnd()
   $expectedOutput = 'ticks 451.*audio packets [1-9]'
+  if ($option -eq '--logic-smoke') { $expectedOutput = '(?s)PASS scaled Workbench.*ticks 256.*audio packets [1-9]' }
   if ($option -eq '--designer-smoke') { $expectedOutput = '(?s)PASS designer window.*ticks 181.*audio packets [1-9]' }
   Check (($p.ExitCode -eq 0) -and ($out -match $expectedOutput)) "Game failed in $path. $out $err"
   foreach ($dll in Get-ChildItem -LiteralPath $path -Filter '*.dll') {
@@ -106,6 +107,17 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
     Registered '1.0.0' $true
     Smoke $target 'Released v1.0.0 payload' '--smoke-portable'
   }
+  $previous110 = Join-Path $root 'build\upgrade110.exe'
+  $legacy = Join-Path $target 'userdata\decks'
+  $fixtures = @(Get-ChildItem -LiteralPath (Join-Path $root 'tests\v110') -File -Filter '*.txt')
+  if (Test-Path -LiteralPath $previous110) {
+    RunSetup $previous110 '/S'
+    Registered '1.1.0' $true
+    New-Item -ItemType Directory -Path $legacy | Out-Null
+    foreach ($f in $fixtures) { Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $legacy $f.BaseName) }
+    RunSetup (Join-Path $target $exe) '--check-upgrade'
+    Smoke $target 'Released v1.1.0 payload' '--smoke-portable'
+  }
   $marker = Join-Path $target 'unrelated-test.txt'
   $other = Join-Path $target 'Licenses\unrelated-test.txt'
   foreach ($item in @($marker,$other)) { [IO.File]::WriteAllText($item,'must survive') }
@@ -114,10 +126,14 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
   Payload $target
   Smoke $target 'Upgraded installation with synthetic portable data' '--smoke-portable'
   $bay = Join-Path $target 'userdata\decks\slot-01.p66'
-  New-Item -ItemType Directory -Path (Split-Path $bay) | Out-Null
-  Copy-Item -LiteralPath (Join-Path $root 'build\slot-01.p66') -Destination $bay
+  if (-not (Test-Path -LiteralPath $previous110)) {
+    New-Item -ItemType Directory -Path (Split-Path $bay) | Out-Null
+    Copy-Item -LiteralPath (Join-Path $root 'build\slot-01.p66') -Destination $bay
+  }
+  Check ((Get-FileHash $bay).Hash -eq (Get-FileHash (Join-Path $root 'build\slot-01.p66')).Hash) 'Upgrade changed the bay'
   $bayHash = (Get-FileHash -LiteralPath $bay).Hash
   Smoke $target 'Deck Designer scaled pointer and playtest' '--designer-smoke'
+  Smoke $target 'Workbench loop' '--logic-smoke'
   RunSetup $old '/S' 5
   Registered $versionNow $true
   Write-Output 'PASS accidental downgrade refused'
@@ -135,6 +151,14 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
   foreach ($item in @($marker,$other)) { Check ([IO.File]::ReadAllText($item) -eq 'must survive') "Unrelated file changed - $item" }
   Check ((Get-FileHash -LiteralPath $save).Hash -eq $saveHash) 'Uninstall lost player progress'
   Check ((Get-FileHash -LiteralPath $bay).Hash -eq $bayHash) 'Uninstall lost user content'
+  if (Test-Path -LiteralPath $previous110) {
+    foreach ($f in $fixtures) {
+      $legacyFile = Join-Path $legacy $f.BaseName
+      Check ((Get-FileHash $legacyFile).Hash -eq (Get-FileHash $f.FullName).Hash) 'Legacy creation changed'
+      if ($legacyFile -ne $bay) { [IO.File]::Delete($legacyFile) }
+    }
+    Write-Output 'PASS Windows 1.1.0 bay, deck, recording and grid settings'
+  }
   [IO.File]::Delete($bay)
   [IO.Directory]::Delete((Split-Path $bay))
   Write-Output 'PASS user bay and verified run survived reinstall and uninstall'

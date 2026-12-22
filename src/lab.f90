@@ -55,6 +55,18 @@ contains
        call center(452,202,merge('WIRE  ','SELECT',part_no==-1),1,lemon)
     endif
   end subroutine
+  subroutine favourites
+    integer i,k,x,y
+    integer,parameter :: fav(16)=[g_key,g_button,g_high,g_low,g_and,g_not,g_xor,g_joint,&
+         g_clock,g_delay,g_d,g_count,g_lamp,g_rgb,g_digit,g_panel]
+    if(extra_y<54)return
+    call stamp(403,228,'QUICK PARTS',1,peach)
+    do i=1,min(16,4*((extra_y-24)/24))
+       k=fav(i); x=403+25*mod(i-1,4); y=241+24*((i-1)/4)
+       call keycap(1100+k,x,y,24,'',merge(orange,slate,k==part_no),trim(device(k))//' / '//legend(k),23)
+       call draw_chip(standard_chip(k,0,0),x+12,y+10,16,1,.true.)
+    enddo
+  end subroutine
   subroutine live_console
     integer n,i,j,k,a,b,x,y,t
     character(8),parameter :: speeds(5)=[character(8)::'1 HZ','10 HZ','60 HZ','120 HZ','240 HZ']
@@ -71,27 +83,29 @@ contains
     call keycap(clear_trace,403,154,99,'CLEAR TRACES',slate)
     call keycap(cycle_layer,403,172,99,layers(layer),blue,'L / CHANGE WIRING VIEW')
     call keycap(sim_edit,403,191,99,'F5   EDIT',gold,hgt=21)
+    dock_x=0; dock_y=extra_y
     if(.not.analysing) return
-    call panel_box(6,218,499,48,blue,ink,deep)
-    do j=0,13
-       call box(76+32*j,220,1,43,slate)
+    dock_y=extra_y-11*(trace_rows-4)
+    call panel_box(6,218,499+extra_x,4+11*trace_rows,blue,ink,deep)
+    do j=0,13+extra_x/32
+       call box(76+32*j,220,1,11*trace_rows-1,slate)
     enddo
-    do j=1,4
+    do j=1,trace_rows
        if(probes(j)==0.or.probes(j)>rack%n*8) cycle
        n=wiring_map%net(probes(j))
-       y=222+(j-1)*11; x=492
+       y=222+(j-1)*11; x=492+extra_x
        k=(probes(j)-1)/8+1
        call stamp(12,y,short(num(rack%c(k)%id)//merge('Q','I',mod(probes(j)-1,8)>=4)//&
-            num(mod(probes(j)-1,4)+1),7),1,lead_colour(j))
+            num(mod(probes(j)-1,4)+1),7),1,lead_colour(mod(j-1,4)+1))
        call stamp(59,y,num(volts(n)),1,milk)
        a=volts(n)
-       do i=0,min(available-1,103)
+       do i=0,min(available-1,103+extra_x/4)
           t=modulo(head-i-1,rewind_slots)+1; b=probe_trace(j,t)
-          call line(x,y+6-6*a,x,y+6-6*b,lead_colour(j)); call box(x-4,y+6-6*b,5,1,lead_colour(j))
+          call line(x,y+6-6*a,x,y+6-6*b,lead_colour(mod(j-1,4)+1)); call box(x-4,y+6-6*b,5,1,lead_colour(mod(j-1,4)+1))
           a=b; x=x-4
        enddo
     enddo
-    call box(493,220,1,44,peach)
+    call box(493+extra_x,220,1,11*trace_rows,peach)
   end subroutine
   subroutine logic_dial(x,w,id,t)
     integer x,w,id
@@ -123,28 +137,26 @@ contains
   end subroutine
   subroutine patch_console
     integer i,j,k,x,y,z,u,v,w,h,a,b,n,d,e
-    integer,save :: saved_pic(0:511,0:287)
     character(76) msg
     character(15) field
     character(4),parameter :: faces(0:3)=[character(4)::'EAST','DOWN','WEST','UP']
     z=zoom; d=8-panx*z+z/2; e=46-pany*z+z/2
     pic=ink
     if(board%n>0) then
-       call preview(board,8,46,384,168,.true.)
-       do j=46,213
-          do i=8,391
+       call preview(board,8,46,cw,chh,.true.)
+       do j=46,45+chh
+          do i=8,7+cw
              pic(i,j)=mix(pic(i,j),ink,merge(35,110,live))
           enddo
        enddo
     else
-       call box(8,46,384,168,deep)
+       call box(8,46,cw,chh,deep)
        call frame(7,45,386,170,steelc)
        if(.not.live) call install_layout(board)
     endif
-    saved_pic=pic
     if(grid_on) then
-       do x=8,391,z
-          do y=46,213,z
+       do x=8,7+cw,z
+          do y=46,45+chh,z
              call dot(x,y,steelc)
              if(mod(x-8,4*z)==0.and.mod(y-46,4*z)==0) then
                 call box(x-1,y,3,1,frost); call box(x,y-1,1,3,frost)
@@ -154,6 +166,14 @@ contains
     endif
     n=0
     if(test_pin>0.and.test_pin<=rack%n) n=wiring_map%net((test_pin-1)*8+terminal)
+    if(patch_width(rack,board%width)*z<cw.or.rack%rows*z<chh)then
+       w=min(cw,(patch_width(rack,board%width)-panx)*z)
+       h=min(chh,(rack%rows-pany+2)*z)
+       call box(8+w,46,cw-w,chh,slate)
+       call box(8,46+h,cw,chh-h,slate)
+       call frame(8,46,w,h,frost)
+       if(h+28<chh.and..not.live.and.rack%bench)call stamp(16,56+h,'EXTEND SHEET WITH X AND Y BELOW',1,frost)
+    endif
     call loom(d,e,z,layer,n)
     if(.not.live) then
        do i=1,rack%n
@@ -172,9 +192,9 @@ contains
           call trace_wire(u,v,x,y,channel,bend,.false.,.true.,.false.,z)
        endif
     endif
-    pic(:7,:)=saved_pic(:7,:); pic(392:,:)=saved_pic(392:,:)
-    pic(:,:45)=saved_pic(:,:45); pic(:,214:)=saved_pic(:,214:)
-    call box(0,0,512,23,paper)
+    call mask_edges
+    call box(0,0,sw,23,paper)
+    call extra_tools
     call stamp(8,8,merge('WORKBENCH  ','LOGIC WORKS',board%wiring%bench),1,ink)
     call stamp(89,8,short(board%info%name,23),1,brown)
     call lamp(239,11,merge(orange,teal,dirty))
@@ -186,10 +206,12 @@ contains
        call stamp(254,8,'LIVE   CLICK SWITCHES    P PAUSE',1,ink)
        call keycap(statistics,455,4,49,'STATS',brown)
        call stamp(132,30,'CLICK PIN TO TRACE  /  GOLD OUT   BLUE IN',1,mint)
+       dock_x=extra_x
        call live_console
+       dock_x=0; dock_y=extra_y
        msg='P PAUSE  . STEP  Z REWIND  R RESET  M SOUND  F5 EDIT'
        if(.not.analysing) then
-          call stamp(10,225,'SIGNAL MONITOR  /  SELECT ANALYSER TO RECORD UP TO FOUR TRACES',1,frost)
+          call stamp(10,225,'SIGNAL MONITOR  /  SELECT ANALYSER AND CLICK PINS TO ADD TRACES',1,frost)
           call stamp(10,243,'SELECT A DEVICE TO SEE ITS SIGNAL AND CONNECTION COUNT.',1,ice)
        endif
        if(n/=0) call inspect_device(n,msg)
@@ -208,13 +230,17 @@ contains
        call keycap(bend_key,291,26,41,merge('H-V-H','V-H-V',bend==0),teal,'CHANGE THE ROUTING OF THE NEXT WIRE')
        call keycap(spin,334,26,23,'R',blue,'ROTATE SELECTED DEVICE')
        call keycap(del_chip,359,26,33,'DEL',rust,'RIGHT CLICK A DEVICE TO REMOVE IT')
+       dock_x=extra_x
        call parts_drawer
+       call favourites
+       dock_x=0; dock_y=extra_y
        call keycap(togglemode,8,220,50,'PARTS',blue,'P / BUILD THE PLAYABLE BAY')
        call keycap(earlier,60,220,39,'UNDO',slate); call keycap(later,101,220,39,'REDO',slate)
        call keycap(copy_parts,142,220,37,'COPY',blue); call keycap(paste_parts,181,220,43,'PASTE',blue)
        call keycap(duplicate_parts,226,220,37,'DUPE',blue)
        call keycap(cycle_layer,265,220,92,layers(layer),teal,'L / CHANGE WIRING VIEW')
        call keycap(lines_on,359,220,34,'GRID',slate)
+       dock_x=extra_x
        call keycap(run_test,399,220,106,merge('RUN  F5 ','PLAY  F5',board%wiring%bench),mint,hgt=22)
        if(.not.board%wiring%bench) then
           call keycap(solve_now,399,245,50,'SOLVE',gold)
@@ -224,6 +250,7 @@ contains
                'DOUBLE CIRCUIT WIDTH / SHIFT HALVES')
           call keycap(stretch_y,453,245,52,'Y '//num(board%wiring%rows),blue,'DOUBLE ROWS / SHIFT HALVES')
        endif
+       dock_x=0
        i=findloc(chosen,.true.,dim=1)
        if(i>0.and.i<=rack%n) then
           associate(p=>rack%c(i))
@@ -249,7 +276,9 @@ contains
        if(pointing.and.n/=0.and.part_no==0) call inspect_device(n,msg)
        if(fault(board)/='') msg=fault(board)
     endif
+    dock_x=extra_x
     if(.not.live) call keycap(statistics,456,267,49,'STATS',slate,'VIEW RESOURCE USE AND WORKSPACE POSITION')
+    dock_x=0; dock_y=0
     if(diagnostic) then
        call panel_box(11,49,254,49,frost,ink,blue)
        call stamp(17,55,num(rack%n)//' DEVICES   '//num(rack%m)//' LEADS',1,milk)
@@ -260,6 +289,6 @@ contains
     if(rack%n>16384.and..not.live.and..not.diagnostic) msg='LARGE PROJECT / CHECK STATS. SAVE BEFORE EXPANDING.'
     if(memory_error) msg='INSUFFICIENT MEMORY / SAVE YOUR WORK AND RESTART'
     if(tooltip/='') msg=tooltip
-    call stamp(9,273,short(msg,73),1,milk)
+    call stamp(9,273+extra_y,short(msg,73),1,milk)
   end subroutine
 end module

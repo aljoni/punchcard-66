@@ -1,6 +1,4 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
-      integer pic(0:511,0:287)
-      common /screen/ pic
       integer ink,deep,slate,blue,steelc,frost,milk,paper,sand
       integer brown,rust,orange,peach,gold,lemon,red,berry
       integer teal,mint,ice,lilac,plum,sky,sea,dim

@@ -1,5 +1,5 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
-! A 512 by 288 operator's desk. Buttons register the same rectangles that
+! A resizable operator's desk. Buttons register the same rectangles that
 ! were drawn, so input, letterboxing and keyboard navigation stay aligned.
 module workstation
   use playfield
@@ -57,7 +57,7 @@ contains
     integer x,y,w,h,u,v,ix,iy,z,base,top,i,j,screenw
     logical editing
     integer,save :: under(0:511,0:287),image(0:1023,0:223)
-    under=pic
+    under=pic(:511,:287)
     if(.not.live) call install_layout(b)
     previewing=.true.
     screenw=b%width*16
@@ -65,10 +65,10 @@ contains
        scrollx=i*512
        call level
        if(.not.editing.or..not.patching_mode) call loom(8-scrollx,8,16,2,0)
-       image(scrollx:scrollx+511,:)=pic(:,32:255)
+       image(scrollx:scrollx+511,:)=pic(:511,32:255)
     enddo
     previewing=.false.; scrollx=0
-    pic=under
+    pic(:511,:287)=under
     z=zoom; base=panx*16; top=(pany-2)*16
     do j=0,h-1
        iy=merge(top+(j*16+8)/z,(j*224+112)/h,editing)
@@ -164,23 +164,22 @@ contains
     n=max(abs(x-u),abs(y-v),1)
     do i=0,n,4
        j=x+(u-x)*i/n; k=y+(v-y)*i/n
-       if(j>=8.and.j<391.and.k>=46.and.k<213) call box(j,k,2,2,c)
+       if(j>=8.and.j<7+cw.and.k>=46.and.k<45+chh) call box(j,k,2,2,c)
     enddo
   end subroutine
   subroutine draw_canvas
     integer i,j,k,x,y,u,v,z,c,a,b,w,h
     type(component) ghost
-    integer,save :: under(0:511,0:287)
-    call preview(board,8,46,384,168,.true.)
-    z=zoom; under=pic
+    call preview(board,8,46,cw,chh,.true.)
+    z=zoom
     if(grid_on) then
-       do y=46,213
-          do x=8,391
+       do y=46,45+chh
+          do x=8,7+cw
              if(mod(x-8,z)==0.or.mod(y-46,z)==0) pic(x,y)=mix(pic(x,y),frost,38)
           enddo
        enddo
-       do x=8,391,z
-          do y=46,213,z
+       do x=8,7+cw,z
+          do y=46,45+chh,z
              call dot(x,y,frost)
           enddo
        enddo
@@ -228,17 +227,27 @@ contains
           if(tool==laser) h=ghost%w*z
           if(tool==car) w=ghost%w*z
           call symbol(tool,x+z/2,y+z/2)
-          do b=max(46,y-9),min(213,y+h+8)
-             do a=max(8,x-9),min(391,x+w+8)
+          do b=max(46,y-9),min(45+chh,y+h+8)
+             do a=max(8,x-9),min(7+cw,x+w+8)
                 pic(a,b)=mix(pic(a,b),c,72)
-                if(a<x.or.a>=x+w.or.b<y.or.b>=y+h) pic(a,b)=mix(pic(a,b),under(a,b),115)
+                if(a<x.or.a>=x+w.or.b<y.or.b>=y+h) pic(a,b)=mix(pic(a,b),deep,70)
              enddo
           enddo
        endif
        call frame(x,y,w,h,c)
     endif
-    pic(:7,:)=under(:7,:); pic(392:,:)=under(392:,:)
-    pic(:,:45)=under(:,:45); pic(:,214:)=under(:,214:)
+    call mask_edges
+  end subroutine
+  subroutine extra_tools
+    if(extra_x<122)return
+    call keycap(1604,sw-110,4,48,'FIT',teal,'FIT THE SHEET WITH WHOLE ZOOM STEPS')
+    call keycap(1600,sw-58,4,50,'F2 UI',brown,'DISPLAY SETTINGS')
+    if(extra_x>=300)call stamp(sw-263,8,num(cw/zoom)//' X '//num(chh/zoom)//' CELLS    '//num(zoom)//' PX',1,ink)
+  end subroutine
+  subroutine mask_edges
+    pic(:7,:)=ink; pic(8+cw:,:)=ink
+    pic(:,:45)=ink; pic(:,46+chh:)=ink
+    call frame(7,45,cw+2,chh+2,steelc)
   end subroutine
   subroutine dial(field,x,y,w,text)
     integer field,x,y,w
@@ -252,7 +261,9 @@ contains
     character(62) issue
     character(72) msg
     pic=ink
-    call box(0,0,512,23,paper)
+    call draw_canvas
+    call box(0,0,sw,23,paper)
+    call extra_tools
     call stamp(9,8,'DECK DESIGNER',1,ink)
     call box(95,4,2,15,sand)
     call stamp(105,8,short(board%info%name,22),1,brown)
@@ -272,11 +283,19 @@ contains
     call keycap(lines_on,277,26,39,'GRID',merge(teal,slate,grid_on))
     call keycap(togglemode,318,26,45,'LOGIC',gold,'P / WIRE CIRCUITS. L TO SHOW CLASSIC LINKS.')
     call keycap(handbook,368,26,24,'?',blue,'F1 / DESIGNER GUIDE')
-    call draw_canvas
+    dock_x=extra_x
     call palette
+    if(extra_y>=72) then
+       call panel_box(398,224,109,66,blue,deep,ink)
+       call stamp(405,232,'SERVICE PANEL',1,mint)
+       call stamp(405,246,'F2  DISPLAY',1,milk)
+       call stamp(405,260,'P   LOGIC',1,milk)
+       call stamp(405,274,'F5  PLAY',1,milk)
+    endif
+    dock_x=0; dock_y=extra_y
     call panel_box(5,218,390,46,blue,deep,ink)
     call keycap(farther,10,222,18,'-',slate)
-    call stamp(34,226,merge('1X','2X',zoom==12),1,frost)
+    call stamp(34,226,num(zoom/12)//'X',1,frost)
     call keycap(closer,51,222,18,'+',slate)
     call keycap(scroll_left,73,222,15,'<',blue)
     call keycap(scroll_right,90,222,15,'>',blue)
@@ -310,11 +329,14 @@ contains
        end associate
     endif
     if(board%wiring%bench) then
+       dock_x=extra_x
        call keycap(run_test,399,220,106,'> RUN   F5',mint,'RUN THE WORKBENCH',23)
        call keycap(togglemode,399,246,106,'LOGIC PANEL',gold)
+       dock_x=0
        call stamp(9,272,'WORKBENCH   P LOGIC    UNIT 06 OPTIONAL',1,ice)
        return
     endif
+    dock_x=extra_x
     call keycap(run_test,399,220,106,'> PLAY   F5',mint,'PLAY FROM START TO VERIFY A SOLUTION',23)
     call keycap(run_here,399,246,57,'TEST AT',blue,'SHIFT F5 / PREVIEW FROM THE CURSOR. NO VERIFICATION.',17)
     call keycap(solve_now,458,246,47,'SOLVE',gold,'FIND OR WATCH A COMPUTER SOLUTION',17)
@@ -332,8 +354,10 @@ contains
     if(tutorial==4.and..not.dirty) msg='4/4  SAVED! FIND YOUR BAY IN CUSTOM DECKS'
     if(tooltip/='') msg=tooltip
     if(issue/=''.and.tutorial==0.and.tooltip=='') msg='INVALID / '//issue
+    dock_x=0
     call lamp(12,276,c)
     call stamp(23,273,short(msg,65),1,milk)
+    dock_x=extra_x
     call stamp(420,273,two(gx+1)//' / '//two(gy+1),1,sky)
     call keycap(view_run,466,268,39,'WATCH',slate,'WATCH THE VERIFIED CREATOR RECORDING')
   end subroutine

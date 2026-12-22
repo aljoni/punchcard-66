@@ -45,6 +45,7 @@ program logic_test
   call corruption
   call campaign
   call stress
+  call display_tests
   print '(a,i0)','PASS Logic Works checks ',assertions
 contains
   subroutine require(pass,what)
@@ -506,8 +507,66 @@ contains
        end associate
     enddo
   end subroutine
+  subroutine display_tests
+    integer m,z,h,pass,g,base(nreg,900),old_view
+    character(7) cfg
+    logical allocated_ok
+    old_view=view
+    config=[2,5,6,7,3,2]; cfg=encode_screen()
+    call decode_screen('A100901'); call require(all(config==default_screen),'bad screen config')
+    call decode_screen(cfg); call require(encode_screen()==cfg,'settings round trip')
+    call works_index
+    associate(p=>job%bays(8))
+      do pass=1,7
+         config(3:4)=pass
+         call surface(.false.,allocated_ok)
+         call require(allocated_ok.and.sw==512.and.sh==288,'classic camera')
+         view=running; call install_layout(p%plan); call begin_tape
+         do g=1,len(p%computer%keys)
+            m=index(alphabet,p%computer%keys(g:g))-1
+            call advance(m,h)
+            if(mod(g,40)==0)then
+               call paint; call magnify
+            endif
+            if(pass==1)then
+               base(:,g)=regs; trace(:rack%n,g)=bits(:rack%n)
+            else
+               call require(all(regs==base(:,g)).and.all(trace(:rack%n,g)==bits(:rack%n)),'display affects tick')
+            endif
+         enddo
+         call require(won==1.and.tube==1,'display replay')
+      enddo
+    end associate
+    call action(1201)
+    call action(stretch_x); call action(stretch_y)
+    do pass=1,7
+       config(4)=pass
+       do z=1,6
+          config(5)=z
+          call surface(.true.,allocated_ok)
+          call require(allocated_ok.and.sw>=512.and.sh>=288,'desk surface')
+          call paint; call magnify
+          call point_mouse(456+extra_x,54,1,1,1)
+          call require(group_no==2,'resized dock')
+          call action(togglemode); call paint; call magnify
+          call action(togglemode); group_no=1
+       enddo
+    enddo
+    config=[1,3,1,3,2,1]; call surface(.true.,allocated_ok)
+    call action(1103); call place_at(47,21)
+    call require(board%wiring%n==1,'extended canvas')
+    call run_panel
+    panx=0; pany=2; zoom=24; call clamp_camera
+    call require(board%wiring%c(1)%x*zoom>cw,'gate outside viewport')
+    call step_game; call paint
+    call require(bits(1)==1,'offscreen inverter evaluated')
+    call action(sim_edit)
+    config=default_screen; call surface(.false.,allocated_ok)
+    view=old_view
+  end subroutine
   subroutine captures
     call snap('front')
+    call open_settings; call snap('settings'); call settings_action(1602)
     call action(lab_menu); call snap('menu')
     call action(1208); call snap('design')
     call action(run_test)
@@ -515,6 +574,13 @@ contains
        call step_game
     enddo
     call snap('run')
+    config(4:5)=[3,2]; call surface(.true.,ok)
+    call fit_sheet; call inspect_pin(3,8)
+    do i=1,230
+       call step_game
+    enddo
+    call snap('wide')
+    config=default_screen; call surface(.false.,ok); zoom=12
     call action(sim_edit); dirty=.false.; call action(go_back)
     call action(works); call snap('list')
     call action(1301); call snap('bay')

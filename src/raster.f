@@ -1,13 +1,15 @@
 C SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 C     Pixel primitives write spans to column-major video memory.
       subroutine box(x,y,w,h,c)
+      use glass, only: pic,sw,sh,dock_x,dock_y,classic
       implicit none
       include 'paint.inc'
       integer x,y,w,h,c,i,j,u,v
-      u=max(x,0)
-      v=min(x+w-1,511)
+      if(.not.associated(pic)) pic=>classic
+      u=max(x+dock_x,0)
+      v=min(x+dock_x+w-1,sw-1)
       if(u.gt.v) return
-      do 20 j=max(y,0),min(y+h-1,287)
+      do 20 j=max(y+dock_y,0),min(y+dock_y+h-1,sh-1)
       do 10 i=u,v
    10 pic(i,j)=c
    20 continue
@@ -15,11 +17,14 @@ C     Pixel primitives write spans to column-major video memory.
       end
 
       subroutine dot(x,y,c)
+      use glass, only: pic,sw,sh,dock_x,dock_y,classic
       implicit none
       include 'paint.inc'
       integer x,y,c
-      if(x.lt.0.or.x.gt.511.or.y.lt.0.or.y.gt.287) return
-      pic(x,y)=c
+      if(.not.associated(pic)) pic=>classic
+      if(x+dock_x.lt.0.or.x+dock_x.ge.sw) return
+      if(y+dock_y.lt.0.or.y+dock_y.ge.sh) return
+      pic(x+dock_x,y+dock_y)=c
       return
       end
 
@@ -72,11 +77,13 @@ C     Linear mix, f is the second ink's coverage out of 256.
       end
 
       subroutine glow(x,y,r,c,p)
+      use glass, only: pic,sw,sh,dock_x,dock_y,classic
       implicit none
       include 'paint.inc'
       integer x,y,r,c,p,i,j,k,mix
-      do 20 j=max(y-r,0),min(287,y+r)
-      do 10 i=max(x-r,0),min(511,x+r)
+      if(.not.associated(pic)) pic=>classic
+      do 20 j=max(y-r,0),min(sh-1,y+r)
+      do 10 i=max(x-r,0),min(sw-1,x+r)
       k=r*r-(i-x)**2-(j-y)**2
       if(k.gt.0) pic(i,j)=mix(pic(i,j),c,k*k/(r*r)*p/(r*r))
    10 continue

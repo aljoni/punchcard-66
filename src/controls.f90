@@ -17,6 +17,42 @@ contains
   logical function shift_down()
     shift_down=held(225).or.held(229).or.hit(225).or.hit(229)
   end function
+  subroutine open_settings
+    if(typing.or.question/=0.or.export_alert.or.dialog/=0.or.drag/=0)return
+    settings_open=.true.; proposal=config; display_row=1; nports=0
+    display_note='ARROWS CHANGE VALUES. ENTER TO APPLY. ESC TO CANCEL.'
+    pointing=.false.; focus=0
+  end subroutine
+  subroutine settings_action(id)
+    integer id,j
+    if(preview_mode) then
+       if(id==1601)screen_request=2
+       if(id==1602)screen_request=3
+       return
+    endif
+    select case(id)
+    case(1601)
+       screen_request=1
+    case(1602)
+       settings_open=.false.; nports=0
+    case(1603)
+       proposal=[1,7,7,7,1,1]
+    case(1611:1616,1621:1626)
+       j=mod(id,10); display_row=j
+       proposal(j)=1+modulo(proposal(j)-1+merge(1,-1,id>1620),choices(j))
+    end select
+  end subroutine
+  logical function on_sheet()
+    integer w,h
+    on_sheet=.false.
+    if(.not.inside(canvas_x,canvas_y,cw,chh))return
+    w=board%width; h=14
+    if(patching_mode) then
+       w=patch_width(board%wiring,w); h=board%wiring%rows
+       if(live.and.analysing.and.my>=218+extra_y-11*(trace_rows-4))return
+    endif
+    on_sheet=(mx-canvas_x)/zoom+panx<w.and.(my-canvas_y)/zoom+pany<h+2
+  end function
   subroutine ask(id,message)
     integer id
     character(*) message
@@ -111,7 +147,8 @@ contains
     endif
     if(view==workbench.and.patching_mode) then
        if(id/=bend_key.and.(id<1161.or.id>1164)) anchor=0
-       if(live.and.id/=statistics.and.id/=sim_edit.and.id/=go_back.and.id/=run_test.and.id/=cycle_layer.and. &
+       if(live.and.id/=1600.and.id/=1604.and.id/=statistics.and.id/=sim_edit.and.id/=go_back.and. &
+          id/=run_test.and.id/=cycle_layer.and. &
           (id<sim_hold.or.id>clear_trace).and.id/=probe_key.and.id/=closer.and.id/=farther.and. &
           (id<scroll_left.or.id>scroll_down)) return
        if(id>=cut_parts.and.id<=trash) then
@@ -120,6 +157,8 @@ contains
        if(id==earlier.or.id==later) call forget_probes
     endif
     select case(id)
+    case(1604)
+       call fit_sheet
     case(statistics)
        diagnostic=.not.diagnostic
     case(stretch_x,stretch_y)
@@ -143,6 +182,8 @@ contains
        call commit_edit(.false.); call clamp_camera
     case(lab_menu)
        lab_origin=view; call show_screen(patch_menu)
+    case(1600)
+       call open_settings
     case(works)
        if(recovery) then
           call show_screen(studio_home); call tell('RESTORE OR DISCARD THE AUTOSAVE FIRST'); return
@@ -468,12 +509,12 @@ contains
   end subroutine
   logical function inside(x,y,w,h)
     integer x,y,w,h
-    inside=mx>=x.and.mx<x+w.and.my>=y.and.my<y+h
+    inside=mx>=x+dock_x.and.mx<x+w+dock_x.and.my>=y+dock_y.and.my<y+h+dock_y
   end function
   subroutine region(id,x,y,w,h)
     integer id,x,y,w,h
     nports=nports+1
-    ports(:,nports)=[id,x,y,w,h]
+    ports(:,nports)=[id,x+dock_x,y+dock_y,w,h]
     if(port_view/=view) then
        port_view=view; focus=0
     endif
@@ -482,9 +523,17 @@ contains
     integer x,y,button,edge,clicks,i,id
     if(dialog/=0) return
     mx=x; my=y; key_mode=.false.
+    if(settings_open) then
+       if(edge/=1.or.button/=1)return
+       do i=nports,1,-1
+          if(.not.inside(ports(2,i),ports(3,i),ports(4,i),ports(5,i)))cycle
+          call settings_action(ports(1,i)); return
+       enddo
+       return
+    endif
     if(edge==0.and.view==title.and.x>=20.and.x<297.and.y>=172.and.y<268) cursor=(y-172)/16+1
     if(view==workbench.and.patching_mode.and.question==0.and..not.export_alert) then
-       pointing=inside(canvas_x,canvas_y,384,168)
+       pointing=on_sheet()
        if(pointing) then
           gx=panx+(mx-canvas_x)/zoom; gy=pany+(my-canvas_y)/zoom
           if(edge==1) call patch_press(button,shift_down())
@@ -500,16 +549,18 @@ contains
     endif
     if(edge<0) then
        ! A coalesced pointer stream can end with no final motion event.
-       if(drag/=0.and.view==workbench.and.inside(canvas_x,canvas_y,384,168)) then
+       if(drag/=0.and.view==workbench) then
+         if(on_sheet()) then
           gx=panx+(mx-canvas_x)/zoom; gy=pany+(my-canvas_y)/zoom
           if(drag/=5) call stroke_move
+         endif
        endif
        if(drag>=6) call patch_end
        if(drag/=0) call stroke_end
        return
     endif
     if(view==workbench.and.question==0.and..not.export_alert) then
-       pointing=inside(canvas_x,canvas_y,384,168)
+       pointing=on_sheet()
        if(pointing) then
           gx=panx+(mx-canvas_x)/zoom; gy=pany+(my-canvas_y)/zoom
           if(edge==1) call stroke_start(button,shift_down(),clicks>=2)
@@ -527,7 +578,7 @@ contains
   end subroutine
   subroutine wheel(delta)
     integer delta
-    if(question/=0.or.dialog/=0.or.export_alert.or.delta==0) return
+    if(settings_open.or.question/=0.or.dialog/=0.or.export_alert.or.delta==0) return
     if(view==workbench) call set_zoom(delta)
     if(view==library.or.view==binder) call choose_row(pick-delta)
   end subroutine

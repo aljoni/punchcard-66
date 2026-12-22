@@ -1,5 +1,6 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module panel
+  use glass
   use pc_storage
   use logic
   implicit none

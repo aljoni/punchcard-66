@@ -16,11 +16,15 @@ contains
     integer a,b,t,d,i,j,x,y,h,c,last,axis,stop_x,stop_y
     logical high
     do axis=1,2
-       stop_x=merge(511,287,axis==1); stop_y=merge(287,511,axis==1)
+       stop_x=merge((sw-1),(sh-1),axis==1); stop_y=merge((sh-1),(sw-1),axis==1)
        do j=0,stop_y
           last=-1; d=0
           do i=0,stop_x
-             t=spans(i,j,axis)
+             if(axis==1) then
+                t=spans(i,j,1)
+             else
+                t=spans(j,i,2)
+             endif
              if(t>0.and.ishft(t,-5)>=last) then
                 last=ishft(t,-5); d=iand(t,31)
              endif
@@ -137,21 +141,21 @@ contains
   subroutine strand(x,y,u,v,ch,high,focus_net)
     integer x,y,u,v,ch,i,n,c,a,b,first,last
     logical high,focus_net
-    if(max(x,u)<0.or.min(x,u)>=512.or.max(y,v)<0.or.min(y,v)>=288) return
+    if(max(x,u)<0.or.min(x,u)>=sw.or.max(y,v)<0.or.min(y,v)>=sh) return
     if(batched) then
        c=ch-1+merge(4,0,high)+merge(8,0,focus_net)
        if(y==v) then
-          a=max(0,min(x,u)); b=min(511,max(x,u))
+          a=max(0,min(x,u)); b=min((sw-1),max(x,u))
           spans(a,y,1)=max(spans(a,y,1),32*b+c)
        else
-          a=max(0,min(y,v)); b=min(287,max(y,v))
-          spans(a,x,2)=max(spans(a,x,2),32*b+c)
+          a=max(0,min(y,v)); b=min((sh-1),max(y,v))
+          spans(x,a,2)=max(spans(x,a,2),32*b+c)
        endif
        return
     endif
     n=max(1,abs(x-u)+abs(y-v))
-    first=max(0,-x,x-511,-y,y-287)
-    last=n-max(0,-u,u-511,-v,v-287)
+    first=max(0,-x,x-(sw-1),-y,y-(sh-1))
+    last=n-max(0,-u,u-(sw-1),-v,v-(sh-1))
     c=lead_colour(ch)
     if(.not.high) c=mix(ink,c,145)
     if(focus_net) c=merge(lemon,paper,high)
@@ -199,7 +203,10 @@ contains
     integer dx,dy,z,mode,selected_net,i,x,y,u,v,a,b,n,j,k,t
     logical high,highlight
     if(mode>0) then
-       if(rack%m>4096.and..not.allocated(spans)) allocate(spans(0:511,0:511,2),stat=t)
+       if(allocated(spans)) then
+          if(size(spans,1)/=sw.or.size(spans,2)/=sh) deallocate(spans)
+       endif
+       if(rack%m>4096.and..not.allocated(spans)) allocate(spans(0:sw-1,0:sh-1,2),stat=t)
        batched=rack%m>4096.and.allocated(spans)
        do j=0,merge(1,0,selected_net>0)
           if(batched) spans=0
@@ -211,8 +218,8 @@ contains
                if(highlight.neqv.(j==1)) cycle
                if(mode==1.and..not.high) cycle
                associate(s=>rack%c(a),d=>rack%c(b))
-                 if(dx+min(s%x,d%x)*z>512+2*z.or.dx+max(s%x,d%x)*z< -2*z) cycle
-                 if(dy+min(s%y,d%y)*z>288+2*z.or.dy+max(s%y,d%y)*z< -2*z) cycle
+                 if(dx+min(s%x,d%x)*z>sw+2*z.or.dx+max(s%x,d%x)*z< -2*z) cycle
+                 if(dy+min(s%y,d%y)*z>sh+2*z.or.dy+max(s%y,d%y)*z< -2*z) cycle
                  call terminal_xy(s,.true.,w%op,dx+s%x*z,dy+s%y*z,z,x,y)
                  call terminal_xy(d,.false.,w%ip,dx+d%x*z,dy+d%y*z,z,u,v)
                end associate
@@ -229,7 +236,7 @@ contains
          if(k==g_beam.or.k==g_ray) then
             if(bits(i)/=0.or.(mode==2.and.k==g_ray)) then
                call bounds_of(p,x,y,u,v)
-               if(dx+z*(x/tile)-z/2>511.or.dx+z*(u/tile)<0.or.dy+z*(y/tile)-z/2>287.or.dy+z*(v/tile)<0) cycle
+               if(dx+z*(x/tile)-z/2>(sw-1).or.dx+z*(u/tile)<0.or.dy+z*(y/tile)-z/2>(sh-1).or.dy+z*(v/tile)<0) cycle
                t=merge(red,sky,k==g_beam)
                call box(dx+z*(x/tile)-z/2,dy+z*(y/tile)-z/2,z*((u-x)/tile),z*((v-y)/tile),mix(ink,t,76))
                call line(dx+z*(x/tile),dy+z*(y/tile),dx+z*(u/tile-1),dy+z*(v/tile-1),t)
@@ -238,7 +245,7 @@ contains
          if(mode==0.and.(k<=g_low.or.k==g_joint)) cycle
          if(mode==1.and.k<=g_low.and..not.btest(bits(i),0)) cycle
          x=dx+p%x*z; y=dy+p%y*z
-         if(x< -z.or.x>512+z.or.y< -z.or.y>288+z) cycle
+         if(x< -z.or.x>sw+z.or.y< -z.or.y>sh+z) cycle
          t=int(iand(bits(i),15_8))
          if(k<g_count.or.k==g_lift) t=iand(t,1)
          call draw_chip(p,x,y,z,t,mode==2)

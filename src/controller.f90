@@ -34,6 +34,19 @@ contains
     notice=max(0,notice-1); sound=editor_sound; editor_sound=0
     toast_ticks=max(0,toast_ticks-1)
     if(dialog/=0) goto 90
+    if(settings_open) then
+       if(hit(esc)) call settings_action(1602)
+       if(hit(enter)) call settings_action(1601)
+       if(hit(down).or.hit(43))display_row=mod(display_row,6)+1
+       if(hit(up))display_row=modulo(display_row-2,6)+1
+       if(hit(left)) call settings_action(1610+display_row)
+       if(hit(right)) call settings_action(1620+display_row)
+       goto 90
+    endif
+    if(hit(59).and..not.typing) then
+       call open_settings
+       goto 90
+    endif
     if(question/=0) then
        if(hit(esc).or.hit(17)) call confirm(.false.)
        if(hit(28)) call confirm(.true.)

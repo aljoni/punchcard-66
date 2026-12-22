@@ -87,7 +87,7 @@ contains
     integer(c_int32_t) raw(32)
     integer(c_int64_t),target :: event(16)
     real(c_float) wx,wy
-    if(.not.project(renderer,x+0.5,y+0.5,wx,wy)) error stop 'window projection'
+    if(.not.project(renderer,(x+0.5)*rw/sw,(y+0.5)*rh/sh,wx,wy)) error stop 'window projection'
     raw=0; raw(1)=1025; raw(7)=65793
     raw(8)=transfer(wx,0); raw(9)=transfer(wy,0)
     event=transfer(raw,event)
@@ -107,6 +107,7 @@ contains
     words=transfer(event,words); xy=transfer(event,xy)
     if(words(1)/=1027) then
        if(.not.convert(renderer,xy(8),xy(9),x,y)) return
+       x=x*sw/rw; y=y*sh/rh
     endif
     select case(words(1))
     case(1024)

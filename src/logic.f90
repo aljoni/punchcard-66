@@ -5,7 +5,7 @@ module logic
   include 'machine.inc'
   integer,parameter :: chips=131072,leads=524288
   integer :: chip_limit=65536,lead_limit=262144,tape_budget=67108864,rewind_slots=900,words_used=0
-  integer :: probes(4)=0,probe_trace(4,900)=0
+  integer :: probes(16)=0,probe_trace(16,900)=0
   logical :: memory_error=.false.
   integer,parameter :: g_and=1,g_or=2,g_not=3,g_nand=4,g_nor=5,g_xor=6,g_xnor=7,g_buf=8, &
        g_toggle=9,g_sr=10,g_d=11,g_delay=12,g_clock=13,g_timer=14,g_pulse=15,g_rise=16,g_fall=17,g_count=18, &
@@ -549,7 +549,7 @@ contains
        w=fields(1,i)
        call mvbits(bits(i),0,fields(3,i),history_bits(w,slot_no),fields(2,i))
     enddo
-    do i=1,4
+    do i=1,size(probes)
        if(probes(i)>0.and.probes(i)<=8*rack%n) probe_trace(i,slot_no)=volts(wiring_map%net(probes(i)))
     enddo
   end subroutine

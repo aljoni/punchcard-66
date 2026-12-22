@@ -26,6 +26,16 @@ without your progress. Use Import or drop a file on Custom Decks.
 Solving is optional. Press K while paused in a custom campaign to skip
 without scoring. Back up the decks folder with your saved game.
 
+Choose Logic Works with L on the title screen. Use E at switches and L
+to inspect wires. Deck Designer and Custom Decks both open Workbench.
+Pick an example or place a switch and a lamp. Choose Wire and drag gold
+to blue. F5 runs or edits. P pauses, period steps and Z rewinds.
+Workbenches share as .p66bay files. Keep the entire decks folder.
+
 Free for non-commercial use. Monetised gameplay videos and streams
 are welcome. See the PUNCHCARD '66 Non-Commercial Licence 1.0 in
 LICENSE, including section 3A. Keep the third-party notices with copies.
+
+Press F2 for display settings. Choose separate game and editor resolutions.
+Use Keep to confirm a change within 15 seconds. Esc restores the old mode.
+On a new monitor start with Auto Setup. Classic is always available.

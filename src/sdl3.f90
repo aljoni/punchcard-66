@@ -7,7 +7,43 @@ module sdl3
      integer(c_int) :: format, channels, freq
   end type
   integer,parameter :: key_down=int(z'300'),key_up=int(z'301'),focus_lost=int(z'20F'),close_request=int(z'210')
+  type,bind(c) :: screen_mode
+     integer(c_int) :: id,fmt,w,h
+     real(c_float) :: density,hz
+     integer(c_int) :: num_hz,den_hz
+     type(c_ptr) :: internal
+  end type
   interface
+     integer(c_int) function display_for(w) bind(c,name='SDL_GetDisplayForWindow')
+       import
+       type(c_ptr),value :: w
+     end function
+     function desktop(id) result(p) bind(c,name='SDL_GetDesktopDisplayMode')
+       import
+       integer(c_int),value :: id
+       type(c_ptr) p
+     end function
+     logical(c_bool) function closest(id,w,h,f,d,m) bind(c,name='SDL_GetClosestFullscreenDisplayMode')
+       import
+       integer(c_int),value :: id,w,h
+       real(c_float),value :: f
+       logical(c_bool),value :: d
+       type(screen_mode) :: m
+     end function
+     logical(c_bool) function set_mode(w,p) bind(c,name='SDL_SetWindowFullscreenMode')
+       import
+       type(c_ptr),value :: w,p
+     end function
+     logical(c_bool) function pixels_in(w,x,y) bind(c,name='SDL_GetWindowSizeInPixels')
+       import
+       type(c_ptr),value :: w
+       integer(c_int) :: x,y
+     end function
+     logical(c_bool) function points_in(w,x,y) bind(c,name='SDL_GetWindowSize')
+       import
+       type(c_ptr),value :: w
+       integer(c_int) :: x,y
+     end function
      function SDL_Init(arg0) result(value) bind(c,name="SDL_Init")
        import
        logical(c_bool) :: value

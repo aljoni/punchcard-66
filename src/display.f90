@@ -67,7 +67,8 @@ contains
     call option(20,236,277,5,'OPERATOR GUIDE')
     call option(20,252,277,6,'SHUT DOWN')
     call box(308,259,204,29,ink)
-    call keycap(works,314,263,188,'L   LOGIC WORKS',gold,'PLAY EIGHT NEW BAYS',20)
+    call keycap(works,314,263,99,'L LOGIC WORKS',gold,'PLAY EIGHT NEW BAYS',20)
+    call keycap(1600,416,263,89,'F2 SETTINGS',teal,'DISPLAY AND SCALING',20)
     call box(0,274,302,14,ink)
     call stamp(20,277,'UP / DOWN   SELECT',1,frost)
     call stamp(192,277,merge('M   SOUND ON ','M   SOUND OFF',mute==0),1,peach)
@@ -190,8 +191,54 @@ contains
     call center(256,249,'ENTER   BAY SELECT       ESC   TITLE SCREEN',1,ice)
     call center(256,269,"PUNCHCARD '66   /   END OF JOB",1,frost)
   end subroutine
+  subroutine screen_options
+    character(18),parameter :: label(6)=[character(18)::'DISPLAY MODE','WINDOW / MODE','GAME RESOLUTION',&
+         'EDITOR RESOLUTION','EDITOR UI SIZE','PRESENTATION']
+    character(18),parameter :: preset(7)=[character(18)::'512 X 288 CLASSIC','768 X 432','1024 X 576',&
+         '1280 X 720','1920 X 1080','NATIVE','AUTO']
+    character(18),parameter :: modes(3)=[character(18)::'WINDOWED','BORDERLESS','FULLSCREEN']
+    character(18),parameter :: ratio(3)=[character(18)::'KEEP ASPECT','INTEGER FIT','STRETCH']
+    character(18),parameter :: ui(6)=[character(18)::'AUTO','100%','125%','150%','200%','300%']
+    character(18) value(6)
+    integer i,y,c
+    nports=0; focus=0
+    if(preview_mode) then
+       dock_x=extra_x/2; dock_y=extra_y/2
+       call panel_box(77,91,358,106,steelc,deep,ink)
+       call center(256,107,'KEEP THIS DISPLAY?',2,milk)
+       call center(256,134,'RESTORING PREVIOUS SETTINGS IN '//num(remaining_s)//' S',1,peach)
+       call keycap(1602,95,156,157,'ESC  REVERT',blue,hgt=24)
+       call keycap(1601,261,156,155,'ENTER  KEEP',mint,hgt=24)
+       dock_x=0; dock_y=0
+       return
+    endif
+    call racks(clock60,2)
+    call panel_box(25,12,462,262,steelc,deep,ink)
+    call box(28,15,456,33,paper)
+    call stamp(41,25,'DISPLAY SETTINGS',2,ink)
+    call leds(393,30,13,clock60,teal)
+    value=[modes(proposal(1)),preset(proposal(2)),preset(proposal(3)),preset(proposal(4)),&
+         ui(proposal(5)),ratio(proposal(6))]
+    do i=1,6
+       y=54+24*(i-1); c=merge(orange,blue,i==display_row)
+       call box(38,y,436,21,slate)
+       call box(38,y,4,21,c)
+       call stamp(54,y+7,label(i),1,merge(lemon,milk,i==display_row))
+       call keycap(1610+i,233,y,30,'<',c,hgt=21)
+       call keycap(1620+i,265,y,175,value(i),deep,hgt=21)
+       call keycap(1620+i,442,y,32,'>',c,hgt=21)
+    enddo
+    call center(256,206,display_note,1,ice)
+    call keycap(1603,38,225,128,'AUTO SETUP',teal,hgt=29)
+    call keycap(1602,171,225,119,'CANCEL',blue,hgt=29)
+    call keycap(1601,295,225,179,'APPLY AND PREVIEW',mint,hgt=29)
+  end subroutine
   subroutine paint
+    if(.not.associated(pic))pic=>classic
     nports=0; tooltip=''
+    if(settings_open.and..not.preview_mode) then
+       call screen_options; return
+    endif
     select case(view)
     case(solver_view)
        call search_screen
@@ -239,6 +286,7 @@ contains
     case(ending)
        call finale
     end select
+    dock_x=0; dock_y=0
     if(failed_save.and.view/=cleared) then
        if(view==running) then
           call box(0,263,365,22,ink)
@@ -249,6 +297,7 @@ contains
        endif
     endif
     call messages
+    if(preview_mode)call screen_options
     if(notice>0) then
        call soft(195,34,122,21,ink)
        call center(256,41,merge('SOUND ON ','SOUND OFF',mute==0),1,gold)

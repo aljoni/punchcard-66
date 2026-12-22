@@ -8,7 +8,9 @@ program punchcard
   implicit none
   type(c_ptr) :: window,renderer,texture,stream
   type(audio_spec),target :: spec
-  integer(c_int32_t),target :: pixels(0:511,0:287)
+  integer :: tw=0,th=0,last_mode=-1,old_w=1024,old_h=576,point_w=1024,point_h=576
+  integer(c_int64_t) :: deadline=0
+  type(c_ptr) :: upload_ptr
   integer(c_int64_t),target :: event(16)
   integer(c_int32_t) :: words(32)
   integer(c_int64_t),parameter :: step=16666667_c_int64_t
@@ -54,11 +56,13 @@ program punchcard
   ok=SDL_SetWindowMinimumSize(window,512,288)
   renderer=SDL_CreateRenderer(window,c_null_ptr)
   call check(logical(c_associated(renderer),kind=c_bool),'renderer')
-  call check(SDL_SetRenderLogicalPresentation(renderer,512,288,2),'letterbox')
-  texture=SDL_CreateTexture(renderer,int(z'16362004'),1,512,288)
-  call check(logical(c_associated(texture),kind=c_bool),'texture')
-  call check(SDL_SetTextureScaleMode(texture,0),'nearest')
-  call check(SDL_SetTextureBlendMode(texture,0),'opaque')
+  texture=c_null_ptr
+  call monitor
+  if(writing.and.allocated(files%config)) then
+     if(len(files%config)>0)call decode_screen(load_text(join(files%config,'display.cfg'),32))
+     if(.not.change_window())call safe_window
+  endif
+  call update_display
   stream=c_null_ptr
   if(SDL_InitSubSystem(16)) then
      spec=audio_spec(int(z'8010'),1,48000)
@@ -86,11 +90,11 @@ program punchcard
         case(771)
            call receive_text(event(4))
         case(4096)
-           call receive_drop(event(6))
+           if(.not.settings_open) call receive_drop(event(6))
         case(file_event)
            call dialog_event(event)
         case(focus_lost)
-           if(.not.smoke) call focus_pause
+           if(.not.smoke.and..not.settings_open) call focus_pause
         case(key_down,key_up)
            key=words(7)
            if(key<1.or.key>511) cycle
@@ -105,10 +109,12 @@ program punchcard
            endif
         end select
      enddo
-     if((hit(fkey).or.hit(68)).and..not.typing.and.dialog==0) then
-        full=.not.full
-        ok=SDL_SetWindowFullscreen(window,full)
-        if(.not.ok) full=.not.full
+     if((hit(fkey).or.hit(68)).and..not.settings_open.and.question==0.and..not.export_alert) then
+        call open_settings
+        if(settings_open) then
+           proposal(1)=merge(2,1,config(1)==1)
+           screen_request=1
+        endif
      endif
      now=SDL_GetTicksNS()
      due=max(due,now-4*step)
@@ -137,9 +143,12 @@ program punchcard
         enddo
      endif
      call dialog_tick(window)
+     call update_display
      call paint
-     pixels=pic
-     call check(SDL_UpdateTexture(texture,c_null_ptr,c_loc(pixels),2048),'upload')
+     call magnify
+     upload_ptr=c_loc(pic(0,0))
+     if(allocated(expanded))upload_ptr=c_loc(expanded(0,0))
+     call check(SDL_UpdateTexture(texture,c_null_ptr,upload_ptr,rw*4),'upload')
      call check(SDL_RenderClear(renderer),'clear')
      call check(SDL_RenderTexture(renderer,texture,c_null_ptr,c_null_ptr),'copy')
      call check(SDL_RenderPresent(renderer),'present')
@@ -155,6 +164,126 @@ program punchcard
   call SDL_DestroyWindow(window)
   call SDL_Quit()
 contains
+  subroutine monitor
+    type(screen_mode),pointer :: m
+    type(c_ptr) p
+    p=desktop(display_for(window))
+    if(.not.c_associated(p))return
+    call c_f_pointer(p,m)
+    point_w=max(512,m%w); point_h=max(288,m%h)
+    desktop_w=nint(point_w*max(1.,m%density)); desktop_h=nint(point_h*max(1.,m%density))
+  end subroutine
+  logical function change_window() result(success)
+    type(screen_mode),target :: requested
+    integer w,h
+    success=.false.
+    call monitor
+    call dimensions(config(2),w,h)
+    if(.not.SDL_SetWindowFullscreen(window,.false._c_bool))return
+    if(config(1)==3) then
+       if(.not.closest(display_for(window),w,h,0.0_c_float,.true._c_bool,requested))return
+       if(.not.set_mode(window,c_loc(requested)))return
+    else
+       if(.not.set_mode(window,c_null_ptr))return
+    endif
+    if(config(1)==1) then
+       if(config(2)>=6.or.w>point_w.or.h>point_h-48) then
+          w=16*max(32,min(point_w/18,(point_h-64)/9))
+          h=9*(w/16)
+       endif
+       success=SDL_SetWindowSize(window,w,h)
+    else
+       success=SDL_SetWindowFullscreen(window,.true._c_bool)
+    endif
+  end function
+  subroutine safe_window
+    config=default_screen
+    if(.not.change_window())then
+       ok=SDL_SetWindowFullscreen(window,.false._c_bool)
+       ok=SDL_SetWindowSize(window,768,432)
+    endif
+    call tell('DISPLAY UNAVAILABLE / USING CLASSIC')
+  end subroutine
+  subroutine revert_window
+    config=old_config
+    if(.not.change_window())then
+       call safe_window
+    else if(config(1)==1) then
+       ok=SDL_SetWindowSize(window,old_w,old_h)
+    endif
+    preview_mode=.false.; settings_open=.true.; proposal=config; nports=0
+    display_note='PREVIOUS DISPLAY RESTORED. TRY ANOTHER MODE OR SIZE.'
+  end subroutine
+  subroutine update_display
+    integer w,h,mode,it
+    logical success,editing
+    type(c_ptr) next_texture
+    if(preview_mode)then
+       remaining_s=int(max(0_8,deadline-SDL_GetTicksNS()+999999999_8)/1000000000_8)
+       if(remaining_s==0)screen_request=3
+    endif
+    select case(screen_request)
+    case(1)
+       ok=points_in(window,old_w,old_h)
+       old_config=config; config=proposal; nports=0
+       if(change_window())then
+          preview_mode=.true.; remaining_s=15
+          deadline=SDL_GetTicksNS()+15000000000_8
+       else
+          call revert_window
+          display_note='MODE UNAVAILABLE. TRY WINDOWED OR BORDERLESS.'
+       endif
+    case(2)
+       if(preview_mode.and.writing)then
+          success=.false.
+          if(allocated(files%config))then
+             if(len(files%config)>0)then
+                if(make_dir(files%config)) success=store_text(join(files%config,'display.cfg'),encode_screen(),.true.)
+             endif
+          endif
+          if(.not.success)call tell('DISPLAY CHANGED FOR THIS SESSION / CANNOT SAVE')
+       endif
+       settings_open=.false.; preview_mode=.false.; nports=0
+    case(3)
+       call revert_window
+    end select
+    screen_request=0
+    do it=1,3
+       editing=view==workbench.and.(preview_mode.or..not.settings_open)
+       call surface(editing,success)
+       chh=168+extra_y
+       if(editing.and.live.and.analysing)chh=chh-11*(trace_rows-4)
+       if(editing)then
+          if(scene_time<=1.and..not.live.and.zoom==12.and.extra_y>=168.and.panx==0.and.pany==2)call fit_sheet
+          call clamp_camera
+       endif
+       if(success.and.(rw/=tw.or.rh/=th))then
+          next_texture=SDL_CreateTexture(renderer,int(z'16362004'),1,rw,rh)
+          success=c_associated(next_texture)
+          if(success)then
+             call check(SDL_SetTextureScaleMode(next_texture,0),'nearest')
+             call check(SDL_SetTextureBlendMode(next_texture,0),'opaque')
+             if(c_associated(texture))call SDL_DestroyTexture(texture)
+             texture=next_texture; tw=rw; th=rh; last_mode=-1
+          endif
+       endif
+       mode=merge(1,2,config(6)==3)
+       if(config(6)==2.and.pixels_in(window,w,h))then
+          if(w>=rw.and.h>=rh)mode=4
+       endif
+       if(success.and.mode/=last_mode)then
+          success=SDL_SetRenderLogicalPresentation(renderer,rw,rh,mode)
+          if(success)last_mode=mode
+       endif
+       if(success)return
+       if(preview_mode)then
+          call revert_window
+       else
+          call safe_window
+       endif
+    enddo
+    call check(.false._c_bool,'classic display')
+  end subroutine
   subroutine check(success,what)
     logical(c_bool) :: success
     character(*) what
@@ -179,6 +308,49 @@ contains
     call unpack(load_text(join(root,'old.p66run'),max_file),reader,.false.,err)
     if(err/='') error stop 'legacy recording'
     print '(a)','PASS v1.1.0 saved campaign, bay, replay and grid'
+  end subroutine
+  subroutine test_output
+    integer i,j,l
+    integer,parameter :: scenes(3)=[title,running,workbench]
+    integer(8) first,ms(3)
+    call open_settings; call paint
+    call exercise_pointer(renderer,457,134)
+    if(proposal(4)/=2)error stop 'settings pointer'
+    call exercise_pointer(renderer,378,236)
+    call update_display
+    if(.not.preview_mode.or.sw/=768)error stop 'preview'
+    deadline=0; call update_display
+    if(preview_mode.or.any(config/=default_screen))error stop 'revert'
+    proposal(4)=3; call settings_action(1601); call update_display
+    call settings_action(1601); call update_display
+    if(sw/=1024.or.settings_open)error stop 'confirm'
+    analysing=.true.; call inspect_pin(1,5)
+    do i=1,7
+       config(3:4)=i
+       do j=1,3
+          config(6)=j; config(5)=1+j
+          call update_display; call paint
+          call exercise_pointer(renderer,437+extra_x,72)
+          if(.not.halt)error stop 'scaled pause'
+          call exercise_pointer(renderer,437+extra_x,72)
+          if(halt)error stop 'scaled resume'
+       enddo
+       if(i>5)cycle
+       config(5)=2
+       do j=1,3
+          view=scenes(j)
+          call update_display
+          call paint; call magnify
+          first=SDL_GetTicksNS()
+          do l=1,12
+             call paint; call magnify
+          enddo
+          ms(j)=(SDL_GetTicksNS()-first)/12000
+       enddo
+       print '(a,5(1x,i0))','VIDEO pixels menu_us game_us scope_us',rw,rh,ms
+    enddo
+    config=default_screen; call update_display
+    print '(a)','PASS screen sizes, scaling, timeout and confirm'
   end subroutine
   subroutine exercise_desk
     select case(steps)
@@ -236,6 +408,7 @@ contains
     case(255)
        if(.not.live) error stop 'workbench did not run'
        if(bits(1)/=mod(ticks,2)) error stop 'oscillator'
+       call test_output
        print '(a)','PASS scaled Workbench placement, wiring and oscillator'
        quit=.true.
     end select
