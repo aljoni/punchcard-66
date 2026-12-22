@@ -562,7 +562,9 @@ contains
     integer stat
     rewind_slots=900
     if(rack%n==0) return
-    rewind_slots=min(900,tape_budget/(8*words_used))
+    ! A shared recording contains rewind commands. Every supported local
+    ! budget can hold the same 8 MiB of playable circuit frames.
+    rewind_slots=min(900,merge(8388608,tape_budget,rack%wide.and..not.rack%bench)/(8*words_used))
     if(allocated(history_bits)) then
        if(size(history_bits,1)==words_used.and.size(history_bits,2)==rewind_slots) return
        deallocate(history_bits)

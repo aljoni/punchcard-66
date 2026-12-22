@@ -47,6 +47,11 @@ contains
              call back(1)
           enddo
           call back(9)
+          if(wide_world.and.available==0.and.(ground==0.or.ticks>0))then
+             ! A long fall or a dropped core can exhaust a short tape.
+             call reset
+             head=0;error_time=0;rewinding=9
+          endif
           event_sound=11
        endif
     else

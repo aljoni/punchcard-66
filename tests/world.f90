@@ -145,7 +145,7 @@ program world_test
   x=gx;y=gy
   call edit_begin;call patch_move(1,1);call commit_edit(.true.)
   call require(board%notes(14)%x==x+1.and.board%notes(14)%y==y+1,'name follows device')
-  call patch_edit(del_chip)
+  call patch_edit(trash)
   call require(board%notes(14)%id==0,'name becomes bookmark')
   call undo(-1)
   call require(board%notes(14)%id>0,'restore name')
@@ -226,6 +226,29 @@ program world_test
   call close_map
   config=default_screen;call surface(.true.,ok)
   call paint
+  ! The full 900 slots will not fit at the minimum budget. Two different
+  ! local settings must still agree on how far a recorded rewind goes.
+  call new_canvas(0)
+  do i=1,1300
+     call put_chip(board%wiring,g_delay,i,-i,60)
+  enddo
+  call install_layout(board)
+  k=tape_budget;tape_budget=8388608;call begin_tape;j=rewind_slots
+  tape_budget=268435456;call begin_tape
+  call require(rewind_slots==j.and.j>0.and.j<900,'shared tape depth')
+  tape_budget=k
+  call action(1802)
+  board%wiring%bounds(5)=horizon
+  call install_layout(board);call begin_tape
+  do j=1,1100
+     call advance(0,s)
+  enddo
+  call require(ground==0.and.available==900,'very long drop')
+  dead=1
+  do j=1,27
+     call advance(1,s)
+  enddo
+  call require(dead==0.and.ground==1.and.py==sy.and.px==sx,'return from a fall beyond the tape')
   print *,'PASS extended world checks',checks
 contains
   subroutine click(a,c)

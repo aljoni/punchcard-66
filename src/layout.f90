@@ -213,6 +213,9 @@ contains
             msg='MOVE PARTS INSIDE THE FENCE OR CLEAR IT ON THE MAP'
             associate(f=>b%wiring%bounds)
               if(p%x<f(1).or.p%y<f(2).or.p%x>f(3).or.p%y>f(4))return
+              x=p%x+ud(p%d)*p%travel;y=p%y+vd(p%d)*p%travel
+              if(x<f(1).or.y<f(2))return
+              if(max(x,p%x)+merge(0,p%w-1,k==laser)>f(3).or.y+merge(p%w-1,0,k==laser)>f(4))return
             end associate
          endif
          do j=0,p%w-1

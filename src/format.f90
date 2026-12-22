@@ -67,13 +67,14 @@ contains
     character(:),allocatable :: data,buf
     character(128) line
     integer n,i,j,start_at,id,stat,cap
-    logical extended,sparse
+    logical extended,sparse,full
+    full=.false.
     data=''
     cap=512
     do i=1,v%n
        associate(b=>v%bays(i)%plan)
          cap=cap+1024+3*max_ticks+56*b%n+56*b%wiring%n+34*b%wiring%m+80*note_count(b)
-         if(cap>max_file) return
+         cap=min(cap,max_file)
        end associate
     enddo
     allocate(character(cap)::buf,stat=stat)
@@ -140,10 +141,13 @@ contains
        end associate
     enddo
     call put('END '//num(checkword(buf(:n))))
-    data=buf(:n)
+    if(.not.full)data=buf(:n)
   contains
     subroutine put(s)
       character(*) s
+      if(full.or.n+len(s)+1>cap)then
+         full=.true.;return
+      endif
       buf(n+1:n+len(s)+1)=s//lf
       n=n+len(s)+1
     end subroutine
