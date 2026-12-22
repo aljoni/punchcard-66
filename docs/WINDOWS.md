@@ -1,4 +1,4 @@
-# Windows x86-64 • v1.1.0
+# Windows x86-64 • v1.2.0
 
 ## Install or extract
 
@@ -51,3 +51,7 @@ Look for **PASS all Windows release checks**. The test installers use a distinct
 Setup labels the required component **Game (required)**. Its description explains that the Start menu shortcut is included. The desktop shortcut is optional. The uninstaller removes only application-owned files. The [verification record](TESTING.md) distinguishes automated results from Alex's interactive checks.
 
 Both Windows editions include LICENSE, NOTICE and THIRD-PARTY.md. The original game uses the PUNCHCARD '66 Non-Commercial Licence 1.0. The runtime licences remain separate.
+
+## Logic Works verification
+
+For a v1.1.0 upgrade, set `PC66_V110_ZIP` to the verified Windows portable ZIP before building with `--with-tests`. The isolated installer harness checks a saved bay, campaign, recording and grid setting after removal. It also runs `--logic-smoke` with a clean PATH. Use F2 to test borderless and fullscreen on an interactive desktop. The dummy display cannot test the monitor or exclusive mode.

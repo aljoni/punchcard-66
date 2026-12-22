@@ -32,7 +32,9 @@ Hover over a part for its purpose. The ghost follows the grid. Red indicates a p
 | Blue shuttles | Up to two. Select one to adjust width, direction, travel in tiles and one-way time in ticks. The dotted path shows both ends. At 60 ticks a second, 120 ticks takes two seconds plus the dwell at the stop. |
 | Pilot lamps and reels | Decorations for the back wall, up to sixteen of each. |
 
-**Links** shows the existing control relationships. All bays use the original electrical rules. There are no arbitrary wires or programmable gates. A jump rises a little over three tiles. Leave headroom and test the return journey, especially when a rail changes phase.
+**L** shows the original control relationships on the Parts layer. Choose **Logic** or press **P** to place programmable devices and connect their terminals. Return to Parts with P. Choose **Workbench** from the designer home or Custom Decks to make a circuit without a goal. [Wiring, examples and display settings](LOGIC.md)
+
+Press **F2** to increase editor resolution independently of the game. Larger layouts add a Fit button and quick access to common parts. The playable area still follows the bay dimensions. A jump rises a little over three tiles. Leave headroom and test the return journey, especially when a rail changes phase.
 
 ## Controls at the desk
 
@@ -76,7 +78,7 @@ Change the geometry and the desk puts old creator and computer recordings aside.
 
 Use **Export** and choose an unused filename. For an unconfirmed crossing choose **Export Anyway**, **Run Solver**, **Playtest** or **Cancel**. Sharing requires no account. A valid puzzle can remain unverified for its entire life.
 
-* **.p66bay** carries a single creation and its available creator and computer solutions.
+* **.p66bay** carries a single puzzle and its available solutions, or a standalone Workbench design. Wired creations require v1.2.0.
 * **.p66deck** carries a complete ordered campaign with its own copies of the bays.
 * **.p66run** includes the layout, so the receiver can watch without another download. **Export Run** favours your latest recorded play. Use **Export Computer Run** in Solve to send just the computer route.
 

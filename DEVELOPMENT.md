@@ -47,3 +47,15 @@ The first question was whether an edited copy of Master Clock would still play l
 A second question came from creators. Why ask someone to beat the same puzzle again after moving a lamp? The desk compares the parts that drive the simulation. A change to those parts suspends the proof and queues the previous buttons for replay. A separate, optional best-first search can try new routes. It has no campaign solutions to consult. [The benchmark](docs/SOLVER.md) includes two sealed rooms to check the words shown when a search runs out of options.
 
 The editor uses modern derived types for owned recordings and undo snapshots. The thirty-word fixed-form machine still decides whether the jump lands.
+
+## v1.2.0 · The Logic Works Update
+
+Alex proposed a programmable mainframe, set the synchronous rules and asked for both beginner puzzles and room for large engineering projects. Two later requests changed the design. The first questioned a prototype's 384-component and 1,024-wire ceiling. The second asked for more usable screen space while keeping Classic. Codex implemented these changes, the circuit engine, Workbench controls and instruments, eight campaign bays, ten sample circuits, fixtures, tests and packaging changes. The original ChatGPT and Codex disclosure above describes the origins of the project. The v1.2 measurements come from automated testing and inspection of renderer output.
+
+A single inverter connected to itself was an early design test. A recursive evaluator might never return. Sampling the old state and committing all new states together gives a square wave with a period of two ticks. The same rule makes the two NOR gates in the memory example instructive. You can follow a pulse across the loop one tick at a time.
+
+The early fixed rack gave way to allocatable chip and lead records, a compiled terminal map and per-device bit fields in a separate rewind tape. A long shared wire exposed a second problem. A drawing pass could repaint the same trunk many thousands of times. Visible span batching reduced that cost while leaving the evaluator alone. [Benchmarks](docs/PERFORMANCE.md) separate tick time from drawing, file conversion and history memory.
+
+The largest useful display change was to give the editor its own drawing surface. The camera in a recorded run still covers the same 512 × 288 view. That lets a wide engineering desk show additional components and traces without changing a jump or sensor sample. Comparing the full state after every input in Night Dispatch checks the separation. Pixel tests also check the seven-segment readout for all hexadecimal values.
+
+The original campaign and earlier saves remain separate. The new reader accepts old text records and only writes the newer format for circuitry and Workbench. A future world-size change will have to address physical collision storage and format limits explicitly. This version keeps finite rooms and sheets.

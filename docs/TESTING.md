@@ -8,6 +8,27 @@ The route generator in `tests/pilot.f90` starts each room at its regular spawn. 
 
 The resulting `build/demo.inc` stores runs of button states. The low bits encode direction plus one, jump and exchange. The remaining bits encode duration in ticks. The tests first play these records through H, check that observing them earns nothing, then check restoration of all thirty registers, the clock and the history pointer. A second pass feeds the recorded buttons into the ordinary player input handler and checks the score, transition and completion screen.
 
+## Logic Works · v1.2.0 local verification
+
+The local build used Apple Silicon, a Windows 11 x86-64 VM, a Debian 12 ARM64 container and a Debian 12 x86-64 container under emulation. Each package build ran the original, interchange, designer, solver, Logic Works and storage suites in isolated locations. Each received the same v1.1 fixtures. These results describe local runs.
+
+| Automated result | macOS ARM64 | Windows x86-64 | Linux ARM64 | Linux x86-64 |
+| --- | ---: | ---: | ---: | ---: |
+| Original checks | 22,149 | 22,149 | 22,149 | 22,149 |
+| Interchange | 8,117 | 8,117 | 8,117 | 8,117 |
+| Designer | 151 | 151 | 151 | 151 |
+| Logic Works | 11,281 | 11,281 | 11,281 | 11,281 |
+| Platform storage checks | 45 | 58 | 59 | 59 |
+| Original blind search with tube | 17/19 | 17/19 | 17/19 | 17/19 |
+| Recorded Logic Works solutions with tube | 8/8 | 8/8 | 8/8 | 8/8 |
+| Rehearsal with released v1.1 payload | Pass | Pass | Pass | Pass |
+
+* `tests/logic.f90` covers gate combinations, an independent seeded Boolean evaluator, reverse ordering, sequential memory, reset and edge rules, physical sensors, feedback, wiring by pointer, copying, history, sample machines, invalid records and revalidation. It reads the synthetic v1.1 files in `tests/v110/`. The seven-segment raster test samples each segment for every hexadecimal digit.
+* The full Night Dispatch demonstration compares all 30 physical registers and every device word after each of 445 ticks at seven game resolution choices. Software tests exercise editor presets with all UI scales, including off-screen logic. The executable's `--logic-smoke` uses real SDL coordinate transforms for a pointer-built inverter, clocked feedback, three presentation modes, seven resolution choices and preview confirmation and rollback. It never loads a personal profile.
+* Both Linux builds and Windows independently opened the Mac oscillator fixture. macOS opened all three foreign fixtures. The oscillator/counter and eight-bay exports matched byte for byte on all four targets. The [benchmarks](PERFORMANCE.md) cover 42 large configurations on macOS, plus the four platform rendering runs. The [solver report](SOLVER.md) includes the bounded Night Dispatch search.
+* Windows tested the extracted ZIP and a separate NSIS registration with the release payload, old releases, clean library search paths, shortcuts, downgrade protection, reinstallation and removal. The harness verified retained progress, settings, bays, recordings, decks, the portable marker and unrelated files. Debian checked installed and portable binaries, library paths and package removal. macOS checked replacement and removal of disposable bundles, external data and ad hoc signatures. The additional storage tests include read-only destinations.
+* The macOS window was exercised with automated input. Windows used SDL dummy drivers and Linux used Xvfb. Renderer captures were visually inspected. Please check physical monitors, Retina and mixed-DPI transitions, keyboard feel, sound, long sessions and exclusive fullscreen manually. The new build has no hosted CI or personal playtest claim.
+
 ## Deck Designer regression suite
 
 The same `make test` command includes the following native Fortran executables.

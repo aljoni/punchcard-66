@@ -1,22 +1,21 @@
-# PUNCHCARD '66 v1.1.0 — The Deck Designer Update
+# PUNCHCARD '66 v1.2.0 — The Logic Works Update
 
-Unit 06 has a new workbench. Choose **Deck Designer → Start Guided Build** for your first repair. Drag out a bridge, place a card and press **F5** to play. Press it again to return with your selection, view and undo history intact.
+Press **L** on the title screen for eight new bays. Try the switch in **Patch Tuesday**, keep the bridge powered, then look for a way to reach the tube. **H** plays a recorded route and returns you to your own run. All eight challenges are available to play and copy independently of the original campaign.
 
-* **Create** from a blank grid, three examples or a copy of any of the twelve original bays. Paint, select and move parts, adjust shuttles and beams, inspect connections and undo up to 128 changes. Wider bays scroll during play.
-* **Share offline** from Custom Decks. Export bays, campaigns of up to twelve bays and self-contained runs. Import through the file picker or drop a file on Custom Decks. Use a new filename for each export.
-* **Test at your own pace.** The optional solver tries real inputs. Watch, step through or export a computer route. Full playtests can earn Creator Verified. Computer routes earn Machine Verified and never award player records. After a gameplay change, the desk retries earlier inputs and marks a successful recheck Replay Verified. It tracks the tube separately. Open Solve to inspect a failed recording.
-* **No proof required.** Keep drafts, share unverified levels and skip a custom campaign bay with **K** while paused. Skipping awards nothing. A search limit cannot establish impossibility.
-* **Upgrade safely.** Existing campaign progress and preferences use the same format. Close the game and back up the profile, including the new `decks` folder. Keep portable data beside the replacement application. Custom files require v1.1.0.
+## Workbench
 
-**Save** keeps a bay or deck in Custom Decks. The editor also makes periodic recovery copies. Play a custom campaign to resume later with its own best times and tubes. In a custom replay, press Space to pause, the arrow keys to change speed or the full stop key to step one tick.
+Choose **Deck Designer → Workbench** or open Workbench from **Custom Decks**. Build on an empty sheet or take apart one of ten examples, including a self-connected inverter, a latch made from NOR gates, a full adder, a clocked counter and a music box.
 
-The solver uses bounded heuristics. Recordings last up to ten minutes. The panel font shows a fallback for unsupported characters. Full Details uses system fonts.
+* Place 44 kinds of components, rotate them and connect gold outputs to blue inputs. Four wire channels, explicit junctions and network highlighting help with larger machines.
+* Run with **F5**. Click switches, press **P** to pause, **.** to step and **Z** to rewind. Turn on the analyser with **I** and click terminals. Open **Stats** to check sheet coordinates, parts and tape memory.
+* Add controlled platforms, doors, sensors and hazards to ordinary bays. The solver and replay verifier use the same synchronous logic as the player. A search can reach its budget on a solvable level. Sharing an unverified puzzle remains possible.
+* Share a Workbench as a **.p66bay** with no required objective. Wired puzzles, decks and replays use format 2. Keep the whole user-data folder when upgrading. Older unwired creations, campaign saves and settings are supported. The Logic Works campaign has separate records.
 
-## Original campaign
+## Display settings
 
-* **Play** with the arrow keys and Space. Use **E** to swap rails after collecting the card.
-* **Rewind** with **Z** for up to 15 seconds. Press **H** to see a solution and return to your own run.
-* **Keep your progress** across computers. The same campaign format stores unlocked progress, tubes and personal bests on every platform. Valid earlier saves migrate automatically. Portable profiles are opt-in with an empty `portable.flag`.
+Press **F2**. Keep Classic or select independent game and editor resolutions. A larger editor shows more of a circuit and more scope history. Change the UI size, choose aspect-preserving, integer or stretched output and preview a windowed, borderless or fullscreen mode. Confirm within 15 seconds or the previous display returns.
+
+For the controls, component table, file format, benchmark results and known limits see docs/LOGIC.md, docs/FORMAT.md and docs/PERFORMANCE.md in the source archive.
 
 ## Choose your download
 
@@ -28,7 +27,7 @@ Check downloads against `SHA256SUMS`. The Windows files are unsigned and may tri
 
 ## About this release
 
-All game code is Fortran, from the fixed-step simulation to the pixel renderer and original score. Alex (aljoni) directed and playtested the project. ChatGPT supported planning and review. OpenAI Codex using GPT-6.3 Astra (Extra High) generated the original implementation, art and audio routines, levels, tests, packaging and documentation. Codex implemented the editor and solver. See DEVELOPMENT.md in the source for the full account.
+All game code is Fortran, from the fixed-step simulation to the pixel renderer and original score. Alex (aljoni) directed and playtested the project. ChatGPT supported planning and review. OpenAI Codex using GPT-6.3 Astra (Extra High) generated the original implementation, art and audio routines, levels, tests, packaging and documentation. Codex implemented Deck Designer, the solver and Logic Works, including the Workbench, display changes and tests. See DEVELOPMENT.md in the source for the full account.
 
 The project source archive contains build instructions, the original brief, test methods and platform guides. The separate runtime source tar provides corresponding third-party materials. Neither source download is needed to play.
 

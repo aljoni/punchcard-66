@@ -585,11 +585,17 @@ contains
     enddo
     call snap('run')
     config(4:5)=[3,2]; call surface(.true.,ok)
-    call fit_sheet; call inspect_pin(3,8)
-    do i=1,230
+    call fit_sheet; call action(clear_trace)
+    call inspect_pin(1,5); call inspect_pin(2,5)
+    do i=5,8
+       call inspect_pin(3,i)
+    enddo
+    do i=1,200
        call step_game
     enddo
     call snap('wide')
+    call action(sim_edit); call snap('drawer')
+    call action(togglemode); call snap('builder')
     config=default_screen; call surface(.false.,ok); zoom=12
     call action(sim_edit); dirty=.false.; call action(go_back)
     call action(works); call snap('list')

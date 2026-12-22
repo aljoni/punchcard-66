@@ -6,6 +6,11 @@ A native GNU Fortran main program owns the window loop. It pumps SDL3 events, ad
 
 | Source | Responsibility |
 | --- | --- |
+| `src/glass.f90` | Resizable software surface, camera aperture, output scale and settings codec |
+| `src/logic.f90` | Device parameters, net compiler, two-phase tick, actuator state and packed snapshots |
+| `src/projects.f90` | Engineering examples, Logic Works layouts and input demonstrations |
+| `src/patching.f90`, `src/schematic.f90`, `src/lab.f90` | Circuit transactions, visible wiring, live controls and analyser |
+| `tests/logic.f90`, `tests/scale.f90` | Independent Boolean model, replay and display checks, circuit benchmarks |
 | `src/main.f90`, `src/sdl3.f90` | Process lifetime, direct C ABI declarations, event decoding, frame pacing, texture upload, audio queue |
 | `src/controller.f90`, `src/panel.f90` | Menu transitions, input edges, timekeeping, save records, rewind, solution playback |
 | `src/filesystem.f90`, `src/storage.f90` | UTF-8 filesystem bindings, profile selection, save validation, migration and atomic publication |
@@ -29,10 +34,12 @@ A native GNU Fortran main program owns the window loop. It pumps SDL3 events, ad
 
 The fixed-form entry point is `cycle(dir,jump,swap)`. A direction of −1, 0 or 1, a jump level, and a one-tick phase pulse specify the entire input. Event polling keeps held keys separate from fresh presses. This lets a quick tap survive until the next tick. A late presentation can catch up by several ticks. The driver caps the backlog at four intervals so a stall cannot cause a long burst of unseen play. Losing keyboard focus pauses a live game.
 
+On wired boards `clock_board` samples pre-motion contacts and the E pulse, evaluates a full synchronous step and applies driven tiles before movement. Unit-free sheets still run the circuit and loose cores. The fixed-step driver can fall behind wall time. It never advances a logical counter to compensate for a missed frame.
+
 1. Move the shuttle under a standing robot by the difference between two samples of its triangle wave. Each end has a short dwell.
 2. Move loose cores with tape and gravity. Search for a free socket within magnetic reach. A captured core keeps its socket index.
 3. Update acceleration, the jump buffer and the grace period after walking off a ledge. Resolve horizontal motion, including a grounded push, before resolving the vertical sweep.
-4. Collect the punch card and optional tube, latch relays, test hazards, then evaluate the OUT condition. The door requires a card, a socket for every core and all relays. A tube contributes only to the collection.
+4. Collect the punch card and optional tube, latch relays, test hazards, then evaluate the OUT condition. The door requires a card, a socket for every core and all relays, plus every configured OUT lock. A tube contributes only to the collection.
 5. Draw the current state and let the audio mixer start the corresponding event voice.
 
 The classic board spans 32 columns by 16 rows of 16 pixels. Custom boards can extend to 64 columns. Two rows are reserved above the working area. Coordinates count sixteenths of a pixel. Positive Y points down. Positions refer to the centre of an object's feet. The robot's collision box is 12 × 16 pixels. Its antenna and decorative edges extend beyond the box. A full jump covers 840 fixed-point units, or 52.5 pixels, just over three tiles. A grounded push caps the robot at one pixel per tick.
@@ -41,23 +48,27 @@ Steel and belts reject penetrating rectangles using half-open edges. The vertica
 
 ## The rewind tape
 
-The immutable deck occupies `/wiring/`. The mutable simulation uses thirty default integers in `/cpu/`. An EQUIVALENCE declaration exposes the same storage as `regs(30)`. Capturing one step copies all thirty words. With the supplied compiler settings, 900 snapshots consume 108,000 bytes. Rewinding restores the local clock, platform positions derived from that clock, switches, core velocities, collectibles and jump state together.
+The original deck occupies `/wiring/`. The base simulation uses thirty default integers in `/cpu/`. An EQUIVALENCE declaration exposes the same storage as `regs(30)`. Capturing one step copies all thirty words. With the supplied compiler settings, 900 snapshots consume 108,000 bytes. Rewinding restores the local clock, platform positions derived from that clock, switches, core velocities, collectibles and jump state together.
+
+Wired boards store a separate packed tape. Each field occupies 1–60 consecutive bits within a 64-bit word. Fields include clock phase, delay history, actuator clocks and previous inputs. Restoring fields rebuilds nets, motors, locks and driven tiles. The wiring map, component configuration and renderer stay outside snapshots. The [resource measurements](PERFORMANCE.md) give tape depth for each workload.
 
 The score clock, campaign progress and audio stream remain outside the tape. H saves one extra snapshot, resets the current room and consumes the compressed input stream from the build. The observer can leave playback early. Either way the prior snapshot and history survive. Tests verify that a demonstration cannot improve a stored score.
 
 ## From punched card to running machine
 
-A layout stores a width, a visual style, metadata and an ordered sequence of parts with stable serials. A page adds separate creator, computer and personal recordings, best time and tube progress. A volume contains a standalone page or up to twelve campaign pages. The immutable built-in room programs still load directly. The template importer reads their actual wiring into a fresh layout. `install_layout` projects the same device types back into the fixed-form arrays. The original movement and collision routines then run unchanged apart from horizontal bounds.
+A layout stores a width, a visual style, metadata and an ordered sequence of parts with stable serials. A page adds separate creator, computer and personal recordings, best time and tube progress. A volume contains a standalone page or up to twelve campaign pages. The immutable built-in room programs still load directly. The template importer reads their actual wiring into a fresh layout. `install_layout` projects the same device types back into the fixed-form arrays. All boards enter the same movement and collision routines. Optional machinery drives the shared world before its collision pass.
 
-The graphical editor checkpoints both sides of a gesture. A bounded 128-operation history holds the layout, selection, recordings and records. The camera, tool and history stay outside gameplay. Previews render the actual level in strips through the existing rasteriser. Controls register their painted rectangles. SDL converts pointer coordinates through the renderer's letterbox. A native file callback posts an owned copy of the path to the event loop. Only the main loop applies changes.
+The graphical editor checkpoints both sides of a gesture. A history of up to 128 operations, with a separate circuit memory budget, holds the layout, selection, recordings and records. The camera, tool and history stay outside gameplay. Previews render the actual level in strips through the existing rasteriser. Controls register their painted rectangles. SDL converts pointer coordinates through the renderer's letterbox. A native file callback posts an owned copy of the path to the event loop. Only the main loop applies changes.
 
 Custom play and replay checking call `advance` to implement input, death recovery and rewind around `cycle`. Watching a custom tape saves the live registers, rewind buffer and clock state first. No custom clear invokes the official progression writer. Structural validation and independent replay checks run separately. A gameplay edit queues old recordings for [revision-specific revalidation](SOLVER.md). A comparison of ordered simulation inputs protects proofs across cosmetic edits without relying on a checksum.
 
-The [file format](FORMAT.md) separates its schema and simulation versions. For future devices, keep per-object identifiers stable and encode connections explicitly in a new schema. Extend mutable registers, rewind, search state, replay compatibility and tests together. Current implicit rail, socket and relay controls require no programmable logic.
+The [file format](FORMAT.md) separates schema and simulation versions. A patch owns allocatable components and leads. Stable identifiers resolve to dense indices. A radix pass checks identifiers and occupied cells. A union-find pass combines terminals and junctions, then flattens the result. Each tick drives nets, reads pins and evaluates every device against the previous values. Double buffering makes feedback predictable. No device is switched off by the camera. Crossing an invisible chip or wire costs no pixel work. For crowded drawings the rasteriser batches long overlapping wire spans in screen space. Rendering never supplies values to the simulation.
+
+The physical room grid and the circuit sheet have separate bounds. Coordinates in files are world positions. Camera offsets, clip extents and UI size remain outside the network and solver. Any future expansion must address world storage and physical collision bounds independently from addressing visible cells.
 
 ## Video and audio
 
-The rasteriser addresses `pic(x,y)` with X as the contiguous Fortran subscript. Each row spans 2,048 bytes. Colours occupy the low 24 bits of a 32-bit pixel. Texture blending is disabled. SDL3 receives one complete streaming ARGB8888 texture per presentation and handles nearest-neighbour scaling with a 16:9 letterbox. The game has no image, shader, font or sound files to load.
+The rasteriser addresses `pic(x,y)` with X as the contiguous Fortran subscript. A row spans four bytes per pixel, or 2,048 bytes in Classic. Colours occupy the low 24 bits of a 32-bit pixel. Texture blending is disabled. The base game and menu use a 512 × 288 aperture at every preset. The desk rasterises a genuinely larger grid. A separate nearest-neighbour pass is allocated only when drawing and upload sizes differ. SDL3 presents a streaming ARGB8888 texture using proportional, integer or stretch mapping. The input path converts window coordinates to renderer pixels, then to UI units before applying zoom and pan. A monotonic timer guards trial display changes. The game has no image, shader, font or sound files to load.
 
 The background uses restrained colours for tape reels, ferrite grids, oscilloscopes and triodes. Interactive rails also carry letters and distinct solid or dotted patterns. The robot's silhouette is drawn before its colours. The same parts animate on the title screen, in play and at the ending.
 
@@ -80,22 +91,20 @@ SDL3 opens Unicode paths and creates nested directories. The writer verifies a t
 
 ## Source inventory
 
-The game has 6,583 physical lines in 27 Fortran source and include files. All game implementation is Fortran. The fixed-form files are a mixture of historical idioms, later language features and compiler extensions. Counts include comments, licence identifiers, preprocessing and blank lines. Run `make count` to reproduce them.
+All game implementation is Fortran. Run `make count` for physical lines, including blank lines and comments. Generated includes and external libraries are excluded.
 
 | Source category | Files | Lines |
 | --- | ---: | ---: |
-| Fixed-form game Fortran and shared includes | 7 | 1,058 |
-| Free-form game Fortran, including bindings | 20 | 5,525 |
-| Fortran tests and route generator | 6 | 1,141 |
+| Fixed-form game and includes | 7 | 1,084 |
+| Free-form game including bindings | 26 | 8,446 |
+| Fortran tests and route generator | 8 | 1,884 |
 | Fortran artwork and capture tools | 4 | 282 |
-| **All Fortran** | **37** | **8,006** |
-| Shell scripts | 7 | 416 |
-| Makefile | 1 | 147 |
-| PowerShell | 1 | 151 |
+| **All Fortran** | **45** | **11,696** |
+| Shell scripts | 7 | 463 |
+| Makefile | 1 | 167 |
+| PowerShell | 1 | 175 |
 | NSIS | 1 | 235 |
-| Windows resource definitions | 1 | 36 |
+| Windows resources | 1 | 36 |
 | Dockerfile | 1 | 20 |
 | Workflow YAML | 3 | 193 |
 | XML plist and desktop entry | 2 | 25 |
-
-The remaining files are documentation, notices, configuration, checksums, media and route data. Generated include files and third-party libraries are excluded. The build generates the `--version` report from `VERSION`. The packaging harness also exercises isolated smoke and upgrade entry points.

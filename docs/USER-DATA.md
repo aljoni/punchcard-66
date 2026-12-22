@@ -20,6 +20,12 @@ The game creates required folders as needed. A fresh profile contains these file
 | `settings.cfg` | Sound on or off. |
 | `migration.done` | Records that normal startup has handled legacy data. Leave it in place when resetting the campaign. |
 
+## Logic Works and the display
+
+The eight new challenges have their own `decks/logic-works.p66`. It holds the campaign resume point, bests, tubes and recordings separately from both personal slots and the original campaign. Workbench designs share the normal library and recovery mechanism. Keep a copy of your v1.1 library before upgrading. A v1.1 reader cannot open wired slots. Unwired creations still use the old format.
+
+`display.cfg` sits beside `settings.cfg`, including in portable mode. Only confirmed changes are written. It contains A followed by six digits for display mode, window preset, game preset, editor preset, UI size and presentation. They are one-based choices in menu order. Missing or malformed settings fall back to Classic. If a monitor change makes the game hard to see, close it and move just this file aside. Machine resource budgets are local environment settings and never travel with exports.
+
 ## Deck Designer data
 
 The campaign data directory now also contains `decks/` once needed. Its equivalent under portable mode is `userdata/decks/`. No change to the v1.0.0 campaign or sound format is required. Close all instances before backing up the whole folder. Keep portable data and the flag outside the Mac bundle. Copy both when replacing a portable installation.

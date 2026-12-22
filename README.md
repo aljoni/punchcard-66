@@ -2,19 +2,35 @@
 
 # PUNCHCARD '66
 
-A puzzle platformer inside a 1960s mainframe. **Repair twelve bays, then build your own. Every pixel, jump and note programmed in Fortran.**
+A puzzle platformer inside a 1960s mainframe. **Repair twelve bays, tackle eight Logic Works challenges, then build your own. Every pixel, jump and note programmed in Fortran.**
 
 > **How this game was made**
 >
-> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer and its offline solver in Fortran. [Read the development account](DEVELOPMENT.md).
+> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the offline solver and Logic Works in Fortran, including the circuit simulation, Workbench, display settings and tests. [Read the development account](DEVELOPMENT.md).
 
-[Play](#download-and-play) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
+[Play](#download-and-play) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
 The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 is small enough to climb inside.
 
 ![Unit 06 jumps between platforms, collects the card and restores Cold Start](docs/play.gif)
 
 Recover each bay's punched card, rewire its platforms and reach the green **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every original bay has an optional vacuum tube to collect and a personal best to beat.
+
+## The Logic Works Update · v1.2.0
+
+**Press L on the title screen** to start *Patch Tuesday*. A switch, a gap and a handful of retractable tiles are all you need for your first circuit. The next seven bays introduce inversion, gates, memory and timing. Each has a tube, a recorded solution and an editable template.
+
+![Unit 06 operates a switch and crosses a powered bridge in Patch Tuesday](docs/logic.gif)
+
+**Deck Designer → Workbench** gives you a blank sheet and ten editable machines. Connect a NOT gate to itself, pause and advance one tick at a time. Wire the result to a counter. Add lamps or a buzzer. There are 44 components and four wire channels, and you can rewind the entire circuit. Share a creation without a robot, exit or completion test.
+
+| Wire a counter | Watch its outputs |
+| --- | --- |
+| ![Workbench wiring and component drawer](docs/design.png) | ![Binary Count running with live signal traces](docs/count.gif) |
+
+Press **F2** to choose separate game and editor resolutions. Try 1,024 × 576 in the editor, zoom with the wheel and use **Fit** to find your way back. Classic 512 × 288 remains the default.
+
+[Build your first circuit](docs/LOGIC.md) · [Wide Workbench](docs/wide.png) · [Display controls](docs/settings.png) · [Performance and limits](docs/PERFORMANCE.md)
 
 ## Deck Designer
 
@@ -34,7 +50,7 @@ Choose **Deck Designer → Start Guided Build**. Unit 06 walks you through your 
 
 ## Download and play
 
-Open **Releases** on this repository, choose **PUNCHCARD '66 v1.1.0** when available and expand **Assets**. The source archives are for developers. Players need one of the following downloads.
+Open **Releases** on this repository, choose **PUNCHCARD '66 v1.2.0** when available and expand **Assets**. The source archives are for developers. Players need one of the following downloads.
 
 | System | Download | Start the game |
 | --- | --- | --- |
@@ -52,7 +68,7 @@ Linux needs glibc 2.36 or later and a desktop with X11 or Wayland. Keep the extr
 
 | Title screen | Bay 01 · Cold Start |
 | --- | --- |
-| ![Title screen with a punch card, tape drive and robot](docs/title.png) | ![First jumps above a live circuit](docs/early.png) |
+| ![Title screen with a punch card, tape drive and robot](docs/front.png) | ![First jumps above a live circuit](docs/early.png) |
 | **Bay 12 · Master Clock** | **Solution playback · Interlock** |
 | ![A core, lift, relay and two sets of rails](docs/room.png) | ![Playback with the current inputs shown below the room](docs/solution.png) |
 | **Bay Select** | **Operator Guide** |
@@ -78,7 +94,12 @@ Alex captured the Windows window during personal playtesting. The Mac and Linux 
 | H | Watch this bay's solution when available. H or Esc returns to your original position. |
 | Esc | Pause or go back. Choose **Title Screen** in the original campaign or **Leave Bay** in a custom run. |
 | Arrows, Enter or Space | Navigate menus and confirm. On a clear, Enter goes forward. |
-| F or F11 | Toggle fullscreen. Drag the window edge to resize. |
+| F2 | Display settings. Preview for 15 seconds, then keep or revert. |
+| F or F11 | Preview borderless fullscreen or windowed mode. Drag the window edge to resize. |
+| L | Open Logic Works from the title screen or change circuit visibility in a wired bay. |
+| E | Operate a nearby switch or button. A collected card also changes rail phase. |
+| P / F5 | In the designer, change layers or run the creation. In a live Workbench, P pauses and F5 returns to editing. |
+| I / . / Z | In a live Workbench, toggle the analyser, advance one tick or rewind. |
 | M | Toggle music and effects together. |
 
 ## Reading the circuit
@@ -138,12 +159,13 @@ For distributions without SDL3, `make linux-amd64` or `make linux-arm64` uses Do
 
 * `make test` retains the 22,149 original checks. The controller plays 7,916 ticks of recorded inputs across all 12 bays, collecting all 12 tubes. The tests also check collisions, rewind, solution playback, rendering and audio synthesis.
 * The same target runs 8,117 interchange checks and 151 editor checks, plus a blind [19-bay search benchmark](docs/SOLVER.md). It compares all thirty simulation registers on every original campaign tick after a save and reload.
+* Logic Works adds 11,281 checks in the measured full run, including gate tables, feedback, the reference evaluator, restored circuit states, legacy creations, all eight challenges and display-independent playback. `make logic-art` regenerates the circuit images and animations. `make scale` measures the circuit engine.
 * `make test-storage` exercises isolated synthetic profiles, migration, corrupt data, portable mode and failed writes.
 * `make smoke` opens a short automated game session, resizes the window and checks playback and pause without loading your campaign. [Test methods and manual checks](docs/TESTING.md)
 * `make designer-art` regenerates the editor stills and demonstration.
 * `make art` regenerates the banner, six game views and short animation with Fortran and FFmpeg. `make preview` encodes a longer video with the original soundtrack. Allow 1 GB of scratch space.
 
-A 60 Hz simulation stores its rewind state in thirty integer registers. Fortran draws a 512 × 288 pixel buffer and synthesises *Night Shift* at 48 kHz. SDL3 presents frames, reports input and plays the samples.
+The 60 Hz simulation combines thirty original registers with a packed circuit tape. Fortran draws the Classic camera and a resizable editor surface and synthesises *Night Shift* at 48 kHz. SDL3 presents frames, reports input and plays the samples.
 
 The fixed-form code borrows numbered loops, `COMMON`, `EQUIVALENCE` and computed `GO TO` from the punched-card era. It also uses FORTRAN 77 and later features. Modern modules, array operations and `ISO_C_BINDING` keep the platform interfaces in Fortran too. [Architecture, standards and source inventory](docs/ARCHITECTURE.md)
 
