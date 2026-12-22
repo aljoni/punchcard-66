@@ -212,13 +212,19 @@
        else if(btest(edges,1))then
           op=op_home
        else if(iand(edges,33)/=0)then
-          if(btest(edges,5))call head_action(i,op_fire,u,ok)
+          if(btest(edges,5))then
+             call head_action(i,op_fire,u,ok)
+             if(.not.ok)cycle
+          endif
           if(btest(edges,0))op=op_step
        else if(auto)then
           if(freight%bin(h)%n==0)then
              if(freight%bin(h-1)%n>0)op=op_feed
           else
-             if(k==g_punch.or.k==g_tpunch)call head_action(i,op_fire,u,ok)
+             if(k==g_punch.or.k==g_tpunch)then
+                call head_action(i,op_fire,u,ok)
+                if(.not.ok)cycle
+             endif
              op=op_step
              if(freight%bin(h)%form/=loops.and.position_of(bits(i))==columns_of(freight%bin(h)))op=op_out
           endif
@@ -285,6 +291,8 @@
        if(k/=g_punch.and.k/=g_tpunch.or.freight%bin(h)%n==0)goto 90
        t=ibits(u,6,channels(k))
        ok=perforate(h,1,pos,t,.false.);clack=14
+       ! A full journal must never feed an unpunched column past the head.
+       if(.not.ok)bits(i)=ibset(bits(i),29)
     end select
     if(ok)then
        call mvbits(int(pos-1,8),0,20,bits(i),32)

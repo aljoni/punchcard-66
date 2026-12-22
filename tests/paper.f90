@@ -253,6 +253,13 @@ contains
       call connect(r,3,2,1);call connect(r,3,2,6);call connect(r,3,2,18)
       call seed_stock(r,2,2,blank_pack(card_form,1))
       call install_layout(plan);call begin_tape
+      ! Simulate a full inverse journal without allocating 32 MiB.
+      journal%bytes=journal_limit
+      call advance(1,d)
+      call verify(position_of(bits(2))==1.and.holes(freight%bin(5),1,1)==0,'failed fire holds simultaneous step')
+      call verify(btest(bits(2),29).and.btest(bits(2),30),'failed fire raises block and error')
+      call back(1)
+      journal%bytes=0
       do j=1,9
          call advance(1,d)
       enddo
@@ -260,6 +267,19 @@ contains
       call verify(freight%bin(4)%n==1.and.btest(bits(1),29),'dispenser back pressure')
       call back(9)
       call verify(freight%bin(4)%n==0.and.freight%used==160,'undo stock creation')
+      r%l(2)=r%l(4);r%m=2
+      r%c(2)%arg=2;r%c(2)%initial=4*79
+      call install_layout(plan);call begin_tape
+      journal%bytes=journal_limit
+      call advance(1,d);call advance(1,d)
+      call verify(btest(bits(2),29).and.position_of(bits(2))==80,'auto punch holds last column when full')
+      call verify(freight%bin(6)%n==0.and.holes(freight%bin(5),1,80)==0,'no unfinished sheet delivered')
+      journal%bytes=0
+      call advance(1,d);call advance(1,d)
+      call verify(freight%bin(6)%n==1.and.holes(freight%bin(6),1,80)==2048,'retry punches before eject')
+      call back(2)
+      call verify(position_of(bits(2))==80.and.btest(bits(2),29).and.freight%bin(6)%n==0,'undo retry')
+      call verify(holes(freight%bin(5),1,80)==0,'undo last punch')
     end associate
     do j=1,10
        call print_sample(plan,j)
@@ -433,7 +453,7 @@ contains
     patching_mode=.true.
     associate(w=>board%wiring)
        w%bench=.true.;w%wide=.true.
-       call put_chip(w,g_reader,4,5);call put_chip(w,g_punch,7,5)
+       call put_chip(w,g_reader,4,5,12,initial=4*7+1,rot=2);call put_chip(w,g_punch,7,5,12)
        call put_chip(w,g_reader,-20,5)
        call connect(w,1,2,1,5,2)
        f=blank_pack(card_form,1)
@@ -441,7 +461,13 @@ contains
           call imprint(f,1,80,101*i)
           call seed_stock(w,1,i,f)
        enddo
-       call seed_stock(w,2,1,f);call seed_stock(w,3,2,f);call seed_stock(w,0,28,f)
+       call seed_stock(w,3,2,f);call seed_stock(w,0,28,f)
+       f=blank_pack(card_form,3)
+       do i=1,3
+          call imprint(f,i,1,10*i)
+       enddo
+       f%title='IN ORDER'
+       call seed_stock(w,2,1,f)
        chosen=.false.;chosen(:2)=.true.
        call patch_edit(25)
        call verify(w%n==5.and.w%m==2.and.size(w%stock)==10,'multi-tray duplication excludes pockets and other chips')
@@ -450,10 +476,15 @@ contains
           call verify(w%stock(6+i)%owner==4.and.w%stock(6+i)%lane==i,'tray owner')
           call verify(holes(w%stock(6+i)%parcel,1,80)==101*i,'tray bits')
        enddo
+       call verify(w%c(4)%arg==12.and.w%c(4)%initial==29.and.w%c(4)%rot==2,'copy drive, position, lock and rotation')
+       call verify(w%stock(10)%parcel%title==f%title.and.serial_stock(w%stock(10)%parcel)==f%raw,'ordered hopper')
+       call verify(w%stock(5)%owner==0.and.w%stock(5)%lane==28.and.count(w%stock%owner==0)==1,'bag isolation')
        call imprint(w%stock(7)%parcel,1,80,0)
        call verify(holes(w%stock(1)%parcel,1,80)==101,'tray copies independent')
        call undo(-1);call verify(w%n==3.and.w%m==1.and.size(w%stock)==6,'undo multi-tray')
        call undo(1);call verify(w%n==5.and.w%m==2.and.size(w%stock)==10,'redo multi-tray')
+       call verify(serial_stock(w%stock(10)%parcel)==f%raw.and.w%stock(10)%owner==w%c(5)%id,'redo queue and owner')
+       call verify(w%l(2)%src==w%c(4)%id.and.w%l(2)%dst==w%c(5)%id.and.w%l(2)%ch==5,'redo internal chute')
     end associate
   end subroutine
   subroutine verify(truth,why)
