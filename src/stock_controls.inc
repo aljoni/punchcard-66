@@ -97,6 +97,9 @@
   end subroutine
   logical function transact(e) result(ok)
     type(handling) e
+    if(view==workbench.and.paper_tray.and.live.and.any(e%op==[op_split,op_join,op_discard,op_loop]))then
+       paper_message='MOVE TO YOUR BAG BEFORE CUTTING, JOINING OR DISCARDING';ok=.false.;return
+    endif
     if(in_shop())then
        call edit_begin
        ok=handle_media(e,.true.)
@@ -388,10 +391,23 @@
     case(52)
        paper_page=4
     case(53,54)
+       i=paper_page;k=hole_col;m=hole_row;q=card_no
        call undo(merge(-1,1,id==53))
        call prepare_desk
        call close_stock
-       if(allocated(freight%bin))call open_stock
+       if(allocated(freight%bin))then
+          call open_stock
+          if(i==2.and.a<=size(freight%bin))then
+             if(freight%bin(a)%n>0)then
+                if(a<=freight%base)then
+                   feed_unit=(a+2)/3;tray_no=mod(a-1,3)+1;paper_tray=.true.
+                else
+                   bag_no=a-freight%base;paper_tray=.false.
+                endif
+                target_bin=a;paper_page=2;hole_col=k;hole_row=m;card_no=q;call clamp_stock
+             endif
+          endif
+       endif
        return
     case(55)
        call close_stock

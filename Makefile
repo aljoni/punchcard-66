@@ -218,3 +218,10 @@ build/museum: $(GAME) $(INC) tools/museum.f90 build/demo.inc
 	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/museum-modules -Ibuild -Jbuild/museum-modules $(GAME) tools/museum.f90 -o $@ $(SDL_LIBS)
 museum: build/museum
 	./build/museum
+
+build/feedrate: $(GAME) $(INC) tests/feedrate.f90 build/demo.inc
+	mkdir -p build/feedrate-modules
+	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/feedrate-modules -Ibuild -Jbuild/feedrate-modules $(GAME) tests/feedrate.f90 -o $@ $(SDL_LIBS)
+build/pressroom: $(GAME) $(INC) tools/pressroom.f90 build/demo.inc
+	mkdir -p build/pressroom-modules
+	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/pressroom-modules -Ibuild -Jbuild/pressroom-modules $(GAME) tools/pressroom.f90 -o $@ $(SDL_LIBS)

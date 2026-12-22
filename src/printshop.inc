@@ -2,7 +2,7 @@
   ! All these machines are ordinary editable patch records.
   subroutine print_sample(b,id)
     type(layout),intent(out) :: b
-    integer id,i,j,k,n,c,x,y,v,a,z,d
+    integer id,i,j,n,v
     type(bundle) s,t
     b%info%name=press_names(id);b%info%author='UNIT 06';b%info%tags='PAPER'
     b%info%note=press_tips(id);b%style=mod(id-1,4)+1
@@ -127,14 +127,19 @@
 
   subroutine press_bay(b,id)
     type(layout),intent(out) :: b
-    integer id,i,j,k,x,y,p,q,m,rise,lo,hi,u
+    integer id,i,j,k,x,p,rise,lo,hi
     type(bundle) s,t
     b%info%name=print_names(id);b%info%author='UNIT 06';b%info%tags='PAPER PROGRAMMING'
     b%info%note=print_tips(id);b%style=mod(id-1,4)+1
     b%width=merge(48,32,id==8.or.id==6)
     lo=gap_at(id);hi=lo+8
     do i=0,b%width-1
-       if(i<lo.or.i>hi)call add_part(b,component(0,1,i,15))
+       if(i<lo.or.i>hi)then
+          j=1
+          if(id==6.and.i>=12.and.i<=17)j=4
+          if(id==8.and.i>=6.and.i<=25.and.mod(i,5)==0)j=5
+          call add_part(b,component(0,j,i,15))
+       endif
     enddo
     call add_part(b,component(0,robot,2,14))
     call add_part(b,component(0,punch,merge(5,4,id==5),14))
@@ -145,9 +150,14 @@
     call add_part(b,component(0,bonus,x,11))
     if(id==8.or.id==4)then
        do i=0,b%width-11
-          call add_part(b,component(0,1,i,10))
+          if(id==8.and.i>=12.and.i<=15)cycle
+          call add_part(b,component(0,merge(5,1,id==4.and.i>5.and.i<17),i,10))
        enddo
        call add_part(b,component(0,outlet,2,9))
+       if(id==8)then
+          call add_part(b,component(0,switch,29,9))
+          call add_part(b,component(0,laser,6,6,4))
+       endif
     else
        rise=merge(2,0,id==2.or.id==5.or.id==7)
        if(rise/=0)then
@@ -233,17 +243,39 @@
          call put_chip(r,g_tread,10,14,16)
          t=blank_pack(reels,8);t%title='SHIFT WHISTLE'
          call imprint(t,1,7,1);call imprint(t,1,8,1);call imprint(t,1,1,1)
+         call imprint(t,1,2,2);call imprint(t,1,3,4);call imprint(t,1,4,8)
+         call imprint(t,1,5,4);call imprint(t,1,6,2)
          call seed_stock(r,0,1,t)
          call put_chip(r,g_timer,14,7,36)
          call connect(r,2,3)
          call put_chip(r,g_sr,17,7);call connect(r,3,4)
          p=4
       end select
+      ! Each installation drives its own machinery. All locks use ordinary nets.
       call put_chip(r,g_joint,lo,12);k=r%n
       call connect(r,p,k)
       do i=lo,hi
-         call put_chip(r,g_bridge,i,15);call connect(r,k,r%n,1,3,bend=1)
+         if(id==3.or.id==5)then
+            call put_chip(r,g_belt,i,15)
+         else
+            if(id==6.and.i>=lo+2.and.i<=lo+5)cycle
+            if(id==7.and.i>=lo+3.and.i<=lo+5)cycle
+            call put_chip(r,g_bridge,i,15)
+         endif
+         call connect(r,k,r%n,1,3,bend=1)
       enddo
+      if(id==3.or.id==5)then
+         do i=11,14
+            call put_chip(r,g_door,lo+3,i)
+            call connect(r,k,r%n,1,2)
+         enddo
+      endif
+      if(id==7)then
+         do i=1,3
+            call put_chip(r,g_lamp,18+2*i,5)
+            call connect(r,2,r%n,1,i,i+1)
+         enddo
+      endif
       call put_chip(r,g_exit,b%width-3,6);call connect(r,k,r%n)
       call put_chip(r,g_lamp,hi,12);call connect(r,k,r%n)
     end associate
@@ -311,13 +343,15 @@
        endif
        i=p%plan%width-11
        if(px>=i*tile+160.and.px<(i+5)*tile)m=6
+       if(id==6.and.x>=24.and.x<29)m=6
+       if(id==7.and.x>=15.and.x<19)m=6
        if(id==4.or.id==8)then
           if(x>=i+4.and.stage<10)stage=10
           if(stage==10)then
              m=0
              if(ground/=0.and.x<=i+4)stage=11
           endif
-          if(stage==11)m=merge(4,0,x>=i-1)
+          if(stage==11)m=merge(4,0,x>=i-1.or.(id==8.and.x>=12.and.x<=16))
        endif
        captured(elapsed+1:elapsed+1)=alphabet(m+1:m+1)
        call advance(m,s)

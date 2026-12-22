@@ -154,6 +154,7 @@ contains
     question=id; prompt=message; focus=0; toast_ticks=0; typing=.false.
   end subroutine
   subroutine request_close
+    if(paper_open)call close_stock
     export_alert=.false.
     if(dirty.or.view==details) then
        call ask(close_game,'QUIT AND DISCARD UNSAVED CHANGES?')
