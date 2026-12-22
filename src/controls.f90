@@ -52,6 +52,7 @@ contains
        if(live.and.analysing.and.my>=218+extra_y-11*(trace_rows-4))return
     endif
     on_sheet=(mx-canvas_x)/zoom+panx<w.and.(my-canvas_y)/zoom+pany<h+2
+    if(board%wiring%wide)on_sheet=within(panx+(mx-canvas_x)/zoom,pany+(my-canvas_y)/zoom)
   end function
   subroutine ask(id,message)
     integer id
@@ -138,6 +139,10 @@ contains
        if(id==apply.or.id==cancel) call confirm(id==apply)
        return
     endif
+    if(view==workbench.and.id>=1700.and.id<1730)then
+       if(drag==0)call map_action(id)
+       return
+    endif
     if(drag>=6) call patch_end
     if(drag/=0) call stroke_end
     toast_ticks=0; editor_sound=9; focus=0
@@ -158,7 +163,7 @@ contains
     endif
     select case(id)
     case(1604)
-       call fit_sheet
+       call fit_area(shift_down())
     case(statistics)
        diagnostic=.not.diagnostic
     case(stretch_x,stretch_y)
@@ -192,6 +197,7 @@ contains
     case(1201:1211)
        call blank_job; call begin_panel
        call project_card(job%bays(1)%plan,id-1200)
+       if(id==1201)job%bays(1)%plan%wiring%wide=.true.
        call setup_board; call changed
        if(id==1201) call tell('PLACE A SWITCH. CHOOSE OUTPUTS THEN LAMP. WIRE GOLD TO BLUE.')
        if(id==1204.or.id==1208) then
@@ -483,8 +489,23 @@ contains
        call custom_next
     case(retry)
        call restart_custom
+    case(119)
+       if(.not.board%wiring%wide)then
+          call edit_begin;board%wiring%wide=.true.;call commit_edit(.true.)
+          call tell('EXPANDED BAY / FLAG NEEDS STEEL OR TAPE UNDER IT')
+       endif
+       tool=flag_part
     case(100:118)
        tool=id-100
+    case(1801:1804)
+       call blank_job;call begin_panel
+       call tour(job%bays(1),id-1800)
+       call setup_board;call changed
+       patching_mode=id>=1803
+       if(id==1801)call go_xy(9,-10)
+       if(id==1802)call go_xy(-76,12)
+       if(id>=1803)call go_xy(-1000000,8)
+       if(id==1803)call tell('RUN AND CLICK THE SWITCH. MAP / EAST 1 SHOWS THE COUNTER.')
     case(200:215)
        call new_canvas(id-200)
     case(300:363)
@@ -530,6 +551,22 @@ contains
           call settings_action(ports(1,i)); return
        enddo
        return
+    endif
+    if(atlas_open.and.view==workbench.and.question==0)then
+       if(edge/=1.or.button/=1)return
+       do i=nports,1,-1
+          if(.not.inside(ports(2,i),ports(3,i),ports(4,i),ports(5,i)))cycle
+          id=ports(1,i)
+          if(id>=1700.or.id==0)call map_action(id)
+          return
+       enddo
+       if(inside(15,55,sw-194,sh-158))call jump_map(x,y)
+       return
+    endif
+    ! The press may have just closed the map over the editing canvas.
+    ! Only an active drag owns a release in the underlying workspace.
+    if(edge<0.and.drag==0.and.view==workbench)then
+       latched=0;return
     endif
     if(edge==0.and.view==title.and.x>=20.and.x<297.and.y>=172.and.y<268) cursor=(y-172)/16+1
     if(view==workbench.and.patching_mode.and.question==0.and..not.export_alert) then
@@ -579,7 +616,16 @@ contains
   subroutine wheel(delta)
     integer delta
     if(settings_open.or.question/=0.or.dialog/=0.or.export_alert.or.delta==0) return
-    if(view==workbench) call set_zoom(delta)
+    if(atlas_open.or.drag/=0)return
+    if(view==workbench)then
+       if(on_sheet())then
+          gx=panx+(mx-8)/zoom;gy=pany+(my-46)/zoom
+          call set_zoom(delta)
+          panx=gx-(mx-8)/zoom;pany=gy-(my-46)/zoom;call clamp_camera
+       else
+          call set_zoom(delta)
+       endif
+    endif
     if(view==library.or.view==binder) call choose_row(pick-delta)
   end subroutine
   subroutine studio_keys(dx,dy,accept)

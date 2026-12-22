@@ -157,7 +157,7 @@ contains
   logical function safe_layout(b)
     type(layout) b
     integer i,j,used(19)
-    type(cell_map) ids
+    type(cell_map) ids,devices
     safe_layout=.false.
     if(b%width<32.or.b%width>64.or.b%style<1.or.b%style>4.or.b%n<0.or.b%n>capacity) return
     if(b%serial<1.or.b%serial>99999999.or.b%n>part_limit)return
@@ -168,13 +168,21 @@ contains
     if(.not.b%wiring%wide.and.b%n>944)return
     if(.not.prepare(ids,b%n))return
     if(note_count(b)>4096)return
+    if(.not.safe_patch(b%wiring,b%width))return
+    if(note_count(b)>0)then
+       if(.not.b%wiring%wide)return
+       if(.not.prepare(devices,b%wiring%n))return
+       do j=1,b%wiring%n
+          call assign_cell(devices,b%wiring%c(j)%id,0,j)
+       enddo
+    endif
     do j=1,note_count(b)
        associate(m=>b%notes(j))
          if(.not.within(m%x,m%y).or..not.within(m%x2,m%y2))return
          if(m%id<0.or.m%id>=b%wiring%serial.or.len_trim(m%name)==0)return
+         if(m%id/=0.and.query(devices,m%id,0)==0)return
        end associate
     enddo
-    if(.not.safe_patch(b%wiring,b%width)) return
     used=0
     do i=1,b%n
        associate(p=>b%obj(i))
@@ -346,6 +354,6 @@ contains
     enddo
     if(b%wiring%n>0) hint=b%info%note
     call mount(b%wiring)
-    call reset
+    if(.not.memory_error)call reset
   end subroutine
 end module

@@ -43,6 +43,39 @@ contains
        if(hit(right)) call settings_action(1620+display_row)
        goto 90
     endif
+    if(view==workbench.and.question==0.and..not.export_alert.and.drag==0)then
+       if(atlas_open)then
+          if(hit(esc))call close_map
+          if(hit(42))call map_text('',.true.)
+          if(hit(enter))call map_action(submit_key)
+          if(live)call run_logic(.true.)
+          goto 90
+       endif
+       if(hit(10).and.command_down())then
+          call map_action(atlas);call map_action(goto_key)
+          if(live)call run_logic(.true.)
+          goto 90
+       endif
+       if(hit(16).and..not.command_down().and..not.live.or.hit(66))then
+          call map_action(atlas)
+          if(live)call run_logic(.true.)
+          goto 90
+       endif
+       if(hit(74))then
+          call map_action(merge(spawn_key,home_key,shift_down()))
+       endif
+       if(hit(9).and..not.command_down())call fit_area(shift_down())
+       if(hit(9).and.command_down())then
+          call map_action(atlas);call map_action(find_key)
+          if(live)call run_logic(.true.)
+          goto 90
+       endif
+       if(any(held([224,228,227,231])))then
+          panx=panx+merge(4,0,held(right))-merge(4,0,held(left))
+          pany=pany+merge(3,0,held(down))-merge(3,0,held(up))
+          call clamp_camera
+       endif
+    endif
     if(hit(59).and..not.typing) then
        call open_settings
        goto 90
@@ -235,8 +268,10 @@ contains
     end select
 90  hit=.false.
   end subroutine
-  subroutine run_logic
+  subroutine run_logic(navigating)
+    logical,optional :: navigating
     integer j,d,m,s
+    if(present(navigating))goto 50
     if(hit(esc).or.hit(62)) then
        call action(sim_edit); return
     endif
@@ -251,11 +286,12 @@ contains
     if(hit(kz).or.held(kz)) then
        call action(sim_back); return
     endif
-    if(halt.and..not.single) return
+ 50 if(halt.and..not.single) return
     lab_frame=lab_frame+1
     if(mod(lab_frame,divs(lab_speed))/=0.and..not.single) return
     d=merge(1,0,held(right).or.held(kd))-merge(1,0,held(left).or.held(ka))
     m=d+1+merge(4,0,held(space).or.held(up).or.hit(space))+merge(8,0,hit(ke))
+    if(present(navigating).or.command_down())m=1
     do j=1,merge(1,runs(lab_speed),single)
        if(latched>0) manual(latched)=1
        call advance(m,s); m=iand(m,7)

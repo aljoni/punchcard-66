@@ -53,8 +53,14 @@ contains
     ! Rebuild the immutable wiring. A preview may have redrawn since
     ! the preceding slice. Keep registers and the 900-frame tape in sync.
     call install_layout(sheet%plan)
+    if(memory_error)then
+       recheck_delay=0;call tell('LOW MEMORY / COULD NOT CHECK REPLAY');return
+    endif
     if(proof_at==0) then
        call begin_tape
+       if(memory_error)then
+          recheck_delay=0;call tell('LOW MEMORY / COULD NOT CHECK REPLAY');return
+       endif
        stalled_at=0
     else
        regs=probe_regs;falling=probe_drop

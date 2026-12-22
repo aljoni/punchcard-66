@@ -1,6 +1,6 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module studio
-  use patching
+  use navigation
   implicit none
   integer,parameter :: go_back=1,new_bay=2,open_list=3,new_book=4,manage=5,bring=6,send=7, &
       handbook=8,lesson=9,recover_work=10,keep=11,copy_as=12,run_test=13,run_here=14, &
@@ -120,6 +120,7 @@ contains
   subroutine blank_job
     integer i
     ! Initialise in place to keep large derived temporaries off the main stack.
+    call close_map
     job%collection=.false.; job%n=1; job%resume=1; job%info=caption()
     do i=1,max_bays
        job%bays(i)=page()
@@ -133,6 +134,8 @@ contains
     call begin_panel
     call setup_board
     select case(id)
+    case(0)
+       board%wiring%wide=.true.
     case(1:12)
        call template(board,id)
     case(13:15)
@@ -170,10 +173,16 @@ contains
   subroutine restart_custom
     call set_active
     call install_layout(sheet%plan)
+    if(memory_error)then
+       call tell('LOW MEMORY / SAVE BEFORE RUNNING');return
+    endif
     if(from_here) then
        sx=gx*tile+128; sy=(gy+1)*tile
     endif
     call begin_tape
+    if(memory_error)then
+       call tell('NO SPACE FOR REWIND / SAVE BEFORE RUNNING');return
+    endif
     if(from_here) ground=0
     call show_screen(running)
     custom=.true.; watching=.false.; watch_return=0

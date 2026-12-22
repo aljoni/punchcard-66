@@ -16,6 +16,7 @@ module projects
     'WAIT FOR GREEN. CROSS BEFORE THE NEXT PULSE.',&
     'ARM BOTH BANKS. TAP THE PLATE THEN TIME THE BEAM.']
 contains
+  include 'facilities.inc'
   subroutine put_chip(r,k,x,y,arg,duty,initial,rot)
     type(patch) r
     integer k,x,y

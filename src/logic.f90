@@ -7,7 +7,7 @@ module logic
   integer,parameter :: chips=131072,leads=524288
   integer :: chip_limit=65536,lead_limit=262144,tape_budget=67108864,rewind_slots=900,words_used=0
   integer :: probes(16)=0,probe_trace(16,900)=0
-  logical :: memory_error=.false.
+  logical :: memory_error=.false.,preview_valid=.false.,viewport_valid=.false.
   integer,parameter :: g_and=1,g_or=2,g_not=3,g_nand=4,g_nor=5,g_xor=6,g_xnor=7,g_buf=8, &
        g_toggle=9,g_sr=10,g_d=11,g_delay=12,g_clock=13,g_timer=14,g_pulse=15,g_rise=16,g_fall=17,g_count=18, &
        g_high=19,g_low=20,g_key=21,g_button=22,g_plate=23,g_body=24,g_core=25,g_socket=26,g_tube=27, &
@@ -612,6 +612,7 @@ contains
     type(patch) r
     integer n,i,h,w,stat
     type(gridmap) temp
+    preview_valid=.false.;viewport_valid=.false.
     memory_error=.false.
     n=r%n
     if(n==0) then
@@ -660,6 +661,7 @@ contains
     enddo
   end subroutine
   subroutine unplug
+    preview_valid=.false.;viewport_valid=.false.
     rack=patch(); interlock=.true.; wiring_map%motor=0; words_used=0; rewind_slots=900
   end subroutine
   logical function within_reach(p)

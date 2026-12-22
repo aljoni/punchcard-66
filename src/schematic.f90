@@ -11,6 +11,8 @@ module schematic
   ! entry stores the furthest endpoint and its paint code at that start.
   integer,allocatable,save :: spans(:,:,:)
   logical :: batched=.false.
+  integer,allocatable :: visible_parts(:),visible_links(:)
+  integer :: nvisible=0,nlinks=0,last_view(5)=0
 contains
   subroutine merged_spans
     integer a,b,t,d,i,j,x,y,h,c,last,axis,stop_x,stop_y
@@ -200,9 +202,51 @@ contains
        call strand(u,k,u,v,ch,high,focus_net)
     endif
   end subroutine
+  ! Cache candidate indices, never signals. A ray can enter the view even
+  ! with its emitter off screen. Wires use both endpoints plus bend margin.
+  subroutine refresh_view(dx,dy,z)
+    integer dx,dy,z,i,a,b,x,y,stat
+    if(viewport_valid.and.all(last_view==[dx,dy,z,sw,sh]))return
+    viewport_valid=.false.
+    if(allocated(visible_parts))then
+       if(size(visible_parts)/=rack%n)deallocate(visible_parts)
+    endif
+    if(allocated(visible_links))then
+       if(size(visible_links)/=rack%m)deallocate(visible_links)
+    endif
+    if(.not.allocated(visible_parts))then
+       allocate(visible_parts(rack%n),stat=stat)
+       if(stat/=0)return
+    endif
+    if(.not.allocated(visible_links))then
+       allocate(visible_links(rack%m),stat=stat)
+       if(stat/=0)return
+    endif
+    nvisible=0;nlinks=0
+    do i=1,rack%n
+       associate(p=>rack%c(i))
+         x=dx+p%x*z;y=dy+p%y*z
+         if(p%k/=g_beam.and.p%k/=g_ray)then
+            if(x< -z.or.x>sw+z.or.y< -z.or.y>sh+z)cycle
+         endif
+         nvisible=nvisible+1;visible_parts(nvisible)=i
+       end associate
+    enddo
+    do i=1,rack%m
+       a=wiring_map%a(i);b=wiring_map%b(i)
+       associate(s=>rack%c(a),d=>rack%c(b))
+         if(dx+min(s%x,d%x)*z>sw+2*z.or.dx+max(s%x,d%x)*z< -2*z)cycle
+         if(dy+min(s%y,d%y)*z>sh+2*z.or.dy+max(s%y,d%y)*z< -2*z)cycle
+       end associate
+       nlinks=nlinks+1;visible_links(nlinks)=i
+    enddo
+    last_view=[dx,dy,z,sw,sh];viewport_valid=.true.
+  end subroutine
   subroutine loom(dx,dy,z,mode,selected_net)
     integer dx,dy,z,mode,selected_net,i,x,y,u,v,a,b,n,j,k,t
+    integer cursor
     logical high,highlight
+    call refresh_view(dx,dy,z)
     if(mode>0) then
        if(allocated(spans)) then
           if(size(spans,1)/=sw.or.size(spans,2)/=sh) deallocate(spans)
@@ -211,7 +255,9 @@ contains
        batched=rack%m>4096.and.allocated(spans)
        do j=0,merge(1,0,selected_net>0)
           if(batched) spans=0
-          do i=1,rack%m
+          do cursor=1,merge(nlinks,rack%m,viewport_valid)
+             i=cursor
+             if(viewport_valid)i=visible_links(cursor)
              associate(w=>rack%l(i))
                a=wiring_map%a(i); b=wiring_map%b(i)
                n=wiring_map%net(8*a-4+w%op); high=volts(n)==1
@@ -231,7 +277,9 @@ contains
        enddo
        batched=.false.
     endif
-    do i=1,rack%n
+    do cursor=1,merge(nvisible,rack%n,viewport_valid)
+       i=cursor
+       if(viewport_valid)i=visible_parts(cursor)
        associate(p=>rack%c(i))
          k=p%k
          if(k==g_beam.or.k==g_ray) then

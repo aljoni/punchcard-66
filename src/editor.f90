@@ -21,7 +21,33 @@ module editor
   logical :: marks(capacity)=.false.,grid_on=.true.,diagram=.false.,bad_drop=.false.,pointing=.false.
   logical :: from_here=.false.,patching_mode=.false.
   logical,allocatable :: chosen(:)
+  type(cell_map) :: device_cells
+  character(62) :: editor_issue=''
 contains
+  ! Cache the immutable desk between edits. Running, replay, solver and library
+  ! mounts all invalidate it. A stroke may change between two paint calls.
+  subroutine prepare_desk
+    integer i
+    if(preview_valid.and.drag==0)return
+    call install_layout(board)
+    if(memory_error)return
+    editor_issue=fault(board)
+    if(.not.prepare(device_cells,board%wiring%n))return
+    do i=1,board%wiring%n
+       associate(p=>board%wiring%c(i))
+         call assign_cell(device_cells,p%x,p%y,i)
+       end associate
+    enddo
+    preview_valid=drag==0
+  end subroutine
+  integer function at_device(x,y)
+    integer x,y
+    if(preview_valid.and.drag==0)then
+       at_device=query(device_cells,x,y)
+    else
+       at_device=cell(board%wiring,x,y)
+    endif
+  end function
   subroutine save_state(state)
     type(snapshot) state
     state%b=board; state%marks=marks(:board%n); state%picked=chosen(:board%wiring%n)
@@ -30,6 +56,7 @@ contains
   end subroutine
   subroutine restore(state)
     type(snapshot) state
+    preview_valid=.false.
     board=state%b; marks=.false.; marks(:board%n)=state%marks; chosen=.false.
     chosen(:board%wiring%n)=state%picked
   end subroutine
@@ -106,6 +133,7 @@ contains
     level_undo=level_undo-k; last_undo=level_undo
   end subroutine
   subroutine setup_board
+    preview_valid=.false.
     call new_checks
     sheet=>job%bays(1); board=>sheet%plan
     if(.not.reserve_parts(board,board%n))call tell('LOW MEMORY / SAVE A COPY')
@@ -118,12 +146,34 @@ contains
     call show_screen(workbench)
   end subroutine
   subroutine edit_begin
+    preview_valid=.false.
     call save_state(before)
     bad_drop=.false.
   end subroutine
   subroutine commit_edit(physical)
     logical physical
-    integer j
+    integer j,i
+    type(cell_map) devices
+    preview_valid=.false.
+    if(physical.and.note_count(board)>0)then
+       if(.not.prepare(devices,board%wiring%n))then
+          call restore(before);call tell('LOW MEMORY / EDIT CANCELLED');return
+       endif
+       do j=1,board%wiring%n
+          call assign_cell(devices,board%wiring%c(j)%id,0,j)
+       enddo
+       do j=1,note_count(board)
+          associate(m=>board%notes(j))
+            if(m%id==0)cycle
+            i=query(devices,m%id,0)
+            if(i==0)then
+               m%id=0 ! Keep a bookmark at the last position of a removed part.
+            else
+               m%x=board%wiring%c(i)%x;m%y=board%wiring%c(i)%y;m%x2=m%x;m%y2=m%y
+            endif
+          end associate
+       enddo
+    endif
     if(.not.safe_layout(board)) then
        call restore(before)
        call tell('PART LIMIT OR PATH OUT OF RANGE')

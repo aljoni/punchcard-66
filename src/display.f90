@@ -247,7 +247,9 @@ contains
     case(catalogue)
        call templates_screen
     case(workbench)
-       if(patching_mode) then
+       if(atlas_open)then
+          call draw_atlas
+       else if(patching_mode) then
           call patch_console
        else
           call bench_screen

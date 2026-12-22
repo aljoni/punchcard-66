@@ -124,7 +124,11 @@ contains
     integer(c_int64_t) addr
     type(c_ptr) p
     p=transfer(addr,p)
-    call input_text(string_of(p),.false.)
+    if(map_typing)then
+       call map_text(string_of(p),.false.)
+    else
+       call input_text(string_of(p),.false.)
+    endif
   end subroutine
   subroutine receive_drop(addr)
     integer(c_int64_t) addr
@@ -177,13 +181,13 @@ contains
        if(.not.ok) call tell('CANNOT OPEN SYSTEM TEXT VIEW')
        details_message=''; held=.false.; hit=.false.
     endif
-    if(typing.neqv.text_on) then
-       if(typing) then
+    if((typing.or.map_typing).neqv.text_on) then
+       if(typing.or.map_typing) then
           ok=enable(window)
        else
           ok=disable(window)
        endif
-       text_on=typing
+       text_on=typing.or.map_typing
     endif
     if(dialog==0.or.waiting) return
     waiting=.true.; held=.false.; hit=.false.

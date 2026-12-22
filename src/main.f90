@@ -14,7 +14,7 @@ program punchcard
   integer(c_int64_t),target :: event(16)
   integer(c_int32_t) :: words(32)
   integer(c_int64_t),parameter :: step=16666667_c_int64_t
-  integer(c_int64_t) :: due,now,started
+  integer(c_int64_t) :: due,now,started,meter
   integer(c_int16_t),target :: samples(800)
   logical(c_bool) :: ok,full
   logical :: smoke,desk_smoke
@@ -109,7 +109,7 @@ program punchcard
            endif
         end select
      enddo
-     if((hit(fkey).or.hit(68)).and..not.settings_open.and.question==0.and..not.export_alert) then
+     if(((hit(fkey).and.view/=workbench.and..not.typing).or.hit(68)).and..not.settings_open.and.question==0.and..not.export_alert) then
         call open_settings
         if(settings_open) then
            proposal(1)=merge(2,1,config(1)==1)
@@ -124,7 +124,9 @@ program punchcard
         else if(smoke) then
            call exercise
         endif
+        meter=SDL_GetTicksNS()
         call step_game
+        sample_tick=int(min(99999999_8,(SDL_GetTicksNS()-meter)/1000))
         if(sound>0) pending=sound
         due=due+step
         steps=steps+1
@@ -144,8 +146,10 @@ program punchcard
      endif
      call dialog_tick(window)
      call update_display
+     meter=SDL_GetTicksNS()
      call paint
      call magnify
+     sample_render=int(min(99999999_8,(SDL_GetTicksNS()-meter)/1000))
      upload_ptr=c_loc(pic(0,0))
      if(allocated(expanded))upload_ptr=c_loc(expanded(0,0))
      call check(SDL_UpdateTexture(texture,c_null_ptr,upload_ptr,rw*4),'upload')
@@ -417,6 +421,19 @@ contains
        if(bits(1)/=mod(ticks,2)) error stop 'oscillator'
        call test_output
        print '(a)','PASS scaled Workbench placement, wiring and oscillator'
+       call action(sim_edit);call action(1803);call update_display;call paint
+       call exercise_pointer(renderer,205,11)
+       if(.not.atlas_open)error stop 'address map input'
+       call paint;call exercise_pointer(renderer,380,96)
+       if(.not.map_typing)error stop 'choose coordinates'
+       call map_text('1000000,8',.false.);hit(enter)=.true.;call step_game
+       if(atlas_open.or.gx/=1000000.or.gy/=8)error stop 'travel east'
+       hit(74)=.true.;call step_game
+       if(gx/=0.or.gy/=0)error stop 'home'
+       hit(66)=.true.;call step_game;call paint
+       call exercise_pointer(renderer,map_u(board%wiring%c(1)%x)+2,map_v(board%wiring%c(1)%y))
+       if(atlas_open.or.abs(gx+1000000)>12)error stop 'map snap'
+       print '(a)','PASS scaled map, keyboard return and distant pointer travel'
        quit=.true.
     end select
   end subroutine

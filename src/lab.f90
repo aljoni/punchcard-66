@@ -3,11 +3,14 @@ module lab
   use workstation
   implicit none
 contains
+  include 'survey.inc'
   subroutine patch_catalogue
     integer i,x,y
     call nameplate('WORKBENCH')
     call stamp(22,49,'WIRE A CIRCUIT   /   NO EXIT OR SCORE REQUIRED',1,mint)
-    call keycap(1201,21,65,468,'+  NEW WORKBENCH',orange,'START EMPTY. SWITCH TO PARTS TO ADD UNIT 06.',24)
+    call keycap(1803,187,65,149,'COAST TO COAST',teal,'SWITCH AND COUNTER TWO MILLION CELLS APART',24)
+    call keycap(1804,340,65,150,'CLOCK DISTRICT',teal,'NAVIGATE TWELVE BANKS OF BINARY COUNTERS',24)
+    call keycap(1201,21,65,162,'+  NEW WORKBENCH',orange,'START EMPTY. SWITCH TO PARTS TO ADD UNIT 06.',24)
     do i=2,11
        x=21+237*mod(i,2); y=99+(i-2)/2*29
        call keycap(1200+i,x,y,231,'',merge(sea,slate,mod(i,2)==0),'OPEN AN EDITABLE EXAMPLE',26)
@@ -149,6 +152,7 @@ contains
   subroutine patch_console
     integer i,j,k,x,y,z,u,v,w,h,a,b,n,d,e
     character(76) msg
+    character(62) field_issue
     character(15) field
     character(4),parameter :: faces(0:3)=[character(4)::'EAST','DOWN','WEST','UP']
     z=zoom; d=8-panx*z+z/2; e=46-pany*z+z/2
@@ -162,8 +166,12 @@ contains
        enddo
     else
        call box(8,46,cw,chh,deep)
-       call frame(7,45,386,170,steelc)
-       if(.not.live) call install_layout(board)
+       call frame(7,45,cw+2,chh+2,steelc)
+       if(.not.live)call prepare_desk
+    endif
+    if(memory_error)then
+       call stamp(14,60,'LOW MEMORY / SAVE YOUR CREATION AND RESTART',1,orange)
+       return
     endif
     if(grid_on) then
        do x=8,7+cw,z
@@ -177,7 +185,7 @@ contains
     endif
     n=0
     if(test_pin>0.and.test_pin<=rack%n) n=wiring_map%net((test_pin-1)*8+terminal)
-    if(patch_width(rack,board%width)*z<cw.or.rack%rows*z<chh)then
+    if(.not.board%wiring%wide.and.(patch_width(rack,board%width)*z<cw.or.rack%rows*z<chh))then
        w=min(cw,(patch_width(rack,board%width)-panx)*z)
        h=min(chh,(rack%rows-pany+2)*z)
        call box(8+w,46,cw-w,chh,slate)
@@ -187,12 +195,14 @@ contains
     endif
     call loom(d,e,z,layer,n)
     if(.not.live) then
-       do i=1,rack%n
+       do j=1,merge(nvisible,rack%n,viewport_valid)
+          i=j
+          if(viewport_valid)i=visible_parts(j)
           if(chosen(i)) call frame(d+rack%c(i)%x*z-z/2,e+rack%c(i)%y*z-z/2,z,z,lemon)
        enddo
        x=d+gx*z; y=e+gy*z
        if(pointing) then
-          if(part_no>0.and.cell(rack,gx,gy)==0) call draw_chip(standard_chip(part_no,gx,gy),x,y,z,0,.true.)
+          if(part_no>0.and.at_device(gx,gy)==0) call draw_chip(standard_chip(part_no,gx,gy),x,y,z,0,.true.)
           call frame(x-z/2,y-z/2,z,z,merge(red,ice,bad_drop))
        endif
        if(drag==7) call frame(d+min(ax,gx)*z-z/2,e+min(ay,gy)*z-z/2,(abs(ax-gx)+1)*z,(abs(ay-gy)+1)*z,lemon)
@@ -207,7 +217,8 @@ contains
     call box(0,0,sw,23,paper)
     call extra_tools
     call stamp(8,8,merge('WORKBENCH  ','LOGIC WORKS',board%wiring%bench),1,ink)
-    call stamp(89,8,short(board%info%name,23),1,brown)
+    call stamp(89,8,short(board%info%name,15),1,brown)
+    call keycap(1700,187,4,44,'MAP',teal,'F9 / NAVIGATE, NAME A DEVICE OR FOLLOW A WIRE')
     call lamp(239,11,merge(orange,teal,dirty))
     msg='PLACE PARTS. WIRE FROM A GOLD OUTPUT TO A BLUE INPUT.'
     call keycap(farther,8,26,17,'-',blue); call keycap(closer,27,26,17,'+',blue)
@@ -238,7 +249,8 @@ contains
           call keycap(1160+i,218+18*(i-1),16+10,16,num(i),lead_colour(i),'WIRE CHANNEL '//num(i))
           if(i==channel) call box(220+18*(i-1),41,12,1,milk)
        enddo
-       call keycap(bend_key,291,26,41,merge('H-V-H','V-H-V',bend==0),teal,'CHANGE THE ROUTING OF THE NEXT WIRE')
+       call keycap(bend_key,291,26,41,merge('H-V-H','V-H-V',bend==0),teal,&
+          merge('WIRE ACROSS, THEN UP OR DOWN, THEN ACROSS','WIRE UP OR DOWN, ACROSS, THEN UP OR DOWN ',bend==0))
        call keycap(spin,334,26,23,'R',blue,'ROTATE SELECTED DEVICE')
        call keycap(del_chip,359,26,33,'DEL',rust,'RIGHT CLICK A DEVICE TO REMOVE IT')
        dock_x=extra_x
@@ -256,6 +268,9 @@ contains
        if(.not.board%wiring%bench) then
           call keycap(solve_now,399,245,50,'SOLVE',gold)
           call keycap(view_run,451,245,54,'WATCH',blue)
+       else if(board%wiring%wide)then
+          call keycap(1700,399,245,51,'MAP',teal,'FOLLOW CONNECTIONS OR JUMP TO A BOOKMARK')
+          call keycap(1604,452,245,53,'FIT',blue,'SHOW ALL / SHIFT FOR THE SELECTION')
        else
           call keycap(stretch_x,399,245,52,'X '//num(patch_width(board%wiring,board%width)),blue,&
                'DOUBLE CIRCUIT WIDTH / SHIFT HALVES')
@@ -285,21 +300,27 @@ contains
        endif
        if(part_no==-1) msg='DRAG GOLD TO BLUE. USE THE SAME GATE FOR FEEDBACK. RIGHT CLICK TO CUT.'
        if(pointing.and.n/=0.and.part_no==0) call inspect_device(n,msg)
-       if(fault(board)/='') msg=fault(board)
+       field_issue=editor_issue
+       if(field_issue/='')msg=field_issue
     endif
     dock_x=extra_x
     if(.not.live) call keycap(statistics,456,267,49,'STATS',slate,'VIEW RESOURCE USE AND WORKSPACE POSITION')
     dock_x=0; dock_y=0
     if(diagnostic) then
-       call panel_box(11,49,254,49,frost,ink,blue)
+       call panel_box(11,49,348,70,frost,ink,blue)
        call stamp(17,55,num(rack%n)//' DEVICES   '//num(rack%m)//' LEADS',1,milk)
-       call stamp(17,65,'AT '//num(gx+1)//' / '//num(gy+1)//'    '//num(60*runs(lab_speed)/divs(lab_speed))//' HZ TARGET',1,ice)
+       call stamp(17,65,'AT '//num(gx)//' / '//num(gy)//'    '//num(60*runs(lab_speed)/divs(lab_speed))//' HZ TARGET',1,ice)
        call stamp(17,75,'TAPE '//num(8*words_used*min(900,tape_budget/max(8,words_used*8))/1024)//' KIB',1,gold)
+       call stamp(17,95,'STEP '//num(sample_tick)//' US    DRAW '//num(sample_render)//' US',1,ice)
+       k=0
+       if(wide_world)k=(terrain%mask+flags%mask+2)*12/1024
+       call stamp(17,105,'CELLS INDEX '//num(k)//' KIB   REWIND '//num(available)//' / '//num(rewind_slots),1,mint)
        call stamp(17,85,'PARTS '//num(owned_bytes(rack)/1024)//' KIB   UNDO '//num(level_undo),1,peach)
     endif
     if(rack%n>16384.and..not.live.and..not.diagnostic) msg='LARGE PROJECT / CHECK STATS. SAVE BEFORE EXPANDING.'
     if(memory_error) msg='INSUFFICIENT MEMORY / SAVE YOUR WORK AND RESTART'
     if(tooltip/='') msg=tooltip
-    call stamp(9,273+extra_y,short(msg,73),1,milk)
+    call stamp(9,273+extra_y,short(msg,min(73,54+extra_x/6)),1,milk)
+    call stamp(338+extra_x,273+extra_y,num(gx)//' / '//num(gy),1,sky)
   end subroutine
 end module

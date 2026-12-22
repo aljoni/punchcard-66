@@ -45,7 +45,8 @@ contains
     if(msg/='') then
        call tell(msg); return
     endif
-    call install_layout(board); call begin_tape
+    call install_layout(board)
+    if(.not.memory_error)call begin_tape
     if(memory_error) then
        call tell('LOW MEMORY / SAVE BEFORE RUNNING'); return
     endif
@@ -273,7 +274,7 @@ contains
     logical shift,out
     if(drag/=0) return
     associate(r=>board%wiring)
-      i=cell(r,gx,gy)
+      i=at_device(gx,gy)
       if(button==2) then
          drag=5; pan_from=panx; pan_top=pany; ax=mx; ay=my; return
       endif
@@ -366,7 +367,7 @@ contains
   subroutine patch_end
     integer i
     if(drag==6) then
-       i=cell(board%wiring,gx,gy)
+       i=at_device(gx,gy)
        if(pointing.and.i>0) then
           if(i/=anchor.or..not.output_side(board%wiring%c(i))) then
              call join_cells(i); anchor=0; call commit_edit(.true.)

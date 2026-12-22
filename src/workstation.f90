@@ -57,8 +57,19 @@ contains
     integer x,y,w,h,u,v,ix,iy,z,base,top,i,j,screenw
     logical editing
     integer,save :: under(0:511,0:287),image(0:1023,0:223)
+    if(b%wiring%wide)then
+       call survey_window(b,x,y,w,h,editing)
+       return
+    endif
     under=pic(:511,:287)
-    if(.not.live) call install_layout(b)
+    if(.not.live)then
+       if(editing)then
+          call prepare_desk
+       else
+          call install_layout(b)
+       endif
+    endif
+    if(memory_error)return
     previewing=.true.
     screenw=b%width*16
     do i=0,(screenw-1)/512
@@ -80,11 +91,57 @@ contains
     enddo
     call frame(x-1,y-1,w+2,h+2,steelc)
   end subroutine
+  ! Draw the visible patches only, reusing a single classic surface.
+  subroutine survey_window(b,x,y,w,h,editing)
+    type(layout)b
+    integer x,y,w,h,tx0,ty0,dx,dy,a,c,i,j,oldw,oldh,wide,tall
+    integer,pointer,contiguous::backing(:,:)
+    integer,target,save::scene(0:511,0:287)
+    logical editing
+    if(.not.live)then
+       if(editing)then
+          call prepare_desk
+       else
+          call install_layout(b)
+       endif
+    endif
+    if(memory_error)return
+    tx0=panx;ty0=pany
+    if(.not.editing)then
+       tx0=0;ty0=2
+       if(has_unit)then
+          tx0=cell_of(sx)-6;ty0=cell_of(sy)-10
+       else if(rack%n>0)then
+          tx0=rack%c(1)%x-4;ty0=rack%c(1)%y-6
+       endif
+    endif
+    wide=merge(zoom*32,w,editing);tall=merge(zoom*14,h,editing)
+    backing=>pic;oldw=sw;oldh=sh
+    pic=>scene;sw=512;sh=288;previewing=.true.
+    do dy=0,h-1,tall
+       do dx=0,w-1,wide
+          scrollx=16*(tx0+32*(dx/wide));scrolly=16*(ty0+14*(dy/tall)-2)
+          call level
+          if(.not.editing.or..not.patching_mode)call loom(8-scrollx,8-scrolly,16,2,0)
+          do j=0,min(tall,h-dy)-1
+             c=32+(j*224+112)/tall
+             do i=0,min(wide,w-dx)-1
+                a=(i*512+256)/wide
+                backing(x+dx+i,y+dy+j)=scene(a,c)
+             enddo
+          enddo
+       enddo
+    enddo
+    pic=>backing;sw=oldw;sh=oldh;previewing=.false.;scrollx=0;scrolly=0
+    call frame(x-1,y-1,w+2,h+2,steelc)
+  end subroutine
   subroutine symbol(k,x,y)
     integer k,x,y,d
     select case(k)
     case(1:5)
        call platform(x-8,y-6,16,k)
+    case(flag_part)
+       call flag_icon(x-3,y-8,.false.)
     case(robot)
        call bot(x,y+10,1,1,0,clock60,mint)
     case(outlet)
@@ -151,19 +208,21 @@ contains
        call symbol(i,x+12,y+12)
     enddo
     t='SELECT'
-    if(tool>0.and.tool<=16) t=part(tool)
+    if((tool>0.and.tool<=16).or.tool==flag_part) t=part(tool)
     if(tool==picker) t='PICK PART'
     if(tool==eraser) t='ERASE'
     call center(452,157,t,1,lemon)
     call keycap(100,402,171,50,'SELECT',merge(mint,blue,tool==0),'V / DRAG A BOX OR MOVE PARTS. SHIFT ADDS.')
     call keycap(118,454,171,48,'PICK',merge(mint,blue,tool==picker),'I / SAMPLE A PART FROM THE BAY')
-    call keycap(117,402,190,100,'ERASE',merge(orange,rust,tool==eraser),'E / DRAG TO ERASE OR HOLD THE RIGHT MOUSE BUTTON',21)
+    call keycap(119,454,190,48,'FLAG',merge(mint,teal,tool==flag_part),tip(flag_part),21)
+    call keycap(117,402,190,50,'ERASE',merge(orange,rust,tool==eraser),'E / DRAG TO ERASE OR HOLD THE RIGHT MOUSE BUTTON',21)
   end subroutine
   subroutine wire(x,y,u,v,c)
     integer x,y,u,v,c,i,n,j,k
     n=max(abs(x-u),abs(y-v),1)
-    do i=0,n,4
-       j=x+(u-x)*i/n; k=y+(v-y)*i/n
+    if(max(x,u)<8.or.min(x,u)>=8+cw.or.max(y,v)<46.or.min(y,v)>=46+chh)return
+    do i=max(0,-x,x-sw,-y,y-sh),n-max(0,-u,u-sw,-v,v-sh),4
+       j=x+int(int(u-x,8)*i/n); k=y+int(int(v-y,8)*i/n)
        if(j>=8.and.j<7+cw.and.k>=46.and.k<45+chh) call box(j,k,2,2,c)
     enddo
   end subroutine
@@ -199,6 +258,7 @@ contains
             call frame(x,y,w,z,sky); call frame(u,v,w,z,sky)
          endif
          if(diagram) then
+            if(k==switch.or.k==core.or.k==punch)then
             do j=1,board%n
                associate(q=>board%obj(j))
                  if(.not.((k==switch.and.q%k==laser).or.(k==core.and.q%k==socket).or.&
@@ -207,6 +267,7 @@ contains
                  call wire(x+z/2,y+z/2,u+z/2,v+z/2,merge(lilac,gold,k==switch))
                end associate
             enddo
+            endif
             call frame(x,y,w,h,merge(red,steelc,k==laser))
          endif
          if(marks(i)) then
@@ -221,7 +282,7 @@ contains
        call frame(min(x,u),min(y,v),abs(x-u)+z,abs(y-v)+z,ice)
     else if(pointing.or.key_mode) then
        w=z; h=z; c=merge(red,ice,bad_drop.or.tool==eraser.or.drag==2)
-       if(tool>=1.and.tool<=16.and.drag==0) then
+       if(((tool>=1.and.tool<=16).or.tool==flag_part).and.drag==0) then
           ghost=brush(tool,gx,gy)
           if(.not.placeable(ghost)) c=red
           if(tool==laser) h=ghost%w*z
@@ -266,7 +327,8 @@ contains
     call extra_tools
     call stamp(9,8,'DECK DESIGNER',1,ink)
     call box(95,4,2,15,sand)
-    call stamp(105,8,short(board%info%name,22),1,brown)
+    call stamp(105,8,short(board%info%name,15),1,brown)
+    call keycap(1700,201,4,38,'MAP',teal,'M / FIND, BOOKMARK OR EXTEND YOUR BAY')
     call lamp(248,11,merge(orange,teal,dirty))
     call keycap(meta,259,4,45,'TITLE',brown,'EDIT TITLE, AUTHOR, DESCRIPTION, TAGS AND RATING')
     call keycap(keep,307,4,42,merge('SAVE*','SAVE ',dirty),teal,'SAVE IN CUSTOM DECKS')
@@ -301,7 +363,11 @@ contains
     call keycap(scroll_right,90,222,15,'>',blue)
     call keycap(scroll_up,107,222,23,'UP',blue)
     call keycap(scroll_down,132,222,23,'DN',blue)
-    call dial(6,165,222,104,'WIDTH '//two(board%width))
+    if(board%wiring%wide)then
+       call keycap(1700,165,222,104,'WORLD MAP',teal,'SET A FENCE, CHANGE FALL LIMITS OR FIND YOUR START')
+    else
+       call dial(6,165,222,104,'WIDTH '//two(board%width))
+    endif
     call dial(5,277,222,107,'WALL '//two(board%style))
     i=findloc(marks,.true.,dim=1)
     if(i==0) then
@@ -323,8 +389,7 @@ contains
             call dial(1,100,242,103,'LENGTH')
             call dial(7,212,242,116,part(k))
          case default
-            call stamp(110,247,'ID '//num(p%serial)//'   X '//two(p%x+1)//'   Y '//two(p%y+1)//&
-                 '   SELECTED '//num(count(marks)),1,ice)
+            call stamp(110,247,'ID '//num(p%serial)//'   X '//num(p%x)//'   Y '//num(p%y),1,ice)
          end select
        end associate
     endif
@@ -340,7 +405,7 @@ contains
     call keycap(run_test,399,220,106,'> PLAY   F5',mint,'PLAY FROM START TO VERIFY A SOLUTION',23)
     call keycap(run_here,399,246,57,'TEST AT',blue,'SHIFT F5 / PREVIEW FROM THE CURSOR. NO VERIFICATION.',17)
     call keycap(solve_now,458,246,47,'SOLVE',gold,'FIND OR WATCH A COMPUTER SOLUTION',17)
-    issue=fault(board); msg=issue; c=peach
+    issue=editor_issue; msg=issue; c=peach
     if(issue=='') then
        c=mint; msg=trim(status_of(sheet))//' / '//num(board%n)//' PARTS'
     endif
@@ -356,9 +421,9 @@ contains
     if(issue/=''.and.tutorial==0.and.tooltip=='') msg='INVALID / '//issue
     dock_x=0
     call lamp(12,276,c)
-    call stamp(23,273,short(msg,65),1,milk)
+    call stamp(23,273,short(msg,53+min(12,extra_x/6)),1,milk)
     dock_x=extra_x
-    call stamp(420,273,two(gx+1)//' / '//two(gy+1),1,sky)
+    call stamp(350,273,num(gx)//' / '//num(gy),1,sky)
     call keycap(view_run,466,268,39,'WATCH',slate,'WATCH THE VERIFIED CREATOR RECORDING')
   end subroutine
   subroutine home_screen
@@ -405,7 +470,8 @@ contains
     call nameplate('CREATE NEW BAY')
     call keycap(200,20,53,151,'EMPTY BAY',orange,hgt=24)
     call keycap(lesson,176,53,153,'GUIDED BUILD',mint,hgt=24)
-    call stamp(343,60,'EXAMPLES BELOW',1,gold)
+    call keycap(1801,334,53,76,'NIGHT SHIFT',teal,'EIGHT FLOORS WITH SWITCHES, TAPES AND CHECKPOINTS',24)
+    call keycap(1802,414,53,78,'ASCENT',teal,'CLIMB SEVENTY TWO ROWS WITH CHECKPOINTS',24)
     call stamp(21,89,'COPY A CAMPAIGN BAY / THE ORIGINAL STAYS SAFE',1,peach)
     do i=1,12
        x=20+mod(i-1,3)*159; y=104+(i-1)/3*22
@@ -629,7 +695,7 @@ contains
        if(job%collection) msg=merge('NEXT BAY     ','FINISH DECK  ',which<job%n)
        call stamp(163,102,short(sheet%plan%info%name,40),1,ink)
        call stamp(163,120,'TIME '//watch(elapsed),1,brown)
-       if(tx>=0) call stamp(286,120,merge('TUBE SECURED','TUBE MISSED ',tube==1),1,rust)
+       if(has_prize) call stamp(286,120,merge('TUBE SECURED','TUBE MISSED ',tube==1),1,rust)
        if(testing) then
           if(from_here.or.play_return==binder) then
              call stamp(163,141,'PREVIEW / NO VERIFICATION',1,rust)
