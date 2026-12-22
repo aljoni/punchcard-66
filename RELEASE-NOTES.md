@@ -1,12 +1,14 @@
-# PUNCHCARD '66 v1.1.0 · The Deck Designer Update
+# PUNCHCARD '66 v1.1.0 — The Deck Designer Update
 
 Unit 06 has a new workbench. Choose **Deck Designer → Start Guided Build** for your first repair. Drag out a bridge, place a card and press **F5** to play. Press it again to return with your selection, view and undo history intact.
 
-* **Create** from a blank grid, three examples or a copy of any of the twelve original bays. Build wider rooms, adjust shuttles and beams, and inspect connections.
+* **Create** from a blank grid, three examples or a copy of any of the twelve original bays. Paint, select and move parts, adjust shuttles and beams, inspect connections and undo up to 128 changes. Wider bays scroll during play.
 * **Share offline** from Custom Decks. Export bays, campaigns of up to twelve bays and self-contained runs. Import through the file picker or drop a file on Custom Decks. Use a new filename for each export.
-* **Test at your own pace.** The optional solver tries real inputs. Watch, step through or export a computer route. The desk retries earlier solutions after an edit. Computer runs earn no player records.
+* **Test at your own pace.** The optional solver tries real inputs. Watch, step through or export a computer route. Full playtests can earn Creator Verified. Computer routes earn Machine Verified and never award player records. After a gameplay change, the desk retries earlier inputs and marks a successful recheck Replay Verified. It tracks the tube separately. Open Solve to inspect a failed recording.
 * **No proof required.** Keep drafts, share unverified levels and skip a custom campaign bay with **K** while paused. Skipping awards nothing. A search limit cannot establish impossibility.
 * **Upgrade safely.** Existing campaign progress and preferences use the same format. Close the game and back up the profile, including the new `decks` folder. Keep portable data beside the replacement application. Custom files require v1.1.0.
+
+**Save** keeps a bay or deck in Custom Decks. The editor also makes periodic recovery copies. Play a custom campaign to resume later with its own best times and tubes. In a custom replay, press Space to pause, the arrow keys to change speed or the full stop key to step one tick.
 
 The solver uses bounded heuristics. Recordings last up to ten minutes. The panel font shows a fallback for unsupported characters. Full Details uses system fonts.
 

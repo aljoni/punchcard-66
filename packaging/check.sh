@@ -10,6 +10,10 @@ check() {
 check README.md "v$version"
 check docs/WINDOWS.md "v$version"
 check RELEASE-NOTES.md "v$version"
+[[ $(head -n 1 RELEASE-NOTES.md) == "# PUNCHCARD '66 v$version — "?* ]] || {
+    echo 'Start the notes with the game name, version and update title' >&2
+    exit 1
+}
 check packaging/windows/PLAY.txt " /   $version"
 check packaging/windows/game.rc "#define PC_VERSION_TEXT \"$version\""
 check packaging/windows/game.rc "#define PC_VERSION ${version//./,},0"

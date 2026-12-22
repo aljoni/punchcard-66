@@ -89,13 +89,13 @@ The game has 6,583 physical lines in 27 Fortran source and include files. All ga
 | Fortran tests and route generator | 6 | 1,141 |
 | Fortran artwork and capture tools | 4 | 282 |
 | **All Fortran** | **37** | **8,006** |
-| Shell scripts | 7 | 412 |
+| Shell scripts | 7 | 416 |
 | Makefile | 1 | 147 |
 | PowerShell | 1 | 151 |
 | NSIS | 1 | 235 |
 | Windows resource definitions | 1 | 36 |
 | Dockerfile | 1 | 20 |
-| Workflow YAML | 3 | 170 |
+| Workflow YAML | 3 | 193 |
 | XML plist and desktop entry | 2 | 25 |
 
 The remaining files are documentation, notices, configuration, checksums, media and route data. Generated include files and third-party libraries are excluded. The build generates the `--version` report from `VERSION`. The packaging harness also exercises isolated smoke and upgrade entry points.

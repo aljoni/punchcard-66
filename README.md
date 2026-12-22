@@ -14,13 +14,13 @@ The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 i
 
 ![Unit 06 jumps between platforms, collects the card and restores Cold Start](docs/play.gif)
 
-Recover each bay's punched card, rewire its platforms and reach the green **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every bay has an optional vacuum tube to collect and a personal best to beat.
+Recover each bay's punched card, rewire its platforms and reach the green **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every original bay has an optional vacuum tube to collect and a personal best to beat.
 
 ## Deck Designer
 
 ![Unit 06 builds a bridge, places a punched card and tests the crossing](docs/edit.gif)
 
-**Start Guided Build** walks you through your first bay. Drag out a bridge, place the gold card and press **F5** to try it. F5 brings you straight back. Start from a blank card, borrow any campaign layout or explore three examples. The original campaign stays intact.
+Choose **Deck Designer → Start Guided Build**. Unit 06 walks you through your first bay. Drag out a bridge, place the gold card and press **F5** to try it. F5 brings you straight back. Start from a blank card, borrow any campaign layout or explore three examples. The original campaign stays intact.
 
 ![Master Clock open in Deck Designer, with a shuttle selected and its route shown](docs/designer.png)
 
@@ -75,8 +75,8 @@ Alex captured the Windows window during personal playtesting. The Mac and Linux 
 | E or X | After picking up the card, exchange the A and B rails. Works in midair. |
 | Z | Hold to rewind the last 15 seconds at triple speed. The blue line shows stored history. |
 | R | Restart this bay, including its clock. Also available after a clear. |
-| H | Watch this bay's solution. H or Esc returns to your original position. |
-| Esc | Pause or go back. Choose **Title Screen** to leave a run. |
+| H | Watch this bay's solution when available. H or Esc returns to your original position. |
+| Esc | Pause or go back. Choose **Title Screen** in the original campaign or **Leave Bay** in a custom run. |
 | Arrows, Enter or Space | Navigate menus and confirm. On a clear, Enter goes forward. |
 | F or F11 | Toggle fullscreen. Drag the window edge to resize. |
 | M | Toggle music and effects together. |
@@ -89,7 +89,7 @@ Push a gold core onto each socket marked with a down arrow. A seated core turns 
 
 ### Rewind and solution playback
 
-Each bay hides one optional vacuum tube. Bring it through OUT to bank it. A fall or a live beam triggers a short automatic rewind. You can rewind farther with Z. The personal-best clock keeps running while you rewind. Pausing or watching a solution stops that clock. Press **H** to watch the recorded controller inputs from the beginning of the bay. Press **H** again or **Esc** to return to the exact moment you left. Playback never awards credit.
+Each original bay hides one optional vacuum tube. Custom bays can omit it. Bring it through OUT to bank it. A fall or a live beam triggers a short automatic rewind. You can rewind farther with Z. The personal-best clock keeps running while you rewind. Pausing or watching a solution stops that clock. Press **H** to watch the recorded controller inputs from the beginning of the bay. Press **H** again or **Esc** to return to the exact moment you left. Playback never awards credit.
 
 **Bay Select** shows unlocked rooms, best times and banked tubes. The game saves after a clear or sound change.
 

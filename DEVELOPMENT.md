@@ -40,7 +40,7 @@ See [Architecture](docs/ARCHITECTURE.md) for the fixed-form and modern Fortran s
 
 ## v1.1.0 · Letting operators build the machine
 
-Alex specified the editor workflow, sharing rules, optional solver and separation of creator, computer and revalidated recordings. Codex implemented the integrated workbench, examples, search and tests, prepared the documentation and exercised the local packaging tools. The model description above records Alex's account of the original project. New work and automated interface tests do not imply fresh personal playtesting by Alex.
+Alex specified the editor workflow, sharing rules, optional solver and separation of creator, computer and revalidated recordings. Codex implemented the integrated workbench, examples, search and tests, prepared the documentation and exercised the local packaging tools. The model description above records Alex's account of the original project. Alex personally playtested Deck Designer, confirmed that it worked and authorised preparation of the v1.1.0 draft. The platform and installer regression results are recorded separately in [Testing](docs/TESTING.md).
 
 The first question was whether an edited copy of Master Clock would still play like Master Clock. A template reads the actual room wiring. The tests then save, reload and replay each original layout, comparing every register at each tick. That made the existing game a precise test of the new representation.
 

@@ -61,7 +61,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           sha256sum --check SHA256SUMS
+          title=$(sed -n '1s/^# //p' RELEASE-NOTES.md)
+          [[ $title == "PUNCHCARD '66 $GITHUB_REF_NAME — "?* ]]
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --draft --title "PUNCHCARD '66 $GITHUB_REF_NAME" \
+            --verify-tag --draft --title "$title" \
             --notes-file RELEASE-NOTES.md SHA256SUMS ./*.zip ./*.exe ./*.deb ./*.tar.gz ./*.tar
+
+          # Read back the draft without executing anything from the packages.
+          api="repos/$GITHUB_REPOSITORY/releases"
+          gh api "$api" | jq -e --arg tag "$GITHUB_REF_NAME" '
+            map(select(.tag_name == $tag and .draft == true)) |
+            if length == 1 then .[0] else error("Expected one draft") end
+          ' > ../draft.json
+          jq -e --arg title "$title" --rawfile notes RELEASE-NOTES.md '
+            def normalise: gsub("\r\n"; "\n") | sub("\n+$"; "");
+            .name == $title and (.body | normalise) == ($notes | normalise)
+              and (.assets | length) == 10 and .published_at == null
+          ' ../draft.json
+          for file in SHA256SUMS *.zip *.exe *.deb *.tar.gz *.tar; do
+            id=$(jq -er --arg name "$file" '.assets[] | select(.name == $name and .state == "uploaded") | .id' ../draft.json)
+            [[ $id =~ ^[0-9]+$ ]]
+            gh api -H 'Accept: application/octet-stream' "$api/assets/$id" > ../download
+            cmp "$file" ../download
+            sha256sum "$file"
+          done
+          jq -r '"Verified draft \(.name) · \(.html_url)"' ../draft.json

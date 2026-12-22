@@ -68,6 +68,8 @@ During development a visible Mac session also exercised the title screen, keyboa
 
 ## Graphical checks for v1.1.0
 
+Alex personally tested Deck Designer and confirmed that it worked before authorising the release draft. This report concerns the editor. Platform-specific automation is described separately below.
+
 A separate visible Mac automation session selected Guided Build, placed tiles and a card, requested a computer route, paused playback, edited the title and saved through the toolbar. A window test also ran against the native bundle. The README editor images and GIF use actual frames from the automated controller. These checks do not establish human playability, physical mouse behaviour on every platform, native file chooser behaviour, audio quality or hardware frame rates.
 
 For personal testing try a trackpad drag, modifier shortcuts, free text, the file picker and drag-and-drop, a long shuttle puzzle, a mid-run rewind, an edited route and a mixed campaign with a skipped bay. Check display scaling, sound and a fresh launch with your own desktop environment.
