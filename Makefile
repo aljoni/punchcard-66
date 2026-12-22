@@ -14,12 +14,12 @@ SDL_LIBS ?= -L$(SDL_PREFIX)/lib -lSDL3
 endif
 MOD = -cpp $(PLATFORM) -Isrc -Ibuild -Jbuild
 CORE = src/address.f90 src/paper.f90 src/logic.f90 src/decks.f src/engine.f
-INC = src/cabinets.inc src/stock_screen.inc src/stock_controls.inc src/printshop.inc src/paper_format.inc src/handling.inc src/transport.inc src/machine.inc src/paint.inc src/survey.inc src/facilities.inc src/monitor.inc
+INC = src/console.inc src/typewriter.inc src/routing.inc src/cabinets.inc src/stock_screen.inc src/stock_controls.inc src/printshop.inc src/paper_format.inc src/handling.inc src/transport.inc src/machine.inc src/paint.inc src/survey.inc src/facilities.inc src/monitor.inc
 STORE = src/filesystem.f90 src/storage.f90
 GAME = $(CORE) $(STORE) src/glass.f90 src/monitors.f90 src/scanlines.f90 src/phosphor.f90 src/raster.f src/sprites.f src/synth.f src/panel.f90 \
        src/layout.f90 src/search.f90 src/recordings.f90 src/projects.f90 src/format.f90 \
-       src/library.f90 src/proofs.f90 src/editor.f90 src/patching.f90 src/navigation.f90 src/studio.f90 src/controls.f90 src/controller.f90 \
-       src/cabinet.f90 src/schematic.f90 src/playfield.f90 src/workstation.f90 src/lab.f90 src/display.f90
+       src/library.f90 src/proofs.f90 src/editor.f90 src/patching.f90 src/navigation.f90 src/studio.f90 src/bindings.f90 src/controls.f90 src/controller.f90 \
+       src/cabinet.f90 src/schematic.f90 src/playfield.f90 src/workstation.f90 src/lab.f90 src/display.f90 src/gamepads.f90 src/operator.f90
 SRC = $(GAME) src/dialogs.f90 src/sdl3.f90 src/cover.f90 src/social.f90 src/main.f90
 BIN = build/punchcard66$(if $(RES),.exe)
 DEBUG = -std=legacy -O1 -g -fcheck=all -ftrapv -ffpe-trap=invalid,zero,overflow
@@ -43,22 +43,19 @@ smoke: $(BIN)
 clean:
 	$(RM) -r build
 
-build/check: $(GAME) $(INC) tests/check.f90 build/demo.inc
-	mkdir -p build/test-modules
-	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/test-modules -Ibuild -Jbuild/test-modules $(GAME) tests/check.f90 -o $@ $(SDL_LIBS)
-build/world: $(GAME) $(INC) tests/world.f90 build/demo.inc
-	mkdir -p build/world-modules
-	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/world-modules -Ibuild -Jbuild/world-modules $(GAME) tests/world.f90 -o $@ $(SDL_LIBS)
-build/reset: $(GAME) $(INC) tests/reset.f90 build/demo.inc
-	mkdir -p build/reset-modules
-	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/reset-modules -Ibuild -Jbuild/reset-modules $(GAME) tests/reset.f90 -o $@ $(SDL_LIBS)
-build/paper: $(GAME) $(INC) tests/paper.f90 build/demo.inc
-	mkdir -p build/paper-modules
-	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/paper-modules -Ibuild -Jbuild/paper-modules $(GAME) tests/paper.f90 -o $@ $(SDL_LIBS)
-build/landings: $(GAME) $(INC) tests/landings.f90 build/demo.inc
-	mkdir -p build/landing-modules
-	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/landing-modules -Ibuild -Jbuild/landing-modules $(GAME) tests/landings.f90 -o $@ $(SDL_LIBS)
-test: build/landings build/paper build/optics build/check build/interchange build/designer build/solver build/logic build/world build/reset build/parity
+# Compile a single bounds-checked engine for all diagnostic executables.
+# Keep its module files separate from the optimised and pilot builds.
+CHECKS = check world reset paper landings interchange designer logic parity optics seat
+build/checked/.ready: Makefile $(GAME) src/sdl3.f90 $(INC) build/demo.inc
+	mkdir -p build/checked
+	cd build/checked && $(FC) $(DEBUG) -cpp $(PLATFORM) -I../../src -I.. -c $(addprefix ../../,$(GAME) src/sdl3.f90)
+	touch $@
+$(addprefix build/,$(CHECKS)): build/%: tests/%.f90 build/checked/.ready
+	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/checked -Ibuild -Jbuild/checked $< build/checked/*.o -o $@ $(SDL_LIBS)
+.PHONY: test-operator
+test-operator: build/seat
+	@d=$$(mktemp -d build/operator.XXXXXX) && cd "$$d" && ../seat
+test: test-operator build/landings build/paper build/optics build/check build/interchange build/designer build/solver build/logic build/world build/reset build/parity
 	./build/check
 	./build/interchange
 	./build/designer
@@ -141,13 +138,7 @@ test-storage: $(STORE) tests/storage.f90 | build
 	bash tests/storage.sh
 
 # Keep test modules separate so debug builds never reuse release objects.
-build/interchange: $(GAME) $(INC) tests/interchange.f90 build/demo.inc
-	mkdir -p build/format-modules
-	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/format-modules -Ibuild -Jbuild/format-modules $(GAME) tests/interchange.f90 -o $@ $(SDL_LIBS)
 
-build/designer: $(GAME) $(INC) tests/designer.f90 build/demo.inc
-	mkdir -p build/desk-modules
-	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/desk-modules -Ibuild -Jbuild/desk-modules $(GAME) tests/designer.f90 -o $@ $(SDL_LIBS)
 .PHONY: designer-art
 designer-art: build/designer
 	./build/designer --capture
@@ -164,9 +155,6 @@ benchmark: build/solver
 build/solver: $(GAME) $(INC) tests/solver.f90 build/demo.inc
 	mkdir -p build/solver-modules
 	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/solver-modules -Ibuild -Jbuild/solver-modules $(GAME) tests/solver.f90 -o $@ $(SDL_LIBS)
-build/logic: $(GAME) $(INC) tests/logic.f90 build/demo.inc
-	mkdir -p build/logic-modules
-	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/logic-modules -Ibuild -Jbuild/logic-modules $(GAME) tests/logic.f90 -o $@ $(SDL_LIBS)
 
 .PHONY: scale logic-art
 build/scale: $(GAME) $(INC) tests/scale.f90 build/demo.inc
@@ -199,16 +187,10 @@ world-art: build/world
 	  -vf "split[p][q];[p]palettegen=max_colors=192[pal];[q][pal]paletteuse=dither=none:diff_mode=rectangle" -loop 0 docs/tower.gif
 
 .PHONY: parity
-build/parity: $(GAME) $(INC) tests/parity.f90 build/demo.inc
-	mkdir -p build/parity-modules
-	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/parity-modules -Ibuild -Jbuild/parity-modules $(GAME) tests/parity.f90 -o $@ $(SDL_LIBS)
 parity: build/parity
 	./build/parity
 
 .PHONY: display-bench museum
-build/optics: $(GAME) $(INC) tests/optics.f90 build/demo.inc
-	mkdir -p build/optics-modules
-	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/optics-modules -Ibuild -Jbuild/optics-modules $(GAME) tests/optics.f90 -o $@ $(SDL_LIBS)
 
 build/photometer: $(GAME) $(INC) tests/photometer.f90 build/demo.inc
 	mkdir -p build/light-modules

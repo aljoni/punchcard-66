@@ -94,11 +94,11 @@ C     Linear mix, f is the second ink's coverage out of 256.
 C     Column masks for a bespoke five by seven character generator.
       subroutine stamp(x,y,str,n,c)
       implicit none
-      integer x,y,n,c,i,j,k,l,p,font(5,52)
+      integer x,y,n,c,i,j,k,l,p,font(5,57)
       character*(*) str
-      character*52 keys
+      character*57 keys
       data keys
-     1 /'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:/-+!?''<>[]=,*%'/
+     1 /'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:/-+!?''<>[]=,*%_()@#'/
       data ((font(i,j),i=1,5),j=1,13) /
      1 126,9,9,9,126,127,73,73,73,54,62,65,65,65,34,
      2 127,65,65,65,62,127,73,73,73,65,127,9,9,9,1,
@@ -123,6 +123,9 @@ C     Column masks for a bespoke five by seven character generator.
      4 0,65,34,20,8,0,127,65,65,0,0,65,65,127,0,
      5 20,20,20,20,20,0,64,48,0,0,20,8,62,8,20,
      6 99,19,8,100,99/
+      data ((font(i,j),i=1,5),j=53,57) /
+     1 64,64,64,64,64,0,28,34,65,0,0,65,34,28,0,
+     2 62,65,93,85,30,20,127,20,127,20/
       do 30 i=1,len_trim(str)
       k=ichar(str(i:i))
       if(k.ge.97.and.k.le.122) k=k-32

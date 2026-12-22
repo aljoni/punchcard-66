@@ -28,9 +28,9 @@
     call keycap(2006,250,34,24,'>',c,hgt=22)
     call panel_box(9,60,266,155,steelc,blue,deep)
     call lab_scene(lab_x,lab_y,clock60)
-    call keycap(2009,10,218,83,merge('DEMO   P','CHART  P',lab_pattern),teal,hgt=19)
-    call keycap(2011,95,218,83,'SPLIT  S',merge(gold,blue,lab_split>0),hgt=19)
-    call keycap(2010,180,218,94,'CLASSIC  C',merge(gold,blue,lab_compare),hgt=19)
+    call keycap(2009,10,218,83,merge('DEMO ','CHART',lab_pattern)//' '//cap(ctx_screen,7,6),teal,hgt=19)
+    call keycap(2011,95,218,83,'SPLIT '//cap(ctx_screen,13,6),merge(gold,blue,lab_split>0),hgt=19)
+    call keycap(2010,180,218,94,'CLASSIC '//cap(ctx_screen,8,6),merge(gold,blue,lab_compare),hgt=19)
     call keycap(2007,283,34,24,'<',teal,hgt=22)
     call keycap(2008,309,34,167,num(lab_page)//'/4   '//section(lab_page),slate,hgt=22)
     call keycap(2008,478,34,24,'>',teal,hgt=22)
@@ -66,6 +66,14 @@
     if(inside(283,218,219,19))note='RESTORE THE PRESET OR RESET ALL FOUR SCREENS. ESC CANCELS.'
     call box(0,241,512,1,blue)
     call stamp(11,247,note,1,ice)
+    if(adapted(ctx_screen))then
+       call stamp(11,264,cap(ctx_screen,9,5)//' '//cap(ctx_screen,10,5)//' PAGE   '//cap(ctx_screen,11,6)//&
+            ' PROFILE   '//cap(ctx_screen,12,4)//' LINK',1,paper)
+       call stamp(11,276,cap(ctx_screen,13,5)//' SPLIT    HOLD VIEW + MENU FOR CLASSIC',1,frost)
+       call keycap(1602,304,260,91,cap(ctx_screen,6,7)//' CANCEL',blue,hgt=23)
+       call keycap(1601,398,260,104,cap(ctx_screen,5,8)//' APPLY',orange,hgt=23)
+       return
+    endif
     call stamp(11,264,'ARROWS  ADJUST   PG UP/DN  PAGE   TAB  SCREEN',1,paper)
     call stamp(11,276,'L  LINK   R  PRESET RESET   F12  SAFE CLASSIC',1,frost)
     call keycap(1602,304,260,91,'ESC CANCEL',blue,hgt=23)

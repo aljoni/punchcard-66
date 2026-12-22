@@ -70,7 +70,7 @@
     if(f==0)then
        call center(372,73,'AWAY FROM MACHINERY',1,gold)
        call center(372,96,'CARRY PAPER TO A READER OR PUNCH.',1,milk)
-       call center(372,110,'STAND BESIDE IT AND PRESS B.',1,ice)
+       call center(372,110,'MOVE CLOSE AND OPEN PAPER.',1,ice)
        call center(372,151,'YOU CAN STILL INSPECT YOUR BAG.',1,mint)
     else
        k=rack%c(f)%k
@@ -238,7 +238,7 @@
       call keycap(44,292,202,22,'<',blue,'PAGE LEFT',18)
       call keycap(37,316,202,51,num(hole_zoom)//'X',teal,'Z / CHANGE MAGNIFICATION',18)
       call keycap(45,369,202,22,'>',blue,'PAGE RIGHT',18)
-      call keycap(49,394,202,107,'SPACE  PUNCH',orange,'PUNCH AT CURSOR',18)
+      call keycap(49,394,202,107,cap(ctx_punch,5,8)//' PUNCH',orange,'PUNCH AT CURSOR',18)
       if(card)then
          call keycap(42,11,223,23,'<',blue,'PREVIOUS CARD',18)
          call keycap(35,36,223,65,'NO '//num(card_no),teal,'GO TO CARD NUMBER / FIRST FEEDS FIRST',18)
@@ -352,7 +352,7 @@
     if(freight%bin(target_bin)%n>0)call keycap(3,170,9,102,'KEYPUNCH',merge(orange,blue,paper_page==2),hgt=18)
     if(feed_unit>0)call keycap(4,274,9,69,'PINS',merge(orange,blue,paper_page==3),hgt=18)
     call keycap(52,345,9,50,'HELP',teal,hgt=18)
-    call keycap(55,397,9,101,'B  RETURN',rust,hgt=18)
+    call keycap(55,397,9,101,'RETURN',rust,hgt=18)
     select case(paper_page)
     case(1)
        call stock_bench
@@ -379,6 +379,12 @@
        msg='TAB AND ENTER OPERATE ALL BUTTONS. ESC RETURNS TO BAG.'
     end select
     if(tooltip/='')msg=tooltip
+    if(pad_hints())then
+       if(paper_page==1.and.tooltip=='')msg='LB RB POCKET   '//cue(ctx_nav,10)//' PUNCH   TRIGGERS CYCLE'
+       if(paper_page==2.and..not.panel_mode)msg=cap(ctx_punch,5,8)//' PUNCH  '//cap(ctx_punch,7,8)//&
+          ' TOOLS  '//cap(ctx_punch,13,8)//' ZOOM   LT RT ENDS'
+       if(paper_page==2.and.panel_mode)msg=cue(ctx_nav,10)//' RETURN TO CARD    TRIGGERS CYCLE'
+    endif
     if(paper_message/='')msg=paper_message
     call box(8,264,496,16,ink)
     call center(256,269,msg,1,ice)

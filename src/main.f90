@@ -5,7 +5,7 @@ program punchcard
   use social_preview, only: print_cover
   use display
   use desktop_input
-  use controller
+  use operator_station
   implicit none
   type(c_ptr) :: window,renderer,texture,stream
   type(audio_spec),target :: spec
@@ -80,6 +80,7 @@ program punchcard
      if(.not.change_window())call safe_window
   endif
   call update_display
+  if(.not.smoke)call station_start
   stream=c_null_ptr
   if(SDL_InitSubSystem(16)) then
      spec=audio_spec(int(z'8010'),1,48000)
@@ -102,6 +103,12 @@ program punchcard
         select case(words(1))
         case(256,close_request)
            call request_close
+        case(1541,1542,1619:1621)
+           if(.not.smoke)call pad_event(words(1),words(5),0)
+        case(1617)
+           if(.not.smoke)call pad_event(words(1),words(5),iand(words(6),255))
+        case(focus_lost-1)
+           input_blur=.false.
         case(1024:1027)
            call mouse_event(renderer,event)
         case(771)
@@ -112,14 +119,16 @@ program punchcard
            call dialog_event(event)
         case(focus_lost)
            lab_drag=.false.;call cut_video
-           if(.not.smoke.and..not.settings_open) call focus_pause
+           if(.not.smoke)then
+              input_blur=.true.;call lose_operator
+           endif
         case(key_down,key_up)
            key=words(7)
            if(key<1.or.key>511) cycle
            ! SDL keyboard timestamps and GetTicksNS share the monotonic clock.
            meter=event(2)
            if(meter<=0)meter=SDL_GetTicksNS()
-           call key_event(key,words(1)==key_down,ibits(words(10),8,8)/=0,meter)
+           call physical_key(key,words(1)==key_down,ibits(words(10),8,8)/=0,meter)
            if(words(1)==key_down) then
               ! Snapshot modifiers on the event even for a very short chord.
               if(iand(words(9),int(z'0CC0'))/=0) hit(224)=.true.
@@ -149,7 +158,11 @@ program punchcard
         if(smoke.and..not.desk_smoke)then
            call step_game(steps*step)
         else
-           call step_game(now)
+           if(smoke)then
+              call step_game(now)
+           else
+              call station_tick(now)
+           endif
         endif
         sample_tick=int(min(99999999_8,(SDL_GetTicksNS()-meter)/1000))
         if(sound>0) pending=sound
@@ -172,7 +185,7 @@ program punchcard
      call dialog_tick(window)
      call update_display
      meter=SDL_GetTicksNS()
-     call paint
+     call paint_station
      if(fx_active)then
         call monitor_frame
      else
@@ -197,6 +210,7 @@ program punchcard
   call SDL_DestroyRenderer(renderer)
   call SDL_DestroyWindow(window)
   call fx_release
+  if(.not.smoke)call station_end
   call SDL_Quit()
 contains
   subroutine monitor

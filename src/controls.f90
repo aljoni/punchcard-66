@@ -1,6 +1,7 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module studio_controls
   use studio
+  use bindings
   implicit none
   ! Physical SDL scancodes. Edge pulses survive until a simulation tick.
   logical :: held(0:511)=.false.,hit(0:511)=.false.
@@ -127,6 +128,8 @@ contains
        screen_request=1
     case(1602)
        settings_open=.false.; nports=0
+    case(1606)
+       input_requested=.true.
     case(1605)
        call enter_lab(area_now());nports=0
     case(1603)

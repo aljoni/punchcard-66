@@ -12,7 +12,7 @@ contains
        call soft(x,y,w,17,orange)
        call stamp(x+8,y+5,'>',1,ink)
        call stamp(x+23,y+5,txt,1,ink)
-       call stamp(x+w-39,y+5,'ENTER',1,ink)
+       call stamp(x+w-58,y+5,cap(ctx_nav,5,8),1,ink)
     else
        call stamp(x+23,y+5,txt,1,paper)
     endif
@@ -68,6 +68,14 @@ contains
     call option(20,236,277,5,'OPERATOR GUIDE')
     call option(20,252,277,6,'SHUT DOWN')
     call box(308,238,204,50,ink)
+    if(pad_hints())then
+       call keycap(1900,314,240,191,cap(ctx_nav,11,8)//'  PAPER PROGRAMMING',orange,hgt=21)
+       call keycap(works,314,263,99,cap(ctx_nav,10,8)//' LOGIC',gold,hgt=20)
+       call keycap(1600,416,263,89,cap(ctx_nav,9,5)//' SETTINGS',teal,hgt=20)
+       call box(0,274,302,14,ink)
+       call stamp(20,277,'MOVE / SELECT   '//cap(ctx_nav,12,7)//' GUIDE   LB SOUND',1,mint)
+       return
+    endif
     call keycap(1900,314,240,191,'B  PAPER PROGRAMMING',orange,'EIGHT BAYS WITH CARDS AND TAPE',21)
     call keycap(works,314,263,99,'L LOGIC WORKS',gold,'PLAY EIGHT NEW BAYS',20)
     call keycap(1600,416,263,89,'F2 SETTINGS',teal,'DISPLAY AND SCALING',20)
@@ -91,7 +99,7 @@ contains
     call stud(473,38,brown)
     call box(39,239,433,1,blue)
     call region(820,33,243,95,20)
-    call stamp(41,250,'ESC   BACK',1,frost)
+    call stamp(41,250,cap(ctx_nav,6,8)//' BACK',1,frost)
   end subroutine
   subroutine index_screen
     integer i,x,y,c
@@ -112,7 +120,7 @@ contains
     enddo
     call stamp(41,219,label,1,milk)
     call stamp(343,219,'TUBES   '//two(sum(bottles))//' / 12',1,gold)
-    call stamp(306,250,'ARROWS   PICK    ENTER   RUN',1,mint)
+    call stamp(306,250,'PICK   '//cue(ctx_nav,5)//' RUN',1,mint)
   end subroutine
   subroutine guide_screen
     integer i,y
@@ -129,16 +137,39 @@ contains
     character(12),parameter :: keys(8)=[character(12) :: 'SPACE / W','E / X','PUSH','RELAYS','Z','H','R','TUBES']
     call racks(clock60,2)
     call banner('OPERATOR GUIDE')
+    if(adapted(ctx_play))then
+       call stamp(41,65,'28 BAYS    '//cap(ctx_play,5,8)//' PAPER    '//cap(ctx_play,7,8)//' PAUSE    '//&
+            cap(ctx_play,12,8)//' SOUND',1,mint)
+    else
     call stamp(41,65,'28 BAYS   B FOR PAPER PROGRAMMING AND YOUR BAG   F5 TESTS YOUR BAY.',1,mint)
+    endif
     do i=1,8
        y=83+19*(i-1)
        call soft(41,y,85,15,slate)
-       call center(83,y+4,keys(i),1,peach)
+       line_text=keys(i)
+       if(adapted(ctx_play))then
+          select case(i)
+          case(1)
+             line_text=cue(ctx_play,3)
+          case(2)
+             line_text=cue(ctx_play,4)
+          case(5:7)
+             line_text=cue(ctx_play,merge(i+1,10,i==5))
+             if(i==6)line_text=cue(ctx_play,9)
+          end select
+       endif
+       call center(83,y+4,trim(short(line_text,12)),1,peach)
        line_text=instructions(i)
        if(fx_mono)then
           if(i==2)line_text='THE CARD POWERS A. SWAP A / B IN MIDAIR.'
           if(i==3)line_text='PUSH CORES ONTO SOCKETS MARKED WITH AN ARROW.'
           if(i==4)line_text='TOUCH ALL LIGHTNING RELAYS TO DISABLE BEAMS.'
+       endif
+       if(adapted(ctx_play))then
+          if(i==1)line_text='MOVE LEFT OR RIGHT. HOLD JUMP FOR HEIGHT.'
+          if(i==5.and.tuning(14)>0)line_text='TAP TO REWIND. TAP AGAIN TO RESUME.'
+          if(i==6)line_text='WATCH A SOLUTION. BACK RETURNS TO YOUR RUN.'
+          if(i==7)line_text='HOLD 0.75 SECONDS TO RESTART THIS BAY.'
        endif
        call stamp(139,y+4,line_text,1,milk)
     enddo
@@ -160,7 +191,11 @@ contains
     call option(142,170,228,4,'WATCH SOLUTION')
     call option(142,190,228,5,merge('LEAVE BAY   ','TITLE SCREEN',custom))
     if(custom.and.job%collection.and..not.testing) then
-       call keycap(skip_bay,142,211,228,'K   SKIP BAY / NO CREDIT',rust,hgt=19)
+       call keycap(skip_bay,142,211,228,merge(short(cue(ctx_nav,11),8),'K       ',pad_hints())//' SKIP BAY / NO CREDIT',rust,hgt=19)
+       return
+    endif
+    if(pad_hints())then
+       call center(256,219,cap(ctx_nav,6,8)//' RESUME    '//cap(ctx_nav,9,8)//' SETTINGS',1,mint)
        return
     endif
     call center(256,219,merge('M   SOUND ON ','M   SOUND OFF',mute==0),1,frost)
@@ -177,9 +212,13 @@ contains
     call valve(202,161)
     call stamp(217,158,merge('TUBE SECURED','TUBE MISSED ',tube==1),1,brown)
     call box(106,190,300,29,ink)
+    if(pad_hints())then
+       call center(256,201,cap(ctx_nav,5,8)//' NEXT   '//cap(ctx_nav,10,8)//' RETRY   '//cap(ctx_nav,6,8)//' MENU',1,mint)
+    else
     call stamp(118,201,merge('ENTER   NEXT BAY','ENTER   FINALE  ',room<nroom),1,mint)
     call stamp(241,201,'R   RETRY',1,paper)
     call stamp(322,201,'ESC   MENU',1,paper)
+    endif
     if(failed_save) call center(256,236,'PROGRESS COULD NOT BE SAVED',1,peach)
   end subroutine
   subroutine finale
@@ -229,8 +268,14 @@ contains
     call racks(clock60,2)
     call panel_box(25,12,462,262,steelc,deep,ink)
     call box(28,15,456,33,paper)
-    call stamp(41,25,'DISPLAY SETTINGS',2,ink)
+    call stamp(41,25,'SETTINGS',2,ink)
+    if(pad_hints())then
+       call keycap(1606,155,20,145,cap(ctx_nav,10,8)//' INPUT',teal,hgt=24)
+       call keycap(1605,307,20,166,cap(ctx_nav,11,8)//' DISPLAY LAB',orange,hgt=24)
+    else
+    call keycap(1606,155,20,145,'F4  INPUT',teal,hgt=24)
     call keycap(1605,307,20,166,'F3  VISUAL EFFECTS',orange,hgt=24)
+    endif
     value=[modes(proposal(1)),preset(proposal(2)),preset(proposal(3)),preset(proposal(4)),&
          ui(proposal(5)),ratio(proposal(6))]
     do i=1,6
@@ -242,7 +287,11 @@ contains
        call keycap(1620+i,265,y,175,value(i),deep,hgt=21)
        call keycap(1620+i,442,y,32,'>',c,hgt=21)
     enddo
-    call center(256,206,display_note,1,ice)
+    if(pad_hints().and.index(display_note,'ARROWS')==1)then
+       call center(256,206,'ADJUST    '//cap(ctx_nav,5,8)//' APPLY   '//cap(ctx_nav,6,8)//' CANCEL   LB AUTO',1,mint)
+    else
+       call center(256,206,display_note,1,ice)
+    endif
     call keycap(1603,38,225,128,'AUTO SETUP',teal,hgt=29)
     call keycap(1602,171,225,119,'CANCEL',blue,hgt=29)
     call keycap(1601,295,225,179,'APPLY AND PREVIEW',mint,hgt=29)
@@ -252,7 +301,7 @@ contains
     ! Replace the hint line only. Keep the robot and rewind gauge visible.
     x=(sw-512)/2; y=sh-15
     call box(0,y-6,sw,20,ink)
-    call stamp(x+11,y,'HOLD R TO RESET',1,peach)
+    call stamp(x+11,y,'HOLD '//cap(merge(ctx_bench,ctx_play,live),merge(17,10,live),4)//' RESET',1,peach)
     call frame(x+111,y-2,274,11,steelc)
     call box(x+113,y,270,7,slate)
     call box(x+113,y,max(1,270*reset_percent/100),7,orange)

@@ -1,6 +1,7 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module desktop_input
   use iso_c_binding
+  use operator_station,only: operator_pointer,typing_pad,edit_letters,typed_exchange,show_commands,panel_page
   use studio_controls
   implicit none
   private
@@ -122,10 +123,11 @@ contains
     endif
     select case(words(1))
     case(1024)
-       call point_mouse(floor(x),floor(y),0,0,0)
+       call operator_pointer(floor(x),floor(y),0,0,0,event(2))
     case(1025,1026)
-       call point_mouse(floor(x),floor(y),ibits(words(7),0,8),merge(1,-1,words(1)==1025),ibits(words(7),16,8))
+       call operator_pointer(floor(x),floor(y),ibits(words(7),0,8),merge(1,-1,words(1)==1025),ibits(words(7),16,8),event(2))
     case(1027)
+       if(typing_pad.or.show_commands.or.panel_page>0)return
        d=nint(xy(8))
        if(words(9)==1) d=-d
        call wheel(max(-3,min(3,d)))
@@ -135,7 +137,11 @@ contains
     integer(c_int64_t) addr
     type(c_ptr) p
     p=transfer(addr,p)
-    if(paper_field/=0)then
+    if(typing_pad)then
+       call edit_letters(string_of(p))
+    else if(panel_page>0)then
+       return
+    else if(paper_field/=0)then
        call paper_input(string_of(p))
     else if(map_typing)then
        call map_text(string_of(p),.false.)
@@ -198,15 +204,15 @@ contains
        if(.not.ok) call tell('CANNOT OPEN SYSTEM TEXT VIEW')
        details_message=''; held=.false.; hit=.false.
     endif
-    if((typing.or.map_typing.or.paper_field/=0).neqv.text_on) then
-       if(typing.or.map_typing.or.paper_field/=0) then
+    if((typing.or.map_typing.or.paper_field/=0.or.typing_pad).neqv.text_on) then
+       if(typing.or.map_typing.or.paper_field/=0.or.typing_pad) then
           ok=enable(window)
        else
           ok=disable(window)
        endif
-       text_on=typing.or.map_typing.or.paper_field/=0
+       text_on=typing.or.map_typing.or.paper_field/=0.or.typing_pad
     endif
-    if(dialog==0.or.waiting) return
+    if(dialog==0.or.waiting.or.typed_exchange) return
     waiting=.true.; held=.false.; hit=.false.
     if(dialog==1) then
        call choose(c_funloc(picked),c_null_ptr,window,c_null_ptr,0,c_null_ptr,.false._c_bool)

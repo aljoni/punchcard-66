@@ -44,6 +44,10 @@ contains
        if(job%bays(i)%found==1) call valve(372,y+10)
        call keycap(1400+i,399,y,90,'EDIT COPY',blue,'OPEN A COPY IN DECK DESIGNER',21)
     enddo
+    if(pad_hints())then
+       call footer(cue(ctx_nav,5)//' SELECT   TRIGGERS CYCLE    '//cue(ctx_play,5)//' PAPER IN PLAY')
+       return
+    endif
     call footer('B PAPER   E SWITCH   L WIRING   Z REWIND   H SOLUTION')
   end subroutine
   subroutine parts_drawer
@@ -95,7 +99,7 @@ contains
     call keycap(probe_key,403,136,99,'ANALYSER',merge(mint,blue,analysing),'CLICK A PIN TO ADD ITS TRACE')
     call keycap(clear_trace,403,154,99,'CLEAR TRACES',slate)
     call keycap(cycle_layer,403,172,99,layers(layer),blue,'L / CHANGE WIRING VIEW')
-    call keycap(sim_edit,403,191,99,'F5   EDIT',gold,hgt=21)
+    call keycap(sim_edit,403,191,99,'EDIT',gold,hgt=21)
     dock_x=0; dock_y=extra_y
     if(extra_y>=130)then
        dock_x=extra_x; dock_y=0
@@ -262,7 +266,7 @@ contains
     call extra_tools
     call stamp(8,8,merge('WORKBENCH  ','LOGIC WORKS',board%wiring%bench),1,ink)
     if(allocated(freight%bin))then
-       call keycap(1902,90,4,88,'B  PAPER',teal,'STOCK, PUNCHING, MACHINE PINS AND CHUTES')
+       call keycap(1902,90,4,88,'PAPER',teal,'STOCK, PUNCHING, MACHINE PINS AND CHUTES')
     else
        call stamp(89,8,short(board%info%name,15),1,brown)
     endif
@@ -274,12 +278,12 @@ contains
     call keycap(scroll_left,46,26,16,'<',slate); call keycap(scroll_right,64,26,16,'>',slate)
     call keycap(scroll_up,82,26,19,'UP',slate); call keycap(scroll_down,103,26,19,'DN',slate)
     if(live) then
-       call stamp(254,8,'LIVE   CLICK SWITCHES    P PAUSE',1,ink)
+       call stamp(254,8,'LIVE   '//cap(ctx_bench,12,7)//' PAUSE',1,ink)
        call keycap(statistics,455,4,49,'STATS',brown)
        if(fx_mono)then
-          call stamp(132,30,'CLICK PIN TO TRACE  /  SOLID OUT   HOLLOW IN',1,mint)
+          call stamp(132,30,'TRACE A PIN    /    SOLID OUT   HOLLOW IN',1,mint)
        else
-          call stamp(132,30,'CLICK PIN TO TRACE  /  GOLD OUT   BLUE IN',1,mint)
+          call stamp(132,30,'TRACE A PIN    /    GOLD OUT   BLUE IN',1,mint)
        endif
        dock_x=extra_x
        call live_console

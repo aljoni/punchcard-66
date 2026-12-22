@@ -379,7 +379,7 @@ contains
     call dial(5,277,222,107,'WALL '//two(board%style))
     i=findloc(marks,.true.,dim=1)
     if(i==0) then
-       call stamp(13,247,'SELECT A PART TO CHANGE IT   /   RIGHT CLICK ERASES',1,frost)
+       call stamp(13,247,'SELECT A PART TO CHANGE IT   /   ERASE REMOVES IT',1,frost)
     else
        associate(p=>board%obj(i))
          k=p%k
@@ -576,6 +576,10 @@ contains
        call bot(375,154,3,1,0,clock60,mint)
        call center(373,177,'DROP A BAY, DECK OR RUN',1,milk)
        call keycap(lesson,285,193,175,'GUIDED BUILD',orange,hgt=22)
+    endif
+    if(pad_hints())then
+       call stamp(20,262,'LB RB BROWSE   '//cue(ctx_nav,10)//' PLAY   '//cue(ctx_nav,11)//' EDIT   TRIGGERS CYCLE',1,mint)
+       return
     endif
     call stamp(20,262,'UP / DOWN BROWSE    ENTER PLAY    LEFT / RIGHT PREVIEW',1,frost)
     call keycap(lab_menu,379,257,111,'WORKBENCH',gold)
@@ -811,8 +815,8 @@ contains
        nports=0
        call panel_box(61,92,390,103,milk,deep,ink)
        call center(256,117,prompt,1,milk)
-       call keycap(cancel,87,150,155,'ESC   CANCEL',teal,hgt=24)
-       call keycap(apply,271,150,155,'Y   CONFIRM',rust,hgt=24)
+       call keycap(cancel,87,150,155,'CANCEL',teal,hgt=24)
+       call keycap(apply,271,150,155,'CONFIRM',rust,hgt=24)
     else if(export_alert) then
        call export_notice
     else if(toast_ticks>0.and..not.(atlas_open.and.view==workbench)) then

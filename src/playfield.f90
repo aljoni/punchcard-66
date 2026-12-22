@@ -1,6 +1,7 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
 module playfield
   use schematic
+  use bindings
   use recordings,only:station,film_ops,film_count,film
   implicit none
 contains
@@ -250,7 +251,7 @@ contains
     call valve(306,12)
     call stamp(318,9,merge('1/1','0/1',tube==1),1,merge(lemon,frost,tube==1))
     call stamp(358,9,watch(merge(ticks,elapsed,replay>0)),1,paper)
-    call stamp(445,9,'ESC PAUSE',1,frost)
+    call stamp(434,9,cap(ctx_play,7,6)//' PAUSE',1,frost)
     call box(0,259,512,29,ink)
     call box(0,260,512,1,blue)
     msg=hint
@@ -268,7 +269,7 @@ contains
        msg='COLLECT THE KEY CARD AND OPEN OUT'
        if(allocated(freight%bin))then
           call box(439,3,73,20,teal)
-          call center(475,9,'B  PAPER',1,milk)
+          call center(475,9,cap(ctx_play,5,5)//' PAPER',1,milk)
        endif
        if(ready()) msg='CIRCUIT LIVE   REACH THE GREEN EXIT'
        if(rack%n>0) then
@@ -287,15 +288,36 @@ contains
        if(ticks-station%state(21)<90)msg='CHECKPOINT STORED   Z REWINDS TO THIS FLAG'
        if(dead/=0)msg='SIGNAL LOST    RETURNING TO CHECKPOINT'
     endif
+    if(adapted(ctx_play).and.dead==0.and.rewinding==0)then
+       if(room==1.and..not.custom)msg=cap(ctx_play,3,8)//' JUMP   '//cap(ctx_play,4,8)//' SWAP   '//cap(ctx_play,6,8)//' REWIND'
+       if(room==2.and.phase/=0.and..not.custom)msg='LAND ON TOP   '//cap(ctx_play,4,8)//' SWAPS A / B'
+       if(room==6.and.phase/=0.and..not.custom)msg='RIDE UP   '//cap(ctx_play,4,8)//' SWAP AFTER YOU JUMP'
+       if(index(msg,'E   OPERATE')>0.or.index(msg,'E SWITCH')>0)msg=cap(ctx_play,4,8)//' OPERATE   '//&
+            cap(ctx_play,8,8)//' VIEW    '//cap(ctx_play,6,8)//' REWIND'
+       if(index(msg,'B ').eq.1.or.index(msg,'PRESS B')>0)msg=cap(ctx_play,5,8)//' PAPER / INVENTORY'
+       if(testing)msg=cap(ctx_play,11,8)//' EDIT   '//cap(ctx_play,6,8)//' REWIND'
+       if(index(msg,'CHECKPOINT STORED')==1)msg='CHECKPOINT STORED   '//cap(ctx_play,6,8)//' REWIND'
+    endif
     call stamp(10,271,screen_hint(msg),1,merge(peach,paper,dead/=0))
-    call stamp(358,271,'HOLD R RESET',1,frost)
-    call stamp(435,271,'H SOLUTION',1,frost)
+    if(adapted(ctx_play))then
+       call box(350,264,162,21,ink)
+       call stamp(354,271,cap(ctx_play,10,6)//' HOLD',1,frost)
+       call stamp(429,271,cap(ctx_play,9,7)//' WATCH',1,mint)
+    else
+       call stamp(358,271,'HOLD R RESET',1,frost)
+       call stamp(435,271,'H SOLUTION',1,frost)
+    endif
     if(custom.and..not.has_prize) call box(296,1,55,24,ink)
     if(watching) then
        call box(0,263,512,24,ink)
        call stamp(9,271,merge('PAUSED  ','PLAYBACK',freeze),1,gold)
        call stamp(62,271,merge('0.5X',two(speed)//'X ',speed==0),1,ice)
+       if(adapted(ctx_film))then
+          call stamp(97,271,cap(ctx_film,3,6)//' PAUSE  '//cap(ctx_film,7,6)//' STEP  '//cap(ctx_film,5,6)//&
+               ' KEYS  '//cap(ctx_film,6,6)//' RETRY  '//cap(ctx_film,4,6)//' BACK',1,mint)
+       else
        call stamp(97,271,'SPACE PAUSE  ARROWS SPEED  . STEP  I KEYS  R RESTART  ESC BACK',1,mint)
+       endif
        if(computer_film.or.failed_film.or.show_input) then
           call box(0,0,512,26,ink)
           call stamp(9,9,merge('COMPUTER SOLUTION','RECORDED PLAYBACK',computer_film),1,gold)
@@ -340,7 +362,7 @@ contains
        call stamp(131,271,'RIGHT',1,merge(milk,blue,mod(walkmask,4)==2))
        call stamp(184,271,'JUMP',1,merge(milk,blue,btest(walkmask,2)))
        call stamp(227,271,'SWAP',1,merge(orange,blue,trail>0))
-       call stamp(348,271,'H / ESC   BACK TO YOUR RUN',1,mint)
+       call stamp(348,271,cap(ctx_film,4,7)//' BACK TO YOUR RUN',1,mint)
     endif
     if(replay==0) call box(0,258,512*available/size(tape,2),2,sky)
   end subroutine
