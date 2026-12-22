@@ -113,7 +113,7 @@ if [ -f "/v130/$name.deb" ]; then
         amd64) sha=11b370524208e8a2918ea17a083fbf399cb62407a0e4f1190c264a220ef700a8 ;;
         arm64) sha=215377e4690bc20ed5d90d8476dd6273eadde13d256f56d5e820b7550f8056fe ;;
     esac
-    echo "$sha  /v120/$name.deb" | sha256sum -c -
+    echo "$sha  /v130/$name.deb" | sha256sum -c -
     dpkg -i "/v130/$name.deb"
     touch /opt/punchcard-66/portable.flag
     mkdir -p "$profile/decks"
@@ -153,9 +153,9 @@ if [ -f "/v120/$name.deb" ]; then
     echo 'PASS Debian 1.2.0 upgrade and removal'
 fi
 for f in campaign.sav settings.cfg; do cmp "build/controller-profile/$f" "$profile/$f"; done
-cp "/tmp/$name.deb" "/tmp/$name.tar.gz" /out/
 if [ -f "/v130/$name.deb" ]; then
     cmp tests/v130/facilities.p66deck.txt "$profile/decks/facilities.p66deck"
     cmp tests/v130/display.cfg.txt "$profile/display.cfg"
     echo 'PASS Debian 1.3.0 display, extended deck and recording retention'
 fi
+cp "/tmp/$name.deb" "/tmp/$name.tar.gz" /out/

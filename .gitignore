@@ -33,6 +33,9 @@ userdata/
 *.p66deck
 *.p66run
 settings.cfg
+display.cfg
+phosphor.cfg
+phosphor.cfg.bak
 migration.done
 .env
 .env.*
