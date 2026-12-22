@@ -89,7 +89,7 @@ art: build/prints build/reel
 app: $(BIN) build/Punchcard.icns
 	FC="$(FC)" SDL_PREFIX="$(SDL_PREFIX)" sh packaging/bundle.sh
 count:
-	wc -l src/*.f src/*.inc src/*.f90 tests/*.f90 tools/*.f90 Makefile tests/*.sh packaging/*.sh packaging/windows/*.ps1 packaging/windows/*.sh packaging/windows/*.rc packaging/windows/*.nsi packaging/*.Dockerfile packaging/*.plist packaging/*.desktop .github/workflows/*.yml
+	wc -l src/*.f src/*.inc src/*.f90 tests/*.f90 tools/*.f90 tools/*.sh Makefile tests/*.sh packaging/*.sh packaging/windows/*.ps1 packaging/windows/*.sh packaging/windows/*.rc packaging/windows/*.nsi packaging/*.Dockerfile packaging/*.plist packaging/*.desktop .github/workflows/*.yml
 
 .PHONY: preview
 build/reel: $(GAME) $(INC) tools/reel.f90 build/demo.inc

@@ -58,6 +58,12 @@ program museum
   call gallery('district')
   call action(sim_edit)
   config=default_screen;call surface(.false.,ok)
+  call action(1210);zoom=24;call go_xy(22,8);call action(run_test)
+  do j=1,315
+     call step_game
+  enddo
+  call gallery('hex')
+  call action(sim_edit)
   if(arg=='still')stop
   do i=1,11
      call select_set
