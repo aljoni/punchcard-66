@@ -229,6 +229,15 @@ contains
       call back(5)
       call verify(all(bits==old).and.freight%bin(7)%n==0.and.freight%bin(10)%n==0,'all device state restored')
       call verify(holes(freight%bin(2),1,1)==1.and.holes(freight%bin(5),1,1)==2,'rewind physical ownership')
+      r%c(1)%arg=3600
+      call install_layout(plan);call begin_tape
+      do j=1,2048
+         call advance(1,d)
+      enddo
+      old=bits
+      call verify(btest(old(1),63),'phase reaches high bit')
+      call advance(1,d);call back(1)
+      call verify(all(bits==old),'full word restoration')
       r%l(1)%op=3
       call verify(.not.safe_patch(r,32),'invalid diversion')
       r%l(1)%op=1;r%c(3)%k=g_punch
@@ -340,7 +349,13 @@ contains
     call verify(holes(board%wiring%stock(1)%parcel,1,1)==2049,'undo correction')
     call paper_action(54)
     call verify(holes(board%wiring%stock(1)%parcel,1,1)==2048,'redo correction')
-    call paper_action(3);call paper_action(28)
+    call paper_action(3)
+    i=level_undo
+    call point_mouse(58,75,1,1,1);call point_mouse(63,75,0,0,0);call point_mouse(63,75,1,-1,1)
+    call verify(level_undo==i+1.and.btest(holes(board%wiring%stock(1)%parcel,1,2),0),'single brush transaction')
+    call paper_action(53)
+    call verify(paper_page==2.and.hole_col==2,'undo retains view')
+    hole_col=1;call paper_action(28)
     call verify(target_bin>freight%base,'copy in pocket')
     call paper_action(41);call paper_input('COPY');call submit_paper
     call paper_action(49)

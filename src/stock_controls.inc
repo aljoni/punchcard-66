@@ -53,7 +53,7 @@
     if(feed_unit==0)paper_tray=.false.
     target_bin=merge(3*feed_unit-3+tray_no,freight%base+bag_no,paper_tray)
     if(paper_tray.and.tray_no==2)hole_col=position_of(bits(feed_unit))
-    if(freight%bin(target_bin)%n==0)paper_page=1
+    if(freight%bin(target_bin)%n==0.and.paper_page==2)paper_page=1
     call clamp_stock
   end subroutine
   subroutine clamp_stock
@@ -116,11 +116,26 @@
     editor_sound=merge(clack,20,ok)
     if(ok)strike=9
   end function
+  ! A creative brush stroke costs one editor snapshot. Gameplay records
+  ! each actual removal separately and never offers a correction tool.
+  subroutine lift_pen
+    draw_tool=0
+    if(.not.pen_dirty)return
+    pen_dirty=.false.;call mount_stock
+  end subroutine
   subroutine hit_stock(erase)
     logical erase,ok
     integer n
     n=holes(freight%bin(target_bin),card_no,hole_col)
     if(btest(n,hole_row-1).neqv.erase)return
+    if(draw_tool/=0.and.in_shop())then
+       if(.not.pen_dirty)call edit_begin
+       ok=perforate(target_bin,card_no,hole_col,2**(hole_row-1),erase)
+       if(ok)then
+          pen_dirty=.true.;editor_sound=13;strike=9;paper_message=''
+       endif
+       return
+    endif
     ok=transact(handling(merge(op_remove,op_hole,erase),target_bin,target_bin,card_no,hole_col,2**(hole_row-1)))
     if(.not.ok.and..not.in_shop())paper_message='PUNCH IN YOUR BAG AT A KEYPUNCH. HOLES ARE PERMANENT.'
   end subroutine
@@ -243,6 +258,7 @@
     endif
   end subroutine
   subroutine close_stock
+    call lift_pen
     paper_open=.false.;paper_field=0;draw_tool=0;focus=0;nports=0
     if(part_no==-3)then
        anchor=0;part_no=0
@@ -255,6 +271,7 @@
     logical ok,card,confirming
     type(bundle) parcel
     if(dialog/=0.or..not.paper_open)return
+    call lift_pen
     if(paper_field/=0)then
        if(id==97)call submit_paper
        if(id==98)paper_field=0
@@ -429,6 +446,13 @@
   subroutine paper_keys
     integer t,k
     strike=max(0,strike-1)
+    if(in_shop().and.dirty.and..not.pen_dirty)then
+       since_save=since_save+1
+       if(since_save>=1800)then
+          if(.not.save_job(.false.,.true.))paper_message='AUTOSAVE UNAVAILABLE / EXPORT A COPY'
+          since_save=0
+       endif
+    endif
     if(paper_field/=0)then
        if(hit(enter))call submit_paper
        if(hit(esc))paper_field=0
@@ -476,7 +500,7 @@
   end subroutine
   subroutine paper_pointer(button,edge)
     integer button,edge,i,j,x,y,w,r
-    if(edge==-1)draw_tool=0
+    if(edge==-1)call lift_pen
     if(edge==1.and.button==1)then
        do i=nports,1,-1
           if(.not.inside(ports(2,i),ports(3,i),ports(4,i),ports(5,i)))cycle

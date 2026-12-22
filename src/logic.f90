@@ -652,7 +652,13 @@ contains
     if(allocated(freight%bin))call paper_frame(slot_no)
     do i=1,rack%n
        w=fields(1,i)
-       call mvbits(bits(i),0,fields(3,i),history_bits(w,slot_no),fields(2,i))
+       ! Whole transport words are already aligned. Copy directly, including
+       ! the high phase bit, without constructing a full-width shift mask.
+       if(fields(3,i)==64)then
+          history_bits(w,slot_no)=bits(i)
+       else
+          call mvbits(bits(i),0,fields(3,i),history_bits(w,slot_no),fields(2,i))
+       endif
     enddo
     do i=1,size(probes)
        if(probes(i)>0.and.probes(i)<=size(wiring_map%net)) probe_trace(i,slot_no)=volts(wiring_map%net(probes(i)))
@@ -662,7 +668,11 @@ contains
     integer slot_no,i
     if(allocated(freight%bin))call undo_paper(slot_no)
     do i=1,rack%n
-       nextbits(i)=ibits(history_bits(fields(1,i),slot_no),fields(2,i),fields(3,i))
+       if(fields(3,i)==64)then
+          nextbits(i)=history_bits(fields(1,i),slot_no)
+       else
+          nextbits(i)=ibits(history_bits(fields(1,i),slot_no),fields(2,i),fields(3,i))
+       endif
     enddo
     call restore_board(nextbits)
   end subroutine

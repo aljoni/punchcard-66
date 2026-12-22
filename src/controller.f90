@@ -12,7 +12,7 @@ contains
        halt=.true.; latched=0; if(allocated(manual)) manual=0
     endif
     if(paper_open)then
-       draw_tool=0;return
+       call lift_pen;return
     endif
     if(view/=running) return
     if(watching) then

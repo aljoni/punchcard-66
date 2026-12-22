@@ -10,7 +10,7 @@ module studio_controls
   integer :: ports(5,128),nports=0,focus=0,port_view=0
   character(65) :: tooltip=''
   logical :: key_mode=.false.
-  logical :: paper_open=.false.,paper_armed=.false.,paper_tray=.false.
+  logical :: paper_open=.false.,paper_armed=.false.,paper_tray=.false.,pen_dirty=.false.
   integer :: feed_unit=0,bag_no=1,other_bag=0,tray_no=1,card_no=1,hole_col=1,hole_row=1,hole_zoom=1
   integer :: paper_page=1,target_bin=1,sheet_left=0,paper_field=0,paper_cursor=0,draw_tool=0,strike=0
   character(24) :: paper_text=''

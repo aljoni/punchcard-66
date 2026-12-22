@@ -12,16 +12,31 @@ program pressroom
   animate=arg=='motion'
   writing=.false.;root=''
   call surface(.false.,ok);call start(1);call show_screen(title)
+  call movie('punching',1)
   call photo('front',1)
   call action(1900);call photo('paper',1)
   call action(1302)
-  call photo('floor',1)
-  call open_stock;call photo('bag',1);call paper_action(3)
-  call photo('blank',1)
-  call point_mouse(58,75,1,1,1);call point_mouse(58,75,1,-1,1)
+  call photo('floor',1);call linger(12)
+  call open_stock;call photo('bag',1);call linger(18);call paper_action(3)
+  call photo('blank',1);call linger(12)
+  call point_mouse(58,75,1,1,1);call point_mouse(58,75,1,-1,1);call linger(12)
   call point_mouse(58,93,1,1,1);call point_mouse(58,93,1,-1,1)
-  call photo('key',1)
-  call close_stock;call exit_custom
+  call photo('key',1);call linger(19)
+  call close_stock
+  do j=1,50
+     held(right)=.true.;call step_game;call snap(j)
+  enddo
+  held=.false.;call open_stock;call paper_action(11);call linger(15)
+  call paper_action(14);call linger(16);call photo('load',1)
+  call close_stock
+  do j=1,192
+     held(right)=.true.;held(space)=px>=21*tile+160.and.px<26*tile
+     call step_game;call snap(j)
+     if(won==1)exit
+  enddo
+  held=.false.
+  if(won/=1.or.tube/=1)error stop 'floor recording'
+  call finish_movie;call exit_custom
   call action(1304);call open_stock;call photo('stack',1);call close_stock;call exit_custom
   call action(1308);call solution
   call movie('programme',3)
@@ -47,6 +62,8 @@ program pressroom
               hole_col=7;hole_row=7
               call photo('card',1);call photo('crt',3);call photo('amber',5)
               call photo('lcd',6);call photo('vfd',9)
+              call photo('green',4);call photo('plasma',8);call photo('soft',2)
+              call photo('modern',10);call photo('early',7)
               call paper_action(37);call photo('zoom',1)
            else
               call paper_action(37);call paper_action(37);call photo('tape',1)
@@ -69,6 +86,13 @@ program pressroom
      call action(sim_edit)
   enddo
 contains
+  subroutine linger(frames)
+    integer frames,idx
+    do idx=1,frames
+       if(paper_open)call step_game
+       call snap(4*idx)
+    enddo
+  end subroutine
   subroutine draw_frame(unit)
     integer unit,r
     call paint
