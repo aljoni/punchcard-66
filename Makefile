@@ -55,7 +55,10 @@ build/reset: $(GAME) $(INC) tests/reset.f90 build/demo.inc
 build/paper: $(GAME) $(INC) tests/paper.f90 build/demo.inc
 	mkdir -p build/paper-modules
 	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/paper-modules -Ibuild -Jbuild/paper-modules $(GAME) tests/paper.f90 -o $@ $(SDL_LIBS)
-test: build/paper build/optics build/check build/interchange build/designer build/solver build/logic build/world build/reset build/parity
+build/landings: $(GAME) $(INC) tests/landings.f90 build/demo.inc
+	mkdir -p build/landing-modules
+	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/landing-modules -Ibuild -Jbuild/landing-modules $(GAME) tests/landings.f90 -o $@ $(SDL_LIBS)
+test: build/landings build/paper build/optics build/check build/interchange build/designer build/solver build/logic build/world build/reset build/parity
 	./build/check
 	./build/interchange
 	./build/designer
@@ -66,6 +69,7 @@ test: build/paper build/optics build/check build/interchange build/designer buil
 	./build/parity
 	./build/optics
 	./build/paper
+	./build/landings
 
 .PHONY: app art count
 build/prints: $(GAME) $(INC) tools/prints.f90 build/demo.inc

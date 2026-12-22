@@ -256,6 +256,7 @@ contains
     msg=hint
     if(phase/=0.and.room==1) msg='VACUUM TUBES ARE OPTIONAL   HOLD SPACE FOR HIGH JUMPS'
     if(phase==0.and.(room==2.or.room==3)) msg='FIND THE GOLD CARD TO POWER THE STRIPED RAILS'
+    if(phase/=0.and.room==2)msg='JUMP UP THROUGH RAILS   LAND ON TOP   E SWAPS A / B'
     if(ready().and.room>=4) msg='CIRCUIT LIVE   REACH THE GREEN EXIT'
     if(phase/=0.and.room==6) msg='RIDE UP   SWAP RAILS WITH E AFTER YOU JUMP'
     if(room==9.and.ready()) msg='JUMP FROM A PARKED CORE TO REACH THE B RAIL'

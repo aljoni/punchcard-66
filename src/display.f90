@@ -142,6 +142,7 @@ contains
        endif
        call stamp(139,y+4,line_text,1,milk)
     enddo
+    call stamp(41,250,'RAILS AND LIFTS / JUMP UP THROUGH THEM',1,ice)
     if(fx_mono)then
        call stamp(292,250,'AVOID CURRENT AND LIVE BEAMS',1,gold)
     else

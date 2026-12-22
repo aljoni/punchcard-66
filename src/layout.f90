@@ -45,6 +45,7 @@ module layouts
      integer :: prize=0
      logical :: rechecked=.false.
      type(handling),allocatable :: events(:)
+     logical :: legacy_lift=.false.
   end type
   type page
      type(layout) :: plan

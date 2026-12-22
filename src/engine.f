@@ -112,11 +112,11 @@ C     the robot. The two colored rail sets are thin one-way surfaces.
 C     Find the first support crossed in this downward sweep. Positive
 C     ids 2 and 3 are moving; negative ids stand for a core.
       subroutine floor1(x,y,w,dy,id,base)
-      use logic,only: cell_of,material
+      use logic,only: cell_of,material,old_landing
       implicit none
       include 'machine.inc'
-      integer x,y,w,dy,id,base,i,j,k,u,v
-      logical steel
+      integer x,y,w,dy,id,base,i,j,k,u,v,last
+      logical steel,solid
       base=0
       if(dy.lt.0) return
       do 20 j=cell_of(y+255),cell_of(y+dy)
@@ -136,11 +136,22 @@ C     ids 2 and 3 are moving; negative ids stand for a core.
       dy=k
    30 continue
       if(id.ne.0) return
+C     Machinery moves before the robot. Preserve the existing sweep
+C     onto its new top (including descending lifts in Bus Arbiter).
+C     Also catch a top that crossed the feet during the lift step.
+C     X is already resolved. No tolerance, no pixel rounding.
       do 40 i=1,nl
       call shuttle(i,ticks,u,v)
       if(x+w.le.u.or.x-w.ge.u+lw(i)) go to 40
       k=v-y
-      if(k.lt.0.or.k.gt.dy) go to 40
+      if(k.gt.dy) go to 40
+      if(k.lt.0) then
+         if(old_landing.or.ly(i).eq.ly2(i)) go to 40
+         if(ground.eq.i+1.or.ticks.eq.0) go to 40
+         call shuttle(i,ticks-1,u,last)
+         if(last.lt.y) go to 40
+         if(solid(x,v,w,hh,0)) go to 40
+      endif
       base=i+1
       dy=k
    40 continue

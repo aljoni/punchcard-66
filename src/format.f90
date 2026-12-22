@@ -62,6 +62,15 @@ contains
     enddo
   end function
   include 'paper_format.inc'
+  logical function vertical_lift(b)
+    type(layout),intent(in) :: b
+    vertical_lift=.false.
+    if(b%n>0)vertical_lift=any(b%obj(:b%n)%k==car.and.mod(b%obj(:b%n)%d,2)==0)
+  end function
+  logical function swept(r)
+    type(input_run),intent(in) :: r
+    swept=allocated(r%keys).and..not.r%legacy_lift
+  end function
   function packed(v,kind) result(data)
     type(volume),intent(in) :: v
     character(*) kind
@@ -76,6 +85,13 @@ contains
        associate(b=>v%bays(i)%plan)
          cap=cap+1024+3*max_ticks+56*b%n+56*b%wiring%n+34*b%wiring%m+80*note_count(b)
          paper=paper.or.has_paper(b%wiring)
+         ! Old movies retain the original contact rule, even if added
+         ! to a format 4 anthology. Live play always uses the new sweep.
+         if(vertical_lift(b))then
+            associate(p=>v%bays(i))
+              if(swept(p%solution).or.swept(p%computer).or.swept(p%personal))paper=.true.
+            end associate
+         endif
          cap=cap+2*stock_size(b%wiring)+extra_run(v%bays(i)%personal)+extra_run(v%bays(i)%solution)+&
               extra_run(v%bays(i)%computer)
          cap=min(cap,max_file)
@@ -179,7 +195,8 @@ contains
       type(input_run) r
       integer t
       if(allocated(r%keys)) then
-         call put(merge('REPLAY ','DIRECT ',r%rechecked)//origin//' '//num(id)//' '//r%keys)
+         call put(repeat('V14 ',merge(1,0,paper.and.r%legacy_lift))//&
+              merge('REPLAY ','DIRECT ',r%rechecked)//origin//' '//num(id)//' '//r%keys)
          if(paper.and.allocated(r%events))then
             do t=1,size(r%events)
                associate(e=>r%events(t))
@@ -411,8 +428,14 @@ contains
       type(input_run) r
       integer k,t,m
       character(:),allocatable :: prefix
-      call take(max_ticks+32)
+      call take(max_ticks+36)
       if(.not.ok.or.s=='UNVERIFIED') return
+      r%legacy_lift=.not.paper.and.vertical_lift(v%bays(i)%plan)
+      if(paper.and.index(s,'V14 ')==1)then
+         ok=.false.
+         if(.not.vertical_lift(v%bays(i)%plan).or.has_paper(v%bays(i)%plan%wiring))return
+         r%legacy_lift=.true.;s=s(5:)
+      endif
       r%rechecked=index(s,'REPLAY ')==1
       prefix=merge('REPLAY ','DIRECT ',r%rechecked)//origin//' '//num(id)//' '
       if(kind=='RUN'.and.origin=='CREATOR'.and.index(s,'DIRECT PLAYER ')==1) then

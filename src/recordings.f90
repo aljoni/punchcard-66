@@ -18,6 +18,7 @@ module recordings
   type(handling),save :: hand_log(max_ticks)
   integer :: hand_count=0,film_count=0
   character(max_ticks) :: captured
+  logical :: legacy_film=.false.
   character(:),allocatable :: film
   integer(8),allocatable,save :: saved_bits(:),saved_history(:,:)
   integer :: old_fall(0:2),old_falls(0:2,900)
@@ -101,7 +102,7 @@ contains
     m=0
     do i=1,len(r%keys)
        if(won/=0)return
-       if(.not.route_step(r%keys(i:i),s,r%events,m))return
+       if(.not.route_step(r%keys(i:i),s,r%events,m,r%legacy_lift))return
     enddo
     if(allocated(r%events))then
        if(m/=size(r%events))return
@@ -168,6 +169,7 @@ contains
        suspended=freight
        suspended_log=journal
     endif
+    legacy_film=r%legacy_lift
     film=r%keys; speed=1; freeze=.false.; watching=.true.
     call rewind_film
     call show_screen(running)
@@ -205,7 +207,7 @@ contains
     do i=1,merge(1,max(1,speed),step_film)
        watch_at=watch_at+1
        walkmask=index(alphabet,film(watch_at:watch_at))-1
-       if(.not.route_step(film(watch_at:watch_at),s,film_ops,film_count))then
+       if(.not.route_step(film(watch_at:watch_at),s,film_ops,film_count,legacy_film))then
           freeze=.true.;failed_film=.true.;exit
        endif
        if(watch_at==len(film)) exit

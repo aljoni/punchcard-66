@@ -114,7 +114,8 @@
     endif
     manual_frame=.true.
   end function
-  logical function route_step(key,s,events,which)
+  logical function route_step(key,s,events,which,legacy)
+    logical,optional :: legacy
     character key
     integer s,which,m
     type(handling),allocatable :: events(:)
@@ -128,7 +129,9 @@
        s=clack
     else
        if(m<0.or.(mod(m,4)==3.and.m/=15))return
+       if(present(legacy))old_landing=legacy
        call advance(m,s)
+       old_landing=.false.
        route_step=.true.
     endif
   end function
