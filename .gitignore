@@ -32,6 +32,7 @@ userdata/
 *.p66bay
 *.p66deck
 *.p66run
+*.p66paper
 settings.cfg
 display.cfg
 phosphor.cfg

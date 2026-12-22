@@ -45,3 +45,12 @@ Press F3 for Display Lab. Choose a look with Left or Right. Drag across
 the preview to compare with Classic. Enter applies and Esc cancels.
 F12 restores Classic everywhere. Effects live in phosphor.cfg beside
 display.cfg. Keep both files when moving your profile.
+
+PAPER PROGRAMMING
+B on the title screen opens eight bays. B in a paper bay opens your bag.
+Select a tray and take its contents. Select a pocket and the empty HEAD,
+then PUT IN TRAY. Enter or click INSPECT to read and punch. Z zooms here.
+B returns to the floor. H shows a solution. The old gold card is a Key Card.
+In Workbench choose PAPER MACHINES for ten editable examples. B opens
+the paper desk. Its HELP page gives a short tour. Export individual stacks
+and reels as .p66paper files. Import into a creation while editing.

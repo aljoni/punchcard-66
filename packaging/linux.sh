@@ -125,6 +125,24 @@ if [ -f "/v130/$name.deb" ]; then
     /usr/bin/punchcard66 --check-upgrade
     xvfb-run -a /usr/bin/punchcard66 --smoke-portable
 fi
+if [ -f "/v140/$name.deb" ]; then
+    case "$arch" in
+        amd64) sha=88370301fc43b47e25179c81c4e2dffcc87249dacf7964e09c1b32d1807cde60 ;;
+        arm64) sha=6f9827ec05c68526c32aaaa8730c18d95aad37ff4e9f932a21c2975db49b4e55 ;;
+    esac
+    echo "$sha  /v140/$name.deb" | sha256sum -c -
+    dpkg -i "/v140/$name.deb"
+    touch /opt/punchcard-66/portable.flag
+    mkdir -p "$profile/decks"
+    cp build/controller-profile/campaign.sav build/controller-profile/settings.cfg "$profile/"
+    if [ ! -f "/v120/$name.deb" ]; then for f in tests/v120/*.txt; do cp "$f" "$profile/decks/$(basename "$f" .txt)"; done; fi
+    if [ ! -f "/v110/$name.deb" ]; then for f in tests/v110/*.txt; do cp "$f" "$profile/decks/$(basename "$f" .txt)"; done; fi
+    cp tests/v130/facilities.p66deck.txt "$profile/decks/facilities.p66deck"
+    cp tests/v130/display.cfg.txt "$profile/display.cfg"
+    cp tests/v140/phosphor.cfg.txt "$profile/phosphor.cfg"
+    /usr/bin/punchcard66 --check-upgrade
+    xvfb-run -a /usr/bin/punchcard66 --smoke-portable
+fi
 dpkg -i "/tmp/$name.deb"
 test -x /usr/bin/punchcard66
 test -s /usr/share/applications/punchcard66.desktop
@@ -157,5 +175,9 @@ if [ -f "/v130/$name.deb" ]; then
     cmp tests/v130/facilities.p66deck.txt "$profile/decks/facilities.p66deck"
     cmp tests/v130/display.cfg.txt "$profile/display.cfg"
     echo 'PASS Debian 1.3.0 display, extended deck and recording retention'
+fi
+if [ -f "/v140/$name.deb" ]; then
+    cmp tests/v140/phosphor.cfg.txt "$profile/phosphor.cfg"
+    echo 'PASS Debian 1.4.0 monitor retention'
 fi
 cp "/tmp/$name.deb" "/tmp/$name.tar.gz" /out/

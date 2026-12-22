@@ -49,7 +49,7 @@ function Smoke($path, $label, $option = '--smoke') {
   $err = $p.StandardError.ReadToEnd()
   $expectedOutput = 'ticks 451.*audio packets [1-9]'
   if ($option -eq '--phosphor-smoke') { $expectedOutput = '(?s)PASS Display Lab.*ticks 331.*audio packets [1-9]' }
-  if ($option -eq '--logic-smoke') { $expectedOutput = '(?s)PASS scaled Workbench.*ticks 256.*audio packets [1-9]' }
+  if ($option -eq '--logic-smoke') { $expectedOutput = '(?s)PASS scaled Workbench.*PASS paper desk.*ticks 256.*audio packets [1-9]' }
   if ($option -eq '--designer-smoke') { $expectedOutput = '(?s)PASS designer window.*ticks 181.*audio packets [1-9]' }
   Check (($p.ExitCode -eq 0) -and ($out -match $expectedOutput)) "Game failed in $path. $out $err"
   foreach ($dll in Get-ChildItem -LiteralPath $path -Filter '*.dll') {
@@ -150,6 +150,15 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
     RunSetup (Join-Path $target $exe) '--check-upgrade'
     Smoke $target 'Released v1.3.0 payload' '--smoke-portable'
   }
+  $previous140 = Join-Path $root 'build\upgrade140.exe'
+  if (Test-Path -LiteralPath $previous140) {
+    RunSetup $previous140 '/S'
+    Registered '1.4.0' $true
+    $phosphor = Join-Path $target 'userdata\phosphor.cfg'
+    $labFixture = Join-Path $root 'tests\v140\phosphor.cfg.txt'
+    Copy-Item -LiteralPath $labFixture -Destination $phosphor
+    Smoke $target 'Released v1.4.0 payload' '--smoke-portable'
+  }
   $marker = Join-Path $target 'unrelated-test.txt'
   $other = Join-Path $target 'Licenses\unrelated-test.txt'
   foreach ($item in @($marker,$other)) { [IO.File]::WriteAllText($item,'must survive') }
@@ -197,6 +206,11 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
     Check ((Get-FileHash $screen).Hash -eq (Get-FileHash $displaySource).Hash) 'Lost display settings'
     [IO.File]::Delete($screen)
     Write-Output 'PASS Windows 1.3.0 display, deck and recording retention'
+  }
+  if (Test-Path -LiteralPath $previous140) {
+    Check ((Get-FileHash $phosphor).Hash -eq (Get-FileHash $labFixture).Hash) 'Lost monitor profiles'
+    [IO.File]::Delete($phosphor)
+    Write-Output 'PASS Windows 1.4.0 monitor retention'
   }
   [IO.File]::Delete($bay)
   [IO.Directory]::Delete((Split-Path $bay))

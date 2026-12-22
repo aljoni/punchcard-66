@@ -46,6 +46,12 @@ program punchcard
         if(verification(reader%bays(1))/=creator_bay) error stop 'custom creator proof'
         if(exists(join(root,'old.p66run'))) call check_legacy
         if(exists(join(root,'facilities.p66deck')))call check_facility
+        if(exists(join(files%config,'phosphor.cfg')))then
+           if(.not.unpack_screens(load_text(join(files%config,'phosphor.cfg'),card_bytes),screens)) &
+                error stop 'legacy monitor profiles'
+           if(pack_screens(screens)/=load_text(join(files%config,'phosphor.cfg'),card_bytes))error stop 'profile parity'
+           print '(a)','PASS v1.4.0 monitor profile parity'
+        endif
         print '(a)','PASS upgrade, all campaign records, sound setting and custom bay'
         stop
      endif

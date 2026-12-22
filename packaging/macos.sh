@@ -99,6 +99,32 @@ if [[ -n ${PC66_V130_ZIP:-} ]]; then
     cmp tests/v130/display.cfg.txt "$base/userdata/display.cfg"
     echo 'PASS macOS 1.3.0 replacement and data retention'
 fi
+if [[ -n ${PC66_V140_ZIP:-} ]]; then
+    echo "9641e9db77e0f68559a6247e233fce865b777ef5d6882e5d18e51801918c7b82  $PC66_V140_ZIP" | shasum -a 256 -c -
+    base="$stage/old140"
+    mkdir -p "$base/userdata/decks"
+    unzip -q "$PC66_V140_ZIP" -d "$base"
+    touch "$base/portable.flag"
+    cp build/controller-profile/{campaign.sav,settings.cfg} "$base/userdata/"
+    for f in tests/v110/*.txt; do cp "$f" "$base/userdata/decks/$(basename "$f" .txt)"; done
+    for f in tests/v120/*.txt; do cp "$f" "$base/userdata/decks/$(basename "$f" .txt)"; done
+    cp tests/v130/facilities.p66deck.txt "$base/userdata/decks/facilities.p66deck"
+    cp tests/v130/display.cfg.txt "$base/userdata/display.cfg"
+    cp tests/v140/phosphor.cfg.txt "$base/userdata/phosphor.cfg"
+    "$base/$exe" --check-upgrade
+    "$base/$exe" --smoke-portable
+    mv "$base/$app" "$stage/before140.app"
+    unzip -q "$stage/app.zip" -d "$base"
+    "$base/$exe" --check-upgrade
+    "$base/$exe" --designer-smoke
+    mv "$base/$app" "$stage/after140.app"
+    for f in tests/v120/*.txt; do cmp "$f" "$base/userdata/decks/$(basename "$f" .txt)"; done
+    for f in campaign.sav settings.cfg; do cmp "build/controller-profile/$f" "$base/userdata/$f"; done
+    cmp tests/v130/facilities.p66deck.txt "$base/userdata/decks/facilities.p66deck"
+    cmp tests/v130/display.cfg.txt "$base/userdata/display.cfg"
+    cmp tests/v140/phosphor.cfg.txt "$base/userdata/phosphor.cfg"
+    echo 'PASS macOS 1.4.0 replacement and data retention'
+fi
 # Replace only disposable bundles. Compare the external profile after removal.
 if [[ -n ${PC66_V100_ZIP:-} ]]; then
     echo "99826a63233a866901fa54e25cfbd4b47b182d4f4835fe1c562af682731c74d0  $PC66_V100_ZIP" | shasum -a 256 -c -
