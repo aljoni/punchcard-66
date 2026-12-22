@@ -115,6 +115,7 @@ contains
   end subroutine
   subroutine guide_screen
     integer i,y
+    character(48) line_text
     character(48),parameter :: instructions(8)=[character(48) :: &
        'MOVE WITH ARROWS OR A / D. HOLD FOR A HIGH JUMP.',&
        'THE GOLD CARD POWERS A. SWAP A / B IN MIDAIR.',&
@@ -132,9 +133,19 @@ contains
        y=83+19*(i-1)
        call soft(41,y,85,15,slate)
        call center(83,y+4,keys(i),1,peach)
-       call stamp(139,y+4,instructions(i),1,milk)
+       line_text=instructions(i)
+       if(fx_mono)then
+          if(i==2)line_text='THE CARD POWERS A. SWAP A / B IN MIDAIR.'
+          if(i==3)line_text='PUSH CORES ONTO SOCKETS MARKED WITH AN ARROW.'
+          if(i==4)line_text='TOUCH ALL LIGHTNING RELAYS TO DISABLE BEAMS.'
+       endif
+       call stamp(139,y+4,line_text,1,milk)
     enddo
-    call stamp(292,250,'RED CURRENT AND BEAMS ARE LIVE',1,gold)
+    if(fx_mono)then
+       call stamp(292,250,'AVOID CURRENT AND LIVE BEAMS',1,gold)
+    else
+       call stamp(292,250,'RED CURRENT AND BEAMS ARE LIVE',1,gold)
+    endif
   end subroutine
   subroutine pause_screen
     call overlay

@@ -299,6 +299,10 @@ contains
           enddo
        endif
        call frame(x,y,w,h,c)
+       if(fx_mono.and.c==red.and.tool/=eraser.and.drag/=2)then
+          call line(x,y,x+z-1,y+z-1,milk)
+          call line(x+z-1,y,x,y+z-1,milk)
+       endif
     endif
     call mask_edges
   end subroutine
@@ -419,6 +423,8 @@ contains
          msg=trim(status_of(sheet,editor_issue))//' / FAILED '//num(failure_tick)//' / SOLVE TO INSPECT'
     if(tutorial==1) msg='1/4  DRAG STEEL ACROSS THE YELLOW GAP'
     if(tutorial==2) msg='2/4  PICK THE GOLD CARD AND PLACE IT IN THE YELLOW BOX'
+    if(fx_mono.and.tutorial==1)msg='1/4  DRAG STEEL ACROSS THE OUTLINED GAP'
+    if(fx_mono.and.tutorial==2)msg='2/4  PLACE THE CARD IN THE OUTLINED SQUARE'
     if(tutorial==3) msg='3/4  PRESS PLAY AND WALK RIGHT TO THE EXIT'
     if(tutorial==4) msg='4/4  VERIFIED! GIVE IT A TITLE AND PRESS SAVE'
     if(tutorial==4.and..not.dirty) msg='4/4  SAVED! FIND YOUR BAY IN CUSTOM DECKS'
@@ -543,7 +549,7 @@ contains
          if(meta_info%author=='') call stamp(280,61,'ANONYMOUS',1,frost)
          call stamp(395,61,short(meta_info%tags,16),1,peach)
          call preview(p%plan,262,74,228,92,.false.)
-         note=shown(meta_info%note)
+         note=shown(screen_hint(meta_info%note))
          do i=0,2
             call stamp(261,171+10*i,note(i*40+1:i*40+40),1,paper)
          enddo
@@ -639,6 +645,7 @@ contains
   end subroutine
   subroutine help_screen
     integer i
+    character(70) line_text
     character(70),parameter :: notes(9,4)=reshape([character(70)::&
       '01  BUILD YOUR FIRST BAY','CHOOSE EMPTY BAY OR A TEMPLATE. PICK STEEL AND DRAG A FLOOR.',&
       'PUT UNIT 06 ONE CELL ABOVE IT. ADD A CARD AND AN OUT DOOR.',&
@@ -674,7 +681,13 @@ contains
       'FENCE SETS PLAY EDGES. FALL LIMIT STOPS LONG DROPS.'],[9,4])
     call nameplate('DESIGNER GUIDE')
     do i=1,9
-       call stamp(27,44+i*19,notes(i,guide_page),1,merge(peach,milk,i==1))
+       line_text=notes(i,guide_page)
+       if(fx_mono)then
+          if(guide_page==1.and.i==6)line_text='AN X MEANS BLOCKED. RIGHT DRAG ERASES. I PICKS A PART.'
+          if(guide_page==2.and.i==7)line_text='ONE SECOND IS 60 TICKS. DOTS SHOW THE SHUTTLE PATH.'
+          if(guide_page==4.and.i==7)line_text='ENGINEERING PINS / SOLID SENDS. HOLLOW RECEIVES.'
+       endif
+       call stamp(27,44+i*19,line_text,1,merge(peach,milk,i==1))
     enddo
     call keycap(prev_guide,25,240,106,'< PREVIOUS',blue,hgt=21)
     call center(255,247,two(guide_page)//' / 04',1,mint)
@@ -803,7 +816,7 @@ contains
        call export_notice
     else if(toast_ticks>0.and..not.(atlas_open.and.view==workbench)) then
        call soft(21,265,470,20,ink)
-       call center(256,271,toast,1,gold)
+       call center(256,271,screen_hint(toast),1,gold)
     endif
   end subroutine
 end module

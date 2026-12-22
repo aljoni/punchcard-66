@@ -274,12 +274,6 @@ contains
        endif
        if(testing) msg='F5 EDIT    Z REWIND'
     endif
-    if(fx_mono)then
-       if(msg=='TOUCH BOTH PURPLE RELAYS TO CUT THE RED BEAM')msg='TOUCH BOTH LIGHTNING RELAYS TO CUT THE BEAM'
-       if(msg=='CIRCUIT LIVE   REACH THE GREEN EXIT')msg='CIRCUIT LIVE   REACH THE OPEN EXIT'
-       if(msg=='FIND THE GOLD CARD TO POWER THE STRIPED RAILS')msg='FIND THE CARD TO POWER THE STRIPED RAILS'
-       if(msg=='BELTS MOVE YOU AND CORES   PUSH ONTO THE GOLD SOCKET')msg='BELTS MOVE YOU AND CORES   PUSH ONTO THE SOCKET'
-    endif
     if(wide_world.and.rewind_slots<900.and.ticks<180.and.dead==0)then
        write(msg,'(a,i0,a)')'LARGE CIRCUIT   REWIND LIMITED TO ',rewind_slots,' TICKS'
     endif
@@ -287,7 +281,7 @@ contains
        if(ticks-station%state(21)<90)msg='CHECKPOINT STORED   Z REWINDS TO THIS FLAG'
        if(dead/=0)msg='SIGNAL LOST    RETURNING TO CHECKPOINT'
     endif
-    call stamp(10,271,msg,1,merge(peach,paper,dead/=0))
+    call stamp(10,271,screen_hint(msg),1,merge(peach,paper,dead/=0))
     call stamp(358,271,'HOLD R RESET',1,frost)
     call stamp(435,271,'H SOLUTION',1,frost)
     if(custom.and..not.has_prize) call box(296,1,55,24,ink)

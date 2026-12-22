@@ -136,8 +136,13 @@ contains
     do i=0,1
        do j=1,merge(outputs(p),inputs(p),i==1)
           call terminal_xy(p,i==1,j,x,y,z,u,v)
-          call box(u-1,v-1,3,3,ink)
-          call box(u-1,v-1,2,2,merge(gold,sky,i==1))
+          if(fx_mono)then
+             call box(u-1,v-1,3,3,milk)
+             if(i==0)call dot(u,v,ink)
+          else
+             call box(u-1,v-1,3,3,ink)
+             call box(u-1,v-1,2,2,merge(gold,sky,i==1))
+          endif
        enddo
     enddo
   end subroutine

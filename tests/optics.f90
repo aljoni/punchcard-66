@@ -13,7 +13,7 @@ program optics
   integer(8) now
   character(card_bytes) row
   character(:),allocatable :: saved_bytes,proof
-  logical ok
+  logical ok,monochrome
   type(layout) maze
   real a,b,c,d
   writing=.false.;root='';checks=0
@@ -67,6 +67,16 @@ program optics
      eye%slot=i
      call fx_prepare(eye,915,515,.false.,ok)
      call check(ok,'fractional allocation')
+     monochrome=any(i==[4,5,6,8,9])
+     call check(fx_mono.eqv.monochrome,'material controls cues')
+     call check((index(screen_hint(direction_card(7)),'BEAM')>0).eqv.monochrome,'Clock Skew cue')
+     call check((index(screen_hint('START FROM A GOLD OUTPUT'),'SOLID')>0).eqv.monochrome,'wire cue')
+     call draw_chip(standard_chip(g_not,0,0),32,32,16,0,.true.)
+     if(monochrome)then
+        call check(pic(25,32)==ink.and.pic(24,32)==milk.and.pic(39,32)==milk,'hollow input and solid output')
+     else
+        call check(pic(25,32)==sky.and.pic(39,32)==gold,'original pin colours')
+     endif
      call paint;pristine=pic
      call fx_process(1000_8)
      call check(all(pic==pristine),'artwork immutable')

@@ -60,7 +60,10 @@
             if(bits(i)/=0)c=lemon
          endif
          call box(x-1,y-1,3,3,c)
-         if(map_ref==i)call frame(x-4,y-4,9,9,orange)
+         if(map_ref==i)then
+            call frame(x-4,y-4,9,9,orange)
+            if(fx_mono)call frame(x-3,y-3,7,7,milk)
+         endif
        end associate
     enddo
     do i=1,note_count(board)
@@ -72,6 +75,10 @@
     enddo
     x=map_u(panx);y=map_v(pany)
     call frame(x-2,y-2,5+map_u(panx+cw/zoom)-x,5+map_v(pany+chh/zoom)-y,paper)
+    if(fx_mono)then
+       call box(x-3,y-3,3,3,milk)
+       call box(map_u(panx+cw/zoom)+1,map_v(pany+chh/zoom)+1,3,3,milk)
+    endif
     if(inside(15,55,w,h))then
        call box(mx,55,1,h,orange);call box(15,my,w,1,orange)
     endif
@@ -115,6 +122,10 @@
        call stamp(20,sh-19,trim(entry)//'_',1,ink)
        call keycap(submit_key,sw-98,sh-25,83,'ENTER',mint,hgt=20)
     else
+       if(fx_mono)then
+          call stamp(14,sh-18,'CORNER DOTS  VIEW     FRAME  REGION     DOUBLE FRAME  TARGET',1,sand)
+          return
+       endif
        call stamp(14,sh-18,'CREAM FRAME  VIEW      GOLD  REGION      ORANGE  TARGET',1,sand)
     endif
   end subroutine

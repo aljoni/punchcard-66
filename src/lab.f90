@@ -27,7 +27,7 @@ contains
     call stamp(302,49,'BEST     TUBE     TEMPLATE',1,frost)
     do i=1,8
        y=63+23*(i-1)
-       call keycap(1300+i,21,y,370,'',merge(teal,slate,i==job%resume),direction_card(i),21)
+       call keycap(1300+i,21,y,370,'',merge(teal,slate,i==job%resume),screen_hint(direction_card(i)),21)
        call stamp(30,y+7,two(i),1,gold)
        call stamp(58,y+7,works_name(i),1,milk)
        if(job%bays(i)%best>0) call stamp(279,y+7,watch(job%bays(i)%best),1,mint)
@@ -152,6 +152,7 @@ contains
   subroutine patch_console
     integer i,j,k,x,y,z,u,v,w,h,a,b,n,d,e
     character(76) msg
+    character(54) wire_help
     character(62) field_issue
     character(15) field
     character(4),parameter :: faces(0:3)=[character(4)::'EAST','DOWN','WEST','UP']
@@ -221,13 +222,18 @@ contains
     call keycap(1700,187,4,44,'MAP',teal,'F9 / NAVIGATE, NAME A DEVICE OR FOLLOW A WIRE')
     call lamp(239,11,merge(orange,teal,dirty))
     msg='PLACE PARTS. WIRE FROM A GOLD OUTPUT TO A BLUE INPUT.'
+    if(fx_mono)msg='WIRE A SOLID OUTPUT PIN TO A HOLLOW INPUT PIN.'
     call keycap(farther,8,26,17,'-',blue); call keycap(closer,27,26,17,'+',blue)
     call keycap(scroll_left,46,26,16,'<',slate); call keycap(scroll_right,64,26,16,'>',slate)
     call keycap(scroll_up,82,26,19,'UP',slate); call keycap(scroll_down,103,26,19,'DN',slate)
     if(live) then
        call stamp(254,8,'LIVE   CLICK SWITCHES    P PAUSE',1,ink)
        call keycap(statistics,455,4,49,'STATS',brown)
-       call stamp(132,30,'CLICK PIN TO TRACE  /  GOLD OUT   BLUE IN',1,mint)
+       if(fx_mono)then
+          call stamp(132,30,'CLICK PIN TO TRACE  /  SOLID OUT   HOLLOW IN',1,mint)
+       else
+          call stamp(132,30,'CLICK PIN TO TRACE  /  GOLD OUT   BLUE IN',1,mint)
+       endif
        dock_x=extra_x
        call live_console
        dock_x=0; dock_y=extra_y
@@ -244,7 +250,9 @@ contains
        call keycap(send,391,4,48,'EXPORT',blue)
        call keycap(go_back,441,4,62,'BACK',rust)
        call keycap(select_chip,127,26,45,'SELECT',merge(mint,blue,part_no==0),'V SELECT OR DRAG A BOX. SHIFT ADDS.')
-       call keycap(wire_tool,174,26,42,'WIRE',merge(gold,blue,part_no==-1),'W DRAG GOLD TO BLUE. RIGHT CLICK A PIN TO UNPLUG.')
+       wire_help='W DRAG GOLD TO BLUE. RIGHT CLICK A PIN TO UNPLUG.'
+       if(fx_mono)wire_help='W DRAG SOLID TO HOLLOW. RIGHT CLICK A PIN TO UNPLUG.'
+       call keycap(wire_tool,174,26,42,'WIRE',merge(gold,blue,part_no==-1),wire_help)
        do i=1,4
           call keycap(1160+i,218+18*(i-1),16+10,16,num(i),lead_colour(i),'WIRE CHANNEL '//num(i))
           if(i==channel) call box(220+18*(i-1),41,12,1,milk)
@@ -299,6 +307,10 @@ contains
           if(.not.board%wiring%bench) call stamp(238,248,status_of(sheet,editor_issue),1,mint)
        endif
        if(part_no==-1) msg='DRAG GOLD TO BLUE. USE THE SAME GATE FOR FEEDBACK. RIGHT CLICK TO CUT.'
+       if(fx_mono.and.part_no==-1)then
+          msg='DRAG SOLID TO HOLLOW. RIGHT CLICK A PIN TO CUT.'
+          if(layer/=2)msg='PRESS L FOR ENGINEERING TO SEE THE PINS.'
+       endif
        if(pointing.and.n/=0.and.part_no==0) call inspect_device(n,msg)
        field_issue=editor_issue
        if(field_issue/='')msg=field_issue

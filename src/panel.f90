@@ -29,6 +29,41 @@ module panel
   logical,external :: ready,danger
   integer,external :: mix
 contains
+  ! Adapt only built-in captions at draw time. Original hints, templates
+  ! and user metadata stay intact in the machine and its exported records.
+  function screen_hint(text) result(out)
+    character(*),intent(in) :: text
+    character(max(72,len(text))) out
+    out=text
+    if(.not.fx_mono)return
+    select case(text)
+    case('WAIT FOR GREEN. CROSS BEFORE THE NEXT PULSE.')
+       out='WAIT FOR THE BEAM TO GO OUT. CROSS BEFORE THE NEXT PULSE.'
+    case('CLIMB THE GOLD STAIRS. HOLD JUMP. REST ON THE ORANGE FLAGS.',&
+         'CLIMB THE GOLD STAIRS. HOLD JUMP. REST ON THE ORANGE FLAGS')
+       out='CLIMB THE STAIRS. HOLD JUMP. REST ON THE FLAGS.'
+    case('RIDE THE TAPE THROUGH THE RELAY. WALK TO THE GREEN DOOR.')
+       out='RIDE THE TAPE THROUGH THE RELAY. WALK TO THE OUT DOOR.'
+    case('RIDE THE BLUE SHUTTLE AND LEAP ONTO THE POWERED RAIL.')
+       out='RIDE THE SHUTTLE AND LEAP ONTO THE POWERED RAIL.'
+    case('TOUCH BOTH PURPLE RELAYS TO CUT THE RED BEAM')
+       out='TOUCH BOTH LIGHTNING RELAYS TO CUT THE BEAM'
+    case('CIRCUIT LIVE   REACH THE GREEN EXIT')
+       out='CIRCUIT LIVE   REACH THE OPEN EXIT'
+    case('FIND THE GOLD CARD TO POWER THE STRIPED RAILS')
+       out='FIND THE CARD TO POWER THE STRIPED RAILS'
+    case('BELTS MOVE YOU AND CORES   PUSH ONTO THE GOLD SOCKET')
+       out='BELTS MOVE YOU AND CORES   PUSH ONTO THE SOCKET'
+    case('PLACE A SWITCH AND LAMP. WIRE FROM GOLD TO BLUE.')
+       out='PLACE A SWITCH AND LAMP. WIRE A SOLID PIN TO A HOLLOW PIN.'
+    case('PLACE A SWITCH. CHOOSE OUTPUTS THEN LAMP. WIRE GOLD TO BLUE.')
+       out='PLACE A SWITCH. CHOOSE OUTPUTS THEN LAMP. WIRE SOLID TO HOLLOW.'
+    case('START FROM A GOLD OUTPUT')
+       out='START FROM A SOLID OUTPUT PIN'
+    case('CONNECT TO A BLUE INPUT')
+       out='CONNECT TO A HOLLOW INPUT PIN'
+    end select
+  end function
   function two(n) result(out)
     integer :: n
     character(2) out
