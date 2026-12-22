@@ -1,4 +1,4 @@
-# Windows x86-64 • v1.5.0
+# Windows x86-64 • v1.6.0
 
 ## Install or extract
 
@@ -63,3 +63,8 @@ Use `PC66_V130_ZIP` with the released v1.3.0 portable ZIP alongside the earlier 
 Set `PC66_V120_ZIP` to the released v1.2.0 portable ZIP to exercise a Logic Works upgrade in the same isolated setup. The verification installs that payload, opens a synthetic portable profile and compares its circuit and deck fixtures after reinstall and uninstall.
 
 For a v1.1.0 upgrade, set `PC66_V110_ZIP` to the verified Windows portable ZIP before building with `--with-tests`. The isolated installer harness checks a saved bay, campaign, recording and grid setting after removal. It also runs `--logic-smoke` with a clean PATH. Use F2 to test borderless and fullscreen on an interactive desktop. The dummy display cannot test the monitor or exclusive mode.
+
+For v1.6.0 you can supply `PC66_V150_ZIP` as well. The packaging script
+checks its SHA-256 before building an isolated test installer. The virtual
+gamepad route runs in `make test`. See the [controller guide](CONTROLLER.md)
+for the physical checks. The game uses the existing SDL3 runtime.

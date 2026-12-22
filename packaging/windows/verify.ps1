@@ -159,6 +159,12 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
     Copy-Item -LiteralPath $labFixture -Destination $phosphor
     Smoke $target 'Released v1.4.0 payload' '--smoke-portable'
   }
+  $previous150 = Join-Path $root 'build\upgrade150.exe'
+  if (Test-Path -LiteralPath $previous150) {
+    RunSetup $previous150 '/S'
+    Registered '1.5.0' $true
+    Smoke $target 'Released v1.5.0 payload' '--smoke-portable'
+  }
   $marker = Join-Path $target 'unrelated-test.txt'
   $other = Join-Path $target 'Licenses\unrelated-test.txt'
   foreach ($item in @($marker,$other)) { [IO.File]::WriteAllText($item,'must survive') }

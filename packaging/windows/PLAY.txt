@@ -1,4 +1,4 @@
-PUNCHCARD '66   /   WINDOWS x86-64   /   1.5.0
+PUNCHCARD '66   /   WINDOWS x86-64   /   1.6.0
 
 Open punchcard66.exe to start the game. Keep the DLL files beside it.
 The portable and installed versions share your progress and best times
@@ -58,3 +58,18 @@ B returns to the floor. H shows a solution. The old gold card is a Key Card.
 In Workbench choose PAPER MACHINES for ten editable examples. B opens
 the paper desk. Its HELP page gives a short tour. Export individual stacks
 and reels as .p66paper files. Import into a creation while editing.
+
+CONTROLLER / OPERATOR INPUT
+
+Use a mapped SDL gamepad. From the title, Menu opens Settings. Press
+the west face button for Input or the north button for Display Lab.
+F4 opens Input from the keyboard. Hold View + Menu for 1.2 seconds
+for Safe Classic, or 3.5 seconds for the Input panel. There, press
+Menu twice to restore all bindings. F1 twice does the same.
+
+Move with the left stick or D-pad, jump with south, swap with east
+and open Paper with north. LT rewinds. Menu pauses. Hold the right
+stick button for 0.75 seconds to reset. In the editor use west for
+tools and View for commands. Press the right stick to wire and use
+the shoulders to choose pins. Controller transfers use decks/exchange
+inside the game's data folder. See docs/CONTROLLER.md in the source.
