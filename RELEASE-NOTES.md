@@ -1,23 +1,19 @@
-# PUNCHCARD '66 v1.3.0 — The Extended Address Space Update
+# PUNCHCARD '66 v1.4.0 — The Phosphor Update
 
-Build across multiple floors, put a counter a million cells away and follow its wire home. The original twelve bays and the eight Logic Works challenges are still here.
+Unit 06 has found the monitor store. Play all twenty challenges, design a bay or run a circuit through a screen of your choice. The original **Classic** picture remains the default.
 
 ## Try it
 
-* **Deck Designer → Create New Bay → Night Shift** takes you down eight floors of gates and tape transports. **Ascent** climbs 72 rows. Both have a checked computer run with the tube.
-* **Workbench → Coast to Coast** links two banks two million cells apart. Try **Clock District** to explore twelve banks and 959 devices. Probe a signal and use F9 to travel while the circuit runs.
-* Empty creations now expand in every direction. Use the wheel, middle-drag, F to fit, Shift+F for a selection or Home to get back. Use **Map** to jump by coordinates, label a device, name a region or follow a wire.
-* Place a **Flag** above steel or tape to bank the current world. On a loss the game restores the last flag. Rewind goes back as far as the flag or the end of the tape. Use **Fence** and **Fall Limit** to set the safe area.
+* Press **F3** or choose **Visual Effects** in F2 Settings. Try Soft Bloom, Colour CRT, Green or Amber Phosphor, Vintage Monochrome LCD, Early Colour LCD, Plasma, Vacuum Fluorescent or Modern LCD. Adjust a dial to create your own mix.
+* Press **P** for a calibration chart. Drag the divider across the jumping robot or press **S** for a split view. **C** compares with Classic.
+* Press **L** to separate Menus, Game, Designer and Workbench. Each remembers its own choice and Custom mix. **Enter** keeps the changes. **Esc** cancels. **F12** immediately restores all four profiles to Classic and resets their custom settings.
+* Watch the beam light up Interlock or follow the counter traces on an amber Workbench. Phosphors fade with elapsed display time. The passive LCD cells darken and clear at different rates. All effects are optional.
 
-## A safer restart
+## Upgrading and comfort
 
-Hold **R** for **0.75 seconds** in a bay, playtest or live Workbench. Release before the orange bar fills to keep playing. The hold resets once, even if you keep the key down. Pausing, switching screens or losing focus cancels it. E still swaps immediately. **Restart Bay** in the pause menu, **Retry** after a clear, playback restart and editor rotation stay immediate.
+Back up your whole profile. Use the same storage mode as before. Replace the Mac application or portable game files, keeping `portable.flag` and `userdata/` where applicable. Run Windows Setup as the same user or upgrade the Debian package in place. Existing saves, decks, circuits, recordings and resolution preferences remain compatible. Only the local `phosphor.cfg` stores monitor choices. No new data travels with a shared level.
 
-## Compatibility and limits
-
-Back up the whole profile before upgrading. Keep the same storage mode. Replace the Mac application or portable game files without removing userdata or portable.flag. On Windows run the newer installer under the same user. Debian packages upgrade in place. Existing bounded worlds keep their behaviour. Save a copy before expanding one. A deck with an expanded member needs v1.3 or later. Sharing unverified creations is still allowed.
-
-Each axis supports −4,000,000 through +4,000,000 cells. Local memory budgets and the 32 MB file limit still apply. Very large circuits can shorten rewind or run more slowly. Search has separate limits. See the field manual, resource measurements and interchange specification under docs in the source.
+For sharp text or fast motion, try Soft Bloom or Classic. There is no refresh flicker. Reduce trails with Afterglow, LCD Darken and LCD Lighten. Use Economy detail on slower machines. Fine patterns depend on output size and some colours merge on the passive LCD. See docs/PHOSPHOR.md for the full guide and gallery.
 
 ## Choose your download
 
@@ -29,7 +25,7 @@ Check downloads against `SHA256SUMS`. The Windows files are unsigned and may tri
 
 ## About this release
 
-All game code is Fortran, from the fixed-step simulation to the pixel renderer and original score. Alex (aljoni) directed and playtested the project. ChatGPT supported planning and review. OpenAI Codex using GPT-6.3 Astra (Extra High reasoning) generated the original implementation, art and audio routines, levels, tests, packaging and documentation. Codex implemented Deck Designer, the solver and Logic Works, including the Workbench, display changes and tests. Codex implemented Extended Address Space and its verification tools. See DEVELOPMENT.md in the source for the full account.
+All game code is Fortran, from the fixed-step simulation to the pixel renderer and original score. Alex (aljoni) directed and playtested the project. ChatGPT supported planning and review. OpenAI Codex using GPT-6.3 Astra (Extra High reasoning) generated the original implementation, art and audio routines, levels, tests, packaging and documentation. Codex implemented Deck Designer, the solver and Logic Works, including the Workbench, display changes and tests. Codex implemented Extended Address Space and its verification tools, followed by the Fortran display pipeline, Display Lab, visual captures and tests in this update. See DEVELOPMENT.md in the source for the full account.
 
 The project source archive contains build instructions, the original brief, test methods and platform guides. The separate runtime source tar provides corresponding third-party materials. Neither source download is needed to play.
 

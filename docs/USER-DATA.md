@@ -26,6 +26,12 @@ The eight new challenges have their own `decks/logic-works.p66`. It holds the ca
 
 `display.cfg` sits beside `settings.cfg`, including in portable mode. Only confirmed changes are written. It contains A followed by six digits for display mode, window preset, game preset, editor preset, UI size and presentation. They are one-based choices in menu order. Missing or malformed settings fall back to Classic. If a monitor change makes the game hard to see, close it and move just this file aside. Machine resource budgets are local environment settings and never travel with exports.
 
+## Display Lab
+
+Monitor choices live in `phosphor.cfg` beside `settings.cfg`, or inside portable `userdata/`. The file is optional. F3 → Apply saves it through the normal temporary file and replacement path. F12 writes factory defaults immediately. To reset only effects by hand, close the game and move just this file aside. The original six resolution settings and campaign do not change.
+
+The 104-byte ASCII record begins with `PH1`, followed by `L` for linked or `S` for separate screens. Each of Menus, Game, Designer and Workbench stores the selected slot and 24 custom dial values as single bytes (65 plus the value). The decoder validates length, version, slot, individual dial bounds and agreement between linked screens. Any failure uses Classic. No visual history is saved or included in exports.
+
 ## Extended Address Space
 
 Expanded bays use [format 3](FORMAT.md) in the same slots, backups and recovery files. Device names, bookmarks, boundaries and checkpoint positions travel with the creation. The current camera, live circuit state and activated flag are session data. Use Save As before expanding an older creation if you need to keep using it in the old game. Copy the whole profile before switching versions. An older executable cannot read expanded content.
@@ -43,9 +49,9 @@ An unwritable profile leaves the current creation in memory. Export to a new fil
 
 ## How to back up, restore or move a campaign
 
-1. Quit the game. Copy the files above to a backup folder. On Linux, include the separate settings file.
+1. Quit the game. Copy the files above to a backup folder. On Linux, include the separate settings directory.
 2. On the receiving computer, close the game and back up its own data first. Create the destination folders if needed.
-3. Copy `campaign.sav` into the receiving campaign folder. Copy `settings.cfg` to the receiving settings folder if you want the same sound preference. Keep an existing migration marker. If none exists, the first normal start with a valid campaign creates it.
+3. Copy `campaign.sav` into the receiving campaign folder. Copy `settings.cfg` to the receiving settings folder if you want the same sound preference. Copy `display.cfg` and `phosphor.cfg` there if you also want to transfer screen preferences. Keep an existing migration marker. If none exists, the first normal start with a valid campaign creates it.
 4. Open Bay Select and check your best times and tube count. The same files work across all four targets. Transferring a campaign replaces the destination progress. Records are never merged automatically.
 
 To **reset progress**, first make a backup. In the current campaign folder leave `migration.done` in place, then move only `campaign.sav` out of the folder. If the normal profile has never launched or its marker went missing, create an empty file named exactly `migration.done` first. Start the game to create a new campaign. Move `settings.cfg` aside as well to reset sound. Removing the whole folder including its marker can make an old save eligible again.

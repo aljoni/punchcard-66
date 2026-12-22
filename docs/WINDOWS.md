@@ -52,6 +52,10 @@ Setup labels the required component **Game (required)**. Its description explain
 
 Both Windows editions include LICENSE, NOTICE and THIRD-PARTY.md. The original game uses the PUNCHCARD '66 Non-Commercial Licence 1.0. The runtime licences remain separate.
 
+## Phosphor verification
+
+Use `PC66_V130_ZIP` with the released v1.3.0 portable ZIP alongside the earlier versions before building with `--with-tests`. Run the isolated verifier to test the new Lab and check that the old display configuration and extended deck including recordings survive Setup, reinstall and removal. The default is Classic. Press F3 to experiment or F12 to reset the four local profiles.
+
 ## Logic Works verification
 
 Set `PC66_V120_ZIP` to the released v1.2.0 portable ZIP to exercise a Logic Works upgrade in the same isolated setup. The verification installs that payload, opens a synthetic portable profile and compares its circuit and deck fixtures after reinstall and uninstall.

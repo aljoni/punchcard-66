@@ -10,6 +10,9 @@ A native GNU Fortran main program owns the window loop. It pumps SDL3 events, ad
 | `src/navigation.f90`, `src/survey.inc` | Coordinate entry, labelled regions, device search, live map and wire tracing |
 | `src/facilities.inc`, `tests/world.f90`, `tests/distance.f90` | Four tours, independent playback, screenshot driver and gap benchmark |
 | `tests/parity.f90` | Differential replay of the complete machine, including checkpoint state and rewind writes |
+| `src/monitors.f90`, `src/monitor.inc` | Four profiles, 24 controls, local settings record, animated rig and test chart |
+| `src/phosphor.f90`, `src/scanlines.f90` | Emission, screen response, optical sampling, inverse pointer mapping and band workers |
+| `tests/optics.f90`, `tests/photometer.f90`, `tools/museum.f90` | Optical regressions, CPU timings and matching scene captures |
 | `src/glass.f90` | Resizable software surface, camera aperture, output scale and settings codec |
 | `src/logic.f90` | Device parameters, net compiler, two-phase tick, actuator state and packed snapshots |
 | `src/projects.f90` | Engineering examples, Logic Works layouts and input demonstrations |
@@ -90,6 +93,21 @@ The background uses restrained colours for tape reels, ferrite grids, oscillosco
 
 The score **Night Shift** uses 16 bars at 100 BPM. A sixteenth note spans 7,200 samples at 48 kHz. Bass, syncopated chords, a struck melody, percussion and the event voice are mixed into signed 16-bit mono PCM. The queue receives 800 samples per block. An envelope smooths mute transitions. The driver continues silently when an audio device cannot be opened.
 
+## A second life for a pixel
+
+Classic takes the original magnify and upload path. Selecting it releases the optical buffers and workers. A monitor reads the finished picture and writes a separate upload texture. The fitted physical pixel area sets the sampling pitch. SDL retains the logical rectangle, window mapping and nearest-neighbour presentation. This keeps a larger desk, the fixed game camera and an optional higher-density mask independent.
+
+1. **Light.** The playfield adds explicit contributions at doors, beams, valves, flags and the robot, including sources up to 32 pixels beyond the edge. A brightness threshold and saturation test also pick up coloured leads, lamps and digits. Pale type and platforms contribute little. Two separable sliding box passes soften this quarter-width, quarter-height RGB grid. Bilinear sampling and a bounded highlight curve add light back at the artwork pitch.
+2. **Material.** The palette lookup works in the game's display-referred RGB values. Monochrome weights green most strongly, lifts alarms and assigns deliberate levels to cable inks. The passive panel quantises drive to eight shades. A table applies brightness, black lift, warmth and gamma. These curves aim to preserve legibility rather than provide calibrated radiometry.
+3. **Time.** A three-channel real array at source resolution holds the slow response. With elapsed display seconds Δt, LCD cells approach the target with residual fraction exp(−Δt/τ), choosing τ independently for darker and lighter transitions. An enabled phosphor also retains the brighter of the current response and decaying previous emission. The visible mix takes 59% slow output and 41% immediate drive. Only the slow output feeds the next frame. Stopping the simulation clock leaves the optical clock independent.
+4. **Beam and glass.** An optional horizontal kernel softens or sharpens edges, spreads chroma and offsets red and blue. A cached address and packed three-channel gain per output sample apply the radial transform, scanlines, mask, cell boundaries, corner shading and edge falloff. Optional grain uses a time and row seed outside gameplay. Pointer events use the same output-to-art transform. In the Lab the optics cover only the demonstration rectangle. Moving the split does not discard the demonstration's history.
+
+The first exposure seeds history from the new picture. The renderer reseeds for screen and technology changes, resizes, discontinuous camera moves, rewind, restored flags, playback transitions and long gaps. No monitor state enters simulation registers, tape, files shared with players or solver nodes. An integer event counter marks discontinuities even if several game updates happen between frames.
+
+Configuration changes rebuild the lookup tables and arrays. Steady frames reuse them. Up to three SDL worker threads plus the caller handle disjoint rows, with a semaphore barrier before dependent passes. No worker calls the video API, advances a machine tick or mutates the scene. Fewer workers are used if creation fails. Classic needs none. The optional arrays are checked against a 384 MiB budget with wide arithmetic before allocation. If an effect cannot obtain its buffers or texture, the game tries Classic for the session. See [measurements and limitations](PERFORMANCE.md).
+
+SDL handles final presentation. A programmable GPU pass could reduce the CPU work per output pixel, but it would need a portable shader toolchain and additional program formats. The shipped stages and workers use native Fortran with SDL bindings. There are no shader binaries, external textures or extra runtime dependencies.
+
 ## Historical choices
 
 The fixed-form files deliberately mix eras. GNU Fortran's `-std=legacy` accepts this combination. The project does not claim strict conformance to a 1966 compiler.
@@ -112,13 +130,13 @@ All game implementation is Fortran. Run `make count` for physical lines, includi
 | Source category | Files | Lines |
 | --- | ---: | ---: |
 | Fixed-form game and includes | 7 | 1,115 |
-| Free-form game and includes, with bindings | 30 | 9,948 |
-| Fortran tests and route generator | 12 | 2,508 |
-| Fortran artwork and capture tools | 4 | 290 |
-| **All Fortran** | **53** | **13,861** |
-| Shell scripts | 7 | 509 |
-| Makefile | 1 | 197 |
-| PowerShell | 1 | 190 |
+| Free-form game and includes, with bindings | 34 | 11,031 |
+| Fortran tests and route generator | 14 | 2,745 |
+| Fortran artwork and capture tools | 5 | 417 |
+| **All Fortran** | **60** | **15,308** |
+| Shell scripts | 8 | 606 |
+| Makefile | 1 | 216 |
+| PowerShell | 1 | 214 |
 | NSIS | 1 | 235 |
 | Windows resources | 1 | 36 |
 | Dockerfile | 1 | 20 |

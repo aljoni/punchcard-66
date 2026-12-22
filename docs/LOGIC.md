@@ -78,6 +78,8 @@ In the miniature campaign, start with **Patch Tuesday**. Then try inversion, sim
 
 ## Display settings
 
+For the appearance of a screen press **F3**. Choose **Separate** with L to change Workbench without changing the other three screens. Amber Phosphor highlights active traces. Use a colour screen to distinguish leads most easily. **F12** immediately restores Classic everywhere and resets the four custom mixes. [Display Lab field manual](PHOSPHOR.md)
+
 ![Display controls](settings.png)
 
 Press **F2**, or choose **Settings** on the title screen. Click arrows or move between rows with Up and Down. Change a value with Left or Right. Choose **Apply and Preview**, then **Keep** within 15 seconds. Esc or timeout reverts the trial. **F11** (or **F** outside the editor) previews a switch between windowed and borderless.

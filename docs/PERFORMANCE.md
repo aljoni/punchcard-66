@@ -1,10 +1,62 @@
 # Circuit scale and display measurements
 
+## Display Lab · v1.4.0
+
+Run `make display-bench`. The Fortran photometer paints Interlock at 512 × 288 and repeats the test with the Clock District Workbench at 1024 × 576, 959 devices and two probes. The latter is a live panel held at the same state after 150 steps. Each measurement times 18 redraws after three warm-ups. It includes the base renderer and CPU processing. It excludes simulation, texture upload, presentation, worker launch and recalculating the glass when changing size or settings. A 60 Hz frame has about 16.67 ms for **all** work.
+
+Measurements below are in milliseconds, **mean / slowest**. Mac figures are a repeat on an M2 Max. Windows ran natively in an x86-64 VM. Debian ARM64 used a same-architecture Linux VM and Debian x86-64 ran under emulation. Scheduling and concurrent builds can affect these short samples. They measure drawing time, not physical monitor latency or sustained refresh rate.
+
+### Colour CRT by output size
+
+| Scene and effect raster | Mac | Windows VM | Linux ARM64 | Linux x86-64 emulated | Effect MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bay 512 × 288 | 1.66 / 1.74 | 5.12 / 5.61 | 1.81 / 2.10 | 3.53 / 3.83 | 4.83 |
+| Bay 1024 × 576 | 1.95 / 2.20 | 5.49 / 5.84 | 1.96 / 2.04 | 3.72 / 3.92 | 9.90 |
+| Bay 1280 × 720 | 2.39 / 2.81 | 6.90 / 8.20 | 2.09 / 2.22 | 3.83 / 3.94 | 13.69 |
+| Bay 1920 × 1080 | 2.59 / 3.12 | 7.26 / 9.37 | 2.57 / 3.25 | 4.31 / 4.52 | 26.88 |
+| Bay 2560 × 1440 | 3.14 / 3.20 | 8.94 / 9.64 | 3.57 / 6.70 | 5.00 / 5.12 | 45.33 |
+| Bay 3840 × 2160 | 5.11 / 5.25 | 13.68 / 14.77 | 5.93 / 12.01 | 6.78 / 6.88 | 98.07 |
+| Desk 1920 × 1080 | 5.37 / 5.53 | 18.59 / 21.54 | 7.28 / 10.08 | 12.38 / 14.67 | 36.06 |
+
+The initial Mac run during other builds had a 4K mean of 10.02 ms and a 24.25 ms outlier. The repeat shows why this is a budget estimate. On the Windows VM the large CRT desk alone exceeded the 60 Hz budget. Choose Soft Bloom or Classic for busy panels. Economy reduces the cost of the output pass. A smaller editor surface also reduces the cost of the response pass.
+
+### Interlock · 1920 × 1080 output
+
+| Screen | Mac | Windows VM | Linux ARM64 | Linux x86-64 emulated | History MiB | Total effect MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Classic | 1.03 / 1.16 | 1.67 / 1.84 | 1.01 / 1.05 | 1.19 / 1.40 | 0.00 | 0.00 |
+| Soft Bloom | 2.08 / 2.13 | 5.69 / 5.94 | 2.17 / 2.42 | 3.16 / 3.27 | 0.00 | 24.63 |
+| Colour CRT | 2.59 / 3.12 | 7.26 / 9.37 | 2.57 / 3.25 | 4.31 / 4.52 | 1.69 | 26.88 |
+| Green Phosphor | 2.58 / 2.64 | 7.76 / 8.83 | 2.60 / 2.69 | 4.51 / 4.61 | 1.69 | 26.88 |
+| Amber Phosphor | 2.63 / 2.93 | 7.61 / 8.11 | 2.58 / 2.65 | 4.56 / 4.71 | 1.69 | 26.88 |
+| Vintage Monochrome LCD | 1.85 / 1.91 | 4.83 / 5.19 | 2.39 / 6.02 | 2.67 / 2.88 | 1.69 | 25.98 |
+| Early Colour LCD | 1.82 / 2.02 | 4.74 / 5.50 | 2.28 / 5.97 | 2.62 / 2.77 | 1.69 | 25.98 |
+| Plasma Display | 2.51 / 3.14 | 6.90 / 7.12 | 2.42 / 2.54 | 4.07 / 4.18 | 1.69 | 26.31 |
+| Vacuum Fluorescent Display | 2.66 / 3.41 | 7.68 / 8.88 | 3.08 / 5.00 | 4.53 / 4.67 | 1.69 | 26.88 |
+| Modern LCD | 1.66 / 1.71 | 3.73 / 3.96 | 2.52 / 5.78 | 1.87 / 2.01 | 0.00 | 24.29 |
+| Custom | 3.49 / 3.69 | 9.23 / 10.04 | 4.48 / 7.57 | 5.45 / 5.83 | 1.69 | 26.88 |
+
+Custom here uses Colour CRT with Grain 3. The [gallery](PHOSPHOR.md) shows a different custom recipe. Classic uses the original magnification pass and no optical arrays. Its upload width in the six game tests is 512, 1024, 1280, 1920, 1920 and 1920 respectively. On the desk Classic uploads 1024 × 576. The benchmark reports actual upload dimensions separately from the source.
+
+### Stage breakdown on Apple Silicon
+
+Mean CPU milliseconds at 1920 × 1080 output. Response includes palette, history and beam work. Glass includes the final gather, gain and optional grain. Totals include timer overhead.
+
+| Case | Artwork | Diffusion | Response | Glass | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Soft Bloom | 0.700 | 0.233 | 0.242 | 0.906 | 2.081 |
+| Colour CRT | 0.729 | 0.237 | 0.701 | 0.922 | 2.589 |
+| Vintage Monochrome LCD | 0.727 | 0.000 | 0.199 | 0.919 | 1.845 |
+| Custom | 0.717 | 0.235 | 0.640 | 1.897 | 3.490 |
+| Colour CRT desk | 1.175 | 0.837 | 2.464 | 0.894 | 5.370 |
+
+The history uses 12 bytes per source pixel when active, about 1.69 MiB for a bay and 6.75 MiB for this desk. Total effect storage includes history, working colour buffers, a padded low-resolution light field when needed, the output image and cached sampling maps. It excludes the existing game surfaces, small fixed tables, thread stacks and SDL or driver allocations. The array budget is 384 MiB. The Full landscape raster fits 3840 × 2160 and Economy fits 1280 × 720. Fewer physical samples can reduce the appearance of a fine mask. An allocation failure falls back to Classic for the session.
+
 ## Choosing a budget
 
 The editor starts with a small allocation. It grows the active parts and leads as needed. A large project warning appears above 16,384 components. This is a reminder to save and check **Stats**. It never alters the circuit. Actual speed depends on fan-out, device mix, drawing scale, history depth and the computer.
 
-| Constraint | v1.3 behaviour |
+| Constraint | v1.3 and v1.4 behaviour |
 | --- | --- |
 | Geometry | Expanded worlds use signed X and Y from −4,000,000 to +4,000,000. Bounded legacy rooms retain 32–64 columns and 14 working rows, with engineering sheets up to 4,096 × 4,096. |
 | File safety | Format 3 allows 32,000,000 bytes per file, up to 262,144 physical records, 131,072 devices, 524,288 leads and 4,096 named locations per expanded sheet. These maxima cannot always fit together. See [the format](FORMAT.md). |

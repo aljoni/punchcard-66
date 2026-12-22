@@ -34,6 +34,8 @@ Hover over a part for its purpose. The ghost follows the grid. Red indicates a p
 
 **L** shows the original control relationships on the Parts layer. Choose **Logic** or press **P** to place programmable devices and connect their terminals. Return to Parts with P. Choose **Workbench** from the designer home or Custom Decks to make a circuit without a goal. [Wiring, examples and display settings](LOGIC.md)
 
+Use **F3 → L** to separate monitor profiles. Choose Classic for the Designer and try a different screen in playtests. The Logic panel follows the Workbench choice. [Display Lab](PHOSPHOR.md)
+
 Press **F2** to increase editor resolution independently of the game. Larger layouts add a Fit button and quick access to common parts. The playable area still follows the bay dimensions. A jump rises a little over three tiles. Leave headroom and test the return journey, especially when a rail changes phase.
 
 ## Controls at the desk

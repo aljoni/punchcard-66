@@ -8,6 +8,25 @@ The route generator in `tests/pilot.f90` starts each room at its regular spawn. 
 
 The resulting `build/demo.inc` stores runs of button states. The low bits encode direction plus one, jump and exchange. The remaining bits encode duration in ticks. The tests first play these records through H, check that observing them earns nothing, then check restoration of all thirty registers, the clock and the history pointer. A second pass feeds the recorded buttons into the ordinary player input handler and checks the score, transition and completion screen.
 
+## The Phosphor Update · v1.4.0 local verification
+
+The local package runs from clean source retained the six earlier suites (48,320 counted checks) and added 908 optical checks, for **49,228 checks on each target**. The table lists additional comparisons and checks separately. Each platform also passed the read-only storage case, the packaged controller, editor and circuit exercises and the new Display Lab test. The twelve original and eight Logic Works routes and both playable facility recordings still pass. The extended facility export matched the v1.3 fixture byte for byte across all four targets.
+
+| Local target | Playback comparisons | Storage checks | Display Lab ticks | Environment |
+| --- | ---: | ---: | ---: | --- |
+| macOS ARM64 | 6,468 | 45 | 331 | Native Apple Silicon, headless package checks and separate visible window |
+| Windows x86-64 | 6,468 | 58 | 331 | Native UCRT64 in a Windows 11 VM, dummy drivers over SSH |
+| Debian ARM64 | 6,468 | 59 | 331 | ARM64 container in an ARM64 Linux VM, Xvfb |
+| Debian x86-64 | 6,468 | 59 | 331 | Emulated x86-64 container, Xvfb |
+
+* `tests/optics.f90` checks Classic magnification and zero optical allocation, linked and independent profiles, keyboard and pointer editing, drag and cancel, a real preference file round trip and rejection of invalid fields. It exercises every monitor at fractional scale, serial and parallel agreement, extreme settings, an off-screen emitter, checked allocation refusal, resize and reseeding. The allocation test supplies a small budget without exhausting the host.
+* Synthetic 30, 60, 75, 120, 144, 165, 200 and 240 Hz timestamps reach the same 200 ms exposure. The tolerance is one code value for the measured response channel. There is no simulation tolerance. The solver route and exported bay are byte-identical across the eleven slots. Night Shift and Carrier Ascent replay under Classic, CRT and the passive LCD. The parity test samples pictures every eleventh tick in the two alternate passes and checks the full observed machine state against the reference on **every** tick.
+* Run the executable with `--phosphor-smoke` for the window and texture transitions, curved hit test, Lab controls, separate profiles, fractional resize, borderless preview and revert, monitor cycling and F12. The exercise uses injected SDL input coordinates and synthetic state. It does not write player preferences.
+* Prior downloads were checked against pinned hashes. The Mac replacement tests, Windows isolated installation and Debian upgrade and removal tests exercised v1.0 through v1.3 payloads with synthetic records. These include campaign progress, a v1.1 library and recording, v1.2 circuitry and v1.3 display and facility data. Windows also tested a clean runtime PATH, downgrade refusal, shortcut changes, reinstallation and preservation of unrelated files on uninstall.
+* A visible Mac session used keyboard controls, clicked Apply, viewed Cold Start playback through the passive LCD and restored Classic with F12. The gallery uses Fortran captures of the actual renderer. `bash tools/museum.sh DESTINATION` encodes stills and recordings with FFmpeg. The four-screen animation uses the same 180-tick input sequence, samples every third tick and reduces the GIF to 12 frames per second. See [CPU benchmarks](PERFORMANCE.md).
+
+The virtual displays and injected timings do not establish physical high-refresh, HDR, panel response or interactive Windows and Linux results. For personal review, try the moving bar at your normal display scale, test a small corner button in Colour CRT, change profiles in a live Workbench, rewind through a flag and relaunch the game to check persistence. Use a separate portable folder for experiments.
+
 ## Extended Address Space · v1.3.0 local verification
 
 Run `make test test-storage` with GNU Fortran and SDL3. The main suite includes the hold and playback checks. To repeat them separately, run `make build/reset && ./build/reset` and `make parity`.

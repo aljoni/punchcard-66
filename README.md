@@ -6,15 +6,27 @@ A puzzle platformer inside a 1960s mainframe. **Repair twelve bays, tackle eight
 
 > **How this game was made**
 >
-> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the offline solver and Logic Works in Fortran, including the circuit simulation, Workbench, display settings and tests. Codex implemented the new world, editor and test code for Extended Address Space as well. [Read the development account](DEVELOPMENT.md).
+> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the offline solver and Logic Works in Fortran, including the circuit simulation, Workbench, display settings and tests. Codex implemented the new world, editor and test code for Extended Address Space as well. For The Phosphor Update, Codex built the display simulations, calibration tools and verification suite. [Read the development account](DEVELOPMENT.md).
 
-[Play](#download-and-play) · [World map](docs/ADDRESS-SPACE.md) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
+[Play](#download-and-play) · [Display Lab](docs/PHOSPHOR.md) · [World map](docs/ADDRESS-SPACE.md) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
 The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 is small enough to climb inside.
 
 ![Unit 06 jumps between platforms, collects the card and restores Cold Start](docs/play.gif)
 
 Recover each bay's punched card, rewire its platforms and reach the green **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every original bay has an optional vacuum tube to collect and a personal best to beat.
+
+## The Phosphor Update · v1.4.0
+
+**One computer, a museum of monitors.** Press **F3** and turn the selector to Colour CRT. Watch the tape reels through curved glass, or switch to Vintage Monochrome LCD and follow the trail behind Unit 06. Drag across the preview to see what changed.
+
+![The same Cold Start run on Classic, Colour CRT, Vintage Monochrome LCD and Amber Phosphor](docs/phosphor.gif)
+
+*Top row shows Classic and Colour CRT. Below are the passive LCD and Amber Phosphor.* [Compare the full-size stills from Interlock](docs/PHOSPHOR.md#gallery--interlock).
+
+![Unit 06 on the test rig in Display Lab](docs/monitor.png)
+
+Keep the original screen for precise editing, put green phosphor on the title reels and run a circuit in amber. **L** separates the four profiles. **Enter** applies the changes. **Classic** is the default and **F12** restores it everywhere. [Display Lab controls, comfort settings and gallery](docs/PHOSPHOR.md) · [CPU timings and memory](docs/PERFORMANCE.md)
 
 ## The Extended Address Space Update · v1.3.0
 
@@ -68,7 +80,7 @@ Choose **Deck Designer → Start Guided Build**. Unit 06 walks you through your 
 
 ## Download and play
 
-Open **Releases** on this repository, choose **PUNCHCARD '66 v1.3.0** when available and expand **Assets**. The source archives are for developers. Players need one of the following downloads.
+Open **Releases** on this repository, choose **PUNCHCARD '66 v1.4.0** when available and expand **Assets**. The source archives are for developers. Players need one of the following downloads.
 
 | System | Download | Start the game |
 | --- | --- | --- |
@@ -98,7 +110,7 @@ The six views come directly from the game renderer. The windows below show the o
 | --- | --- | --- |
 | [![Cold Start on macOS](docs/macos.png)](docs/macos.png) | [![Return Address on Windows 11](docs/windows.png)](docs/windows.png) | [![Cold Start on Debian with Openbox](docs/linux.png)](docs/linux.png) |
 
-These native window captures show earlier builds with the old R hint. Hold R for 0.75 seconds in v1.3. Alex captured the Windows window during personal playtesting. The Mac and Linux windows show automated playback. Linux used Openbox on a virtual X11 display.
+These native window captures show earlier builds with the old R hint. Hold R for 0.75 seconds from v1.3 onwards. Alex captured the Windows window during personal playtesting. The Mac and Linux windows show automated playback. Linux used Openbox on a virtual X11 display.
 
 ## Controls
 
@@ -113,6 +125,8 @@ These native window captures show earlier builds with the old R hint. Hold R for
 | Esc | Pause or go back. Choose **Title Screen** in the original campaign or **Leave Bay** in a custom run. |
 | Arrows, Enter or Space | Navigate menus and confirm. On a clear, Enter goes forward. |
 | F2 | Display settings. Preview for 15 seconds, then keep or revert. |
+| F3 | Display Lab. Select a screen, try a preset or tune a Custom mix. |
+| F12 | Immediately reset the four profiles and their Custom settings to Classic defaults. |
 | F9 / Home / Shift+Home | Open the Address Map, return to zero or find the spawn on a creation. |
 | F / Shift+F at the desk | Fit the creation or selection. Use Ctrl or Command with G to jump to a cell or F to find a chip. |
 | F11, or F outside the editor | Preview borderless fullscreen or windowed mode. Drag the window edge to resize. |
@@ -146,7 +160,7 @@ Each original bay hides one optional vacuum tube. Custom bays can omit it. Bring
 
 All editions default to these locations. To use separate portable data, create an empty `portable.flag` next to the executable, or beside the .app on macOS. Saves then live in the adjacent `userdata/` folder. Removing the flag restores standard behaviour and leaves portable files intact.
 
-With the game closed, back up `campaign.sav`, `settings.cfg`, `display.cfg` and the `decks/` folder. The editor saves a recovery copy every 30 seconds of active editing with unsaved changes. Legacy saves migrate automatically on first normal launch and stay intact. To reset progress, leave `migration.done` in place and move only `campaign.sav` aside. [Backup, restore, conflict resolution and safe reset](docs/USER-DATA.md)
+With the game closed, back up `campaign.sav`, `settings.cfg`, `display.cfg`, `phosphor.cfg` (if present) and the `decks/` folder. The editor saves a recovery copy every 30 seconds of active editing with unsaved changes. Legacy saves migrate automatically on first normal launch and stay intact. To reset progress, leave `migration.done` in place and move only `campaign.sav` aside. [Backup, restore, conflict resolution and safe reset](docs/USER-DATA.md)
 
 ## Why Fortran?
 
@@ -185,6 +199,7 @@ For distributions without SDL3, `make linux-amd64` or `make linux-arm64` uses Do
 * The same target runs 8,117 interchange checks and 153 editor checks, plus a blind [19-bay search benchmark](docs/SOLVER.md). It compares all thirty simulation registers on every original campaign tick after a save and reload.
 * Logic Works adds 11,281 checks in the measured full run, including gate tables, feedback, the reference evaluator, restored circuit states, legacy creations, all eight challenges and display-independent playback. `make logic-art` regenerates the circuit images and animations. `make scale` measures the circuit engine.
 * Extended Address Space adds 6,592 checks covering sparse coordinates, checkpoints, legacy data, the four examples and display-independent replay. The same run includes 28 hold-to-reset checks and 6,468 comparisons of complete machine state. `make distance` compares four separations. `make world-art` captures the new screens and gameplay clip.
+* Display Lab adds 908 checks to `make test`. Use `make display-bench` for CPU stage timings. With FFmpeg installed, `bash tools/museum.sh` captures the gallery and comparison animation. Pass a destination directory to keep the extended PNG and MP4 collection too. Allow 3 GB of scratch space.
 * `make test-storage` exercises isolated synthetic profiles, migration, corrupt data, portable mode and failed writes.
 * `make smoke` opens a short automated game session, resizes the window and checks playback and pause without loading your campaign. [Test methods and manual checks](docs/TESTING.md)
 * `make designer-art` regenerates the editor stills and demonstration.
