@@ -146,7 +146,12 @@ program test_designer
   call require(board%info%name=='中央 MAIL'.and.board%info%rating==3,'UTF-8 fields')
   call action(run_test)
   call require(view==running.and.testing,'playtest')
-  call key(kr)
+  call step_game
+  call key_event(kr,.true.,.false.,1000000000_8)
+  call step_game(1350000000_8)
+  call step_game(1750000000_8)
+  call key_event(kr,.false.,.false.,1800000000_8)
+  call require(elapsed==0.and.available==0.and.testing,'restart from the real playtest start')
   call play_right
   call require(view==cleared.and.tube==1.and.allocated(sheet%solution%keys),'playtest verification')
   call require(all(bests==0).and.all(bottles==0).and.unlocked==1,'campaign isolation')
@@ -155,6 +160,8 @@ program test_designer
   call tap(keep); call require(.not.dirty.and.slot==2,'save')
   ok=store_text('build/slot-01.p66',packed(job,'LOCAL'),.true.)
   call require(ok,'portable installer test creation')
+  call require(load_text('build/slot-01.p66',max_file)==load_text('tests/v110/slot-01.p66.txt',max_file), &
+       'identical v1.1 creator fixture including rewind')
   first_export=export_bytes(job,.false.,1)
   path=join(profile_dir,'中央 café.p66bay')
   call action(send); call choose_path(path)
