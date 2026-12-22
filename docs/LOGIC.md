@@ -1,5 +1,7 @@
 # Logic Works · Field manual
 
+[Using a gamepad? See the illustrated operator controls.](CONTROLLER.md#design-a-bay-then-wire-a-machine)
+
 ## Your first machine
 
 Choose **Deck Designer → Workbench → New Workbench**. You can also get here from **Custom Decks**. The keyboard shortcut **L** on the title screen opens a separate eight-bay campaign. Select **Edit Copy** beside a challenge to see how it works.

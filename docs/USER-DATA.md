@@ -20,6 +20,14 @@ The game creates required folders as needed. A fresh profile contains these file
 | `settings.cfg` | Sound on or off. |
 | `migration.done` | Records that normal startup has handled legacy data. Leave it in place when resetting the campaign. |
 
+## Operator preferences and exchange
+
+`operator.cfg` lives beside `settings.cfg`, including under `userdata` in portable mode. Changes are saved when leaving Operator Input. A failed write leaves the current session usable. This single local profile follows you across controllers. It contains no names, hardware identifiers or pairing information. A missing, unsupported or invalid record leaves the built-in controls in effect. With the game closed, move this file aside to restore defaults. [Recovery controls and calibration](CONTROLLER.md)
+
+The record is 1,314 ASCII bytes. After `OPR001` come 20 response settings and four slots for each of 104 actions, each number written as three decimal digits. Order and limits are defined in [bindings.f90](../src/bindings.f90). Zero clears a slot. The two desktop slots use SDL scancodes and codes 512–516 for mouse buttons. The other pair uses positions, stick directions and triggers. F4 and F12 are protected. Conflicts are checked within each device group and context before committing the decoded settings.
+
+Gamepad transfers use `decks/exchange/` within the **campaign data** location. You can move .p66bay, .p66deck, .p66run and .p66paper files independently. A friend can play them with any controls. Include the exchange folder when backing up your library.
+
 ## Paper Programming
 
 `decks/paper-works.p66` holds the new series, including its own resume point, times, tubes and recordings. Keep this file, any `.bak` and the rest of `decks/` together. Designs and recovery files include the starting pockets and machine contents. An unsaved running experiment lives in memory. Export a changed stack or reel as `.p66paper` from the paper desk to keep it, then import it in Edit. Exports can include typed names and notes. Check them before sharing.

@@ -1,5 +1,7 @@
 # Deck Designer · Operator's handbook
 
+[Using a gamepad? See the illustrated operator controls.](CONTROLLER.md#design-a-bay-then-wire-a-machine)
+
 ![The workstation with the guided build button and Unit 06](desk.png)
 
 ## First shift

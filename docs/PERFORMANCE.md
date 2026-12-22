@@ -1,5 +1,31 @@
 # Circuit scale and display measurements
 
+## Operator input · v1.6.0
+
+Apple Silicon M2 Max, gfortran -O3, Classic software surface. Median of nine batch averages across three processes per version, alternating the two builds. One warm-up batch per scene and process. Each sample covers the simulation or interface tick and drawing. It excludes audio, optical processing, presentation and frame pacing. No gamepad was attached for this comparison.
+
+| Workload | Frames per batch | v1.5.0 µs per frame | v1.6.0 µs per frame |
+| --- | ---: | ---: | ---: |
+| First bay | 500 | 704.29 | 704.86 |
+| Clock District in Workbench | 220 | 346.17 | 349.35 |
+| Paper desk | 450 | 618.95 | 615.25 |
+| Display Lab | 280 | 337.09 | 336.11 |
+
+Each difference is below 1% in these runs. Treat small movements in either direction as noise. The no-device path measured 0.003 µs and one idle virtual controller 2.46 µs per poll in the Mac test build, averaged over 10,000 polls. The no-device case returns almost immediately. These figures exclude event pumping and cannot predict physical input latency.
+
+A separate Mac runtime-checking exercise attached and removed a virtual controller 64 times, averaging 24.39 ms per cycle **including three rendered frames**. Alternating up/down for 600 ticks averaged 8.09 ms per tick including drawing. Steering the fine cursor for 600 ticks averaged 6.88 ms including drawing. These diagnostic totals use a slower checking build and a synthetic device.
+
+To repeat the paired rendering test, use [input_cost.f90](../tests/input_cost.f90) in each checkout. Set `measure` to the absolute path to that file. Run the following from a fresh checkout. Omit `-DOPERATOR` for v1.5.0.
+
+```sh
+make build/demo.inc
+make -f Makefile -f - measure MEASURE="$measure" <<'EOF'
+measure:
+	$(FC) $(FFLAGS) $(MOD) -DOPERATOR $(GAME) $(MEASURE) -o build/measure $(SDL_LIBS)
+EOF
+./build/measure
+```
+
 ## Paper Programming · v1.5.0
 
 Build with `make build/feedrate`. Run `./build/feedrate` and `./build/feedrate --edit`. These are elapsed times with the optimised Fortran build. Each row times encoding and parsing in memory, then 160 live ticks including rewind bookkeeping, then 30 software redraws of the last state after a warm-up. The harness rewinds all 160 ticks. Disk I/O, SDL presentation and physical display latency are outside the measurement. Short runs are sensitive to scheduling and other work on the machine.

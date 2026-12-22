@@ -6,15 +6,29 @@ A **puzzle platformer and programmable machinery sandbox** inside a 1960s mainfr
 
 > **How this game was made**
 >
-> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the offline solver and Logic Works in Fortran, including the circuit simulation, Workbench, display settings and tests. Codex implemented the new world, editor and test code for Extended Address Space as well. For The Phosphor Update, Codex built the display simulations, calibration tools and verification suite. For Paper Programming, Codex implemented the media, machines, campaign, tests, landing correction and documentation. [Read the development account](DEVELOPMENT.md).
+> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the offline solver and Logic Works in Fortran, including the circuit simulation, Workbench, display settings and tests. Codex implemented the new world, editor and test code for Extended Address Space as well. For The Phosphor Update, Codex built the display simulations, calibration tools and verification suite. For Paper Programming, Codex implemented the media, machines, campaign, tests, landing correction and documentation. For The Operator Update, Codex implemented the input system, controller interfaces, tests and documentation. [Read the development account](DEVELOPMENT.md).
 
-[Play](#download-and-play) · [Paper Programming](docs/PAPER.md) · [Display Lab](docs/PHOSPHOR.md) · [World map](docs/ADDRESS-SPACE.md) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
+[Play](#download-and-play) · [Controller guide](docs/CONTROLLER.md) · [Paper Programming](docs/PAPER.md) · [Display Lab](docs/PHOSPHOR.md) · [World map](docs/ADDRESS-SPACE.md) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
 The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 is small enough to climb inside.
 
 ![Unit 06 jumps between platforms, collects the card and restores Cold Start](docs/play.gif)
 
 Recover each bay's gold Key Card, rewire its platforms and reach the **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every original bay has an optional vacuum tube to collect and a personal best to beat.
+
+## The Operator Update · v1.6.0
+
+**Take the controls from the sofa.** Jump for a moving lift, swap the rails in mid-air and rewind the landing. Then open Workbench and wire all twelve outputs of a card reader, one click at a time.
+
+| Tune the controls | Pick a terminal, wire it and follow its signal |
+| --- | --- |
+| ![Using the pad to adjust response, rebind an action and check both sticks](docs/operator/operator.gif) | ![Selecting the twelfth output, connecting a lamp and preparing stock](docs/operator/wire.gif) |
+
+* Connect an SDL3 gamepad and press **Menu** on the title screen. Choose **Input** with the west face button, or press **F4** on a keyboard. Adjust both sticks, change bindings or try a short vibration test.
+* Use the D-pad for one cell at a time, the right stick for fine positioning and **View** for editor commands. Name creations, jump to coordinates and share through the local exchange folder with the built-in keyboard.
+* **Lost the picture?** Hold **View + Menu** together for 1.2 seconds or press **F12** for Safe Classic. Keep holding to 3.5 seconds to reach the fixed input controls.
+
+[Illustrated controller guide, troubleshooting and hardware checklist](docs/CONTROLLER.md) · [How the game renders its own promotional artwork in Fortran](DEVELOPMENT.md#let-the-game-print-its-own-cover)
 
 ## The Paper Programming Update · v1.5.0
 
@@ -121,7 +135,7 @@ Choose **Deck Designer → Start Guided Build**. Unit 06 walks you through your 
 
 ## Download and play
 
-Choose the version you want under **Releases** and expand **Assets**. This branch describes v1.5.0. Older versions lack the paper desk. The source archives are for developers. Players need one of the following downloads.
+Choose the version you want under **Releases** and expand **Assets**. This branch describes the v1.6.0 development candidate. Check the version before downloading. Gamepad controls need v1.6.0 or later. The source archives are for developers. Players need one of the following downloads.
 
 | System | Download | Start the game |
 | --- | --- | --- |
@@ -154,6 +168,8 @@ The six views come directly from the game renderer. The windows below show the o
 These native window captures show earlier builds with the old R hint. Hold R for 0.75 seconds from v1.3 onwards. Alex captured the Windows window during personal playtesting. The Mac and Linux windows show automated playback. Linux used Openbox on a virtual X11 display.
 
 ## Controls
+
+For a gamepad, see the [default layout and controller guide](docs/CONTROLLER.md). Press **F4** for Input, including keyboard and mouse bindings. The tables below use the keyboard defaults.
 
 | Key | Action |
 | --- | --- |
@@ -244,6 +260,7 @@ For distributions without SDL3, `make linux-amd64` or `make linux-arm64` uses Do
 * Display Lab adds 952 checks to `make test`. Use `make display-bench` for CPU stage timings. With FFmpeg installed, `bash tools/museum.sh` captures the gallery and comparison animation. Pass a destination directory to keep the extended PNG and MP4 collection too. Allow 3 GB of scratch space.
 * Paper Programming adds 9,487 checks. Run `make build/feedrate && ./build/feedrate` to [measure transport and storage costs](docs/PERFORMANCE.md). Run `bash tools/pressroom.sh` with FFmpeg to record the new screens and films.
 * A further 17,883 checks exercise [moving lifts, rail exchanges and archived recordings](docs/LANDINGS.md).
+* `make test-operator` runs 772 checks with SDL virtual controllers, including a trip from the title to the keypunch and on to a working reader. This suite is included in `make test`. `make test-social-preview` checks the cover renderer separately.
 * `make test-storage` exercises isolated synthetic profiles, migration, corrupt data, portable mode and failed writes.
 * `make smoke` opens a short automated game session, resizes the window and checks playback and pause without loading your campaign. [Test methods and manual checks](docs/TESTING.md)
 * `make designer-art` regenerates the editor stills and demonstration.

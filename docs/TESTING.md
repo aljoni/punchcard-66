@@ -8,6 +8,35 @@ The route generator in `tests/pilot.f90` starts each room at its regular spawn. 
 
 The resulting `build/demo.inc` stores runs of button states. The low bits encode direction plus one, jump and exchange. The remaining bits encode duration in ticks. The tests first play these records through H, check that observing them earns nothing, then check restoration of all thirty registers, the clock and the history pointer. A second pass feeds the recorded buttons into the ordinary player input handler and checks the score, transition and completion screen.
 
+## The Operator Update · v1.6.0
+
+Run `make test test-storage test-social-preview` in a clean checkout. The v1.5.0 suite below contributes 76,645 checks. The additional 772 checks in `make test-operator` bring the counted total to **77,417 per platform**. The 6,468 expanded state comparisons, solver benchmark, storage checks, package tests and social preview tests are separate. Repeating a route or importing a reference file does not increase the total.
+
+| Target | Local environment | Counted checks | Storage |
+| --- | --- | ---: | ---: |
+| macOS ARM64 | Native, isolated portable profiles | 77,417 | 45 |
+| Windows x86-64 | Native Windows VM, UCRT64, SDL dummy drivers | 77,417 | 58 |
+| Linux ARM64 | Native architecture, Debian container, Xvfb and dummy drivers | 77,417 | 59 |
+| Linux x86-64 | Emulated Debian container, Xvfb and dummy drivers | 77,417 | 59 |
+
+[The virtual controller](../tests/seat.f90) uses SDL joystick attachment and button and axis updates. It polls events, calls the production input tick and draws the UI on every frame. It can read the current focus, robot and tool state for navigation and assertions. It drives the first bay by translating existing recorded commands into button levels. The driver enters the paper bays, punches a card and loads the reader using the on-screen controls. The full test also captures a keyboard key and mouse button, checks prompt switching and focus loss and tests thirty editor size and UI scale combinations. Threshold tests cover one unit below, at and above each integer percentage from 1 to 99.
+
+For a dedicated controller-only run use a fresh directory each time.
+
+```sh
+make build/seat
+d=$(mktemp -d build/operator.XXXXXX)
+(cd "$d" && ../seat --pad-only)
+```
+
+This route passed 705 overlapping checks in 2,726 frames on each target. It adjusts and restores settings, uses the Lab, plays Cold Start and two paper bays, names a new bay, enters an address and bookmark, builds and stocks a clock → reader → lamp circuit using output 12, traces a signal and tests pause, rewind and stepping. It saves and reopens the machine, exports and reimports a named copy, switches pads after a disconnect, recovers Classic and shuts down. The default 772-check mode continues to run all the additional keyboard, pointer, focus and scaling checks.
+
+Use `--capture` in another empty directory for the same controller route with an extra display sweep while paused. It writes BGR0 stills and `route.bgr0` at 512 × 288, plus a 1024 × 576 LCD still. The silent demonstration encodes every second tick at 20 fps and holds key frames briefly for readability. The standard package checks exercise the actual application separately. This route does not test Bluetooth transport, physical buttons, hardware rumble, monitor legibility or end-to-end latency. Use the [manual checklist](CONTROLLER.md#physical-controller-checklist) for those.
+
+Local package checks covered clean installation, portable operation and direct upgrades from v1.0.0 through v1.5.0, six per platform. The Mac test replaced bundles and checked ad hoc signatures. The Debian tests installed and removed packages in disposable containers. Windows used an isolated NSIS test identity with the archived release ZIP payloads, including same-version repair and downgrade refusal. The checks compared synthetic profiles, applicable earlier fixtures and paper data across installation and removal. No personal installation was used.
+
+All four builds read the earlier programme deck and stack, including movie verification. Their exports matched the earlier files byte for byte. The machine exported with the pad and the default operator profile also matched across targets. An input profile is a local preference, separate from the exported machine.
+
 ## Paper Programming · v1.5.0
 
 Use a fresh source tree and run `make test test-storage`. The test programmes create their own levels, live inventories and synthetic profiles. A single complete run counts **76,645 checks**, with the 6,468 expanded state comparisons, storage and search exercises reported separately.

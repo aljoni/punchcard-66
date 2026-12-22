@@ -1,5 +1,7 @@
 # Display Lab · The Phosphor Update
 
+[Using a gamepad? See the illustrated operator controls.](CONTROLLER.md#display-lab)
+
 **Press F3**, or open Settings with F2 and choose **Visual Effects**. Press Right twice for Colour CRT. Watch Unit 06 jump past the valve, then drag a line across the preview. The original picture stays on the left. Press **Enter** to keep the monitor or **Esc** to leave it where you found it.
 
 ![Display Lab showing the animated test rig](monitor.png)

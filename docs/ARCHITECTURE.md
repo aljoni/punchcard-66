@@ -6,6 +6,11 @@ A native GNU Fortran main program owns the window loop. It pumps SDL3 events, ad
 
 | Source | Responsibility |
 | --- | --- |
+| `src/gamepads.f90`, `src/bindings.f90` | SDL3 discovery and ownership, device labels, response settings, action map and profile codec |
+| `src/operator.f90`, `src/routing.inc` | Input transitions, focus movement, held actions, precise pin selection and haptic cues |
+| `src/console.inc`, `src/typewriter.inc` | Settings, binding capture, calibration, editor commands and text entry |
+| `tests/seat.f90`, `tests/input_cost.f90` | Virtual pads and [timing comparisons](PERFORMANCE.md) |
+| `src/cover.f90`, `src/social.f90` | Headless [cover artwork](../DEVELOPMENT.md#let-the-game-print-its-own-cover) and PNG output |
 | `src/paper.f90`, `src/transport.inc` | Packed holes, queues, feeder arbitration, clock edges and inverse operations |
 | `src/handling.inc`, `src/paper_format.inc` | Reach and access rules, recorded transactions and the media codec |
 | `src/stock_controls.inc`, `src/stock_screen.inc`, `src/cabinets.inc` | Keypunch, inventory, terminal selection and live machinery |
@@ -42,11 +47,19 @@ A native GNU Fortran main program owns the window loop. It pumps SDL3 events, ad
 | `tools/windows_art.f90` | Windows wizard bitmaps and multi-resolution application icon |
 | `tools/prints.f90`, `tools/icon.f90`, `tools/reel.f90` | Draw the icon and screenshots, write macOS ICNS chunks and export the gameplay reel |
 
+## From a thumb to a tick
+
+The event loop passes SDL connection and mapping events to a device list, plus short button presses that might otherwise disappear between polls. A selected pad supplies one set of contacts. Each stick direction and trigger has separate press and release thresholds. A new selection waits for neutral. Device enumeration happens at startup and when SDL signals a change.
+
+`station_tick` picks the active group. Each of the 104 action rows owns two desktop and two controller bindings. Ordinary gameplay maps to the original key edges, with a count of sources holding each logical control. Releasing one source cannot release another. Changing screen clears held actions, repeat ages and the reset timer, and blocks carried contacts until release. Losing the pad pauses the operator, ends feedback and cancels an outstanding controller drag. Fixed controls protect recovery, text editing and the command bank.
+
+Panels use the same hit regions as pointer events. Directional navigation favours neighbours whose edges overlap. The triggers traverse the full list. The editor can supply a cell centre, a fine pointer or an exact pin number to the existing wiring transaction. Neither focus nor rumble is part of a rewind frame. The game still records the same logical movement, exchange and paper operations.
+
 ## A machine cycle
 
 The fixed-form entry point is `cycle(dir,jump,swap)`. A direction of −1, 0 or 1, a jump level, and a one-tick phase pulse specify the entire input. Event polling keeps held keys separate from fresh presses. This lets a quick tap survive until the next tick. A late presentation can catch up by several ticks. The driver caps the backlog at four intervals so a stall cannot cause a long burst of unseen play. Losing keyboard focus pauses a live game.
 
-The window supplies monotonic nanosecond timestamps to the controller. Only a fresh R press in a playable bay or live Workbench arms the reset. Key release checks the interval even between ticks. At 750 ms the controller consumes one request and ignores repeats until the next press. A pause, change of screen or focus loss clears it. The meter belongs to the interface. It never enters the simulation registers, solver, rewind or recording format. `tests/reset.f90` drives the same path with controlled timestamps.
+The window supplies monotonic nanosecond timestamps to the controller. Only a fresh reset press (R or the right stick button by default) in a playable bay or live Workbench arms the reset. Key release checks the interval even between ticks. At 750 ms the controller consumes one request and ignores repeats until the next press. A pause, change of screen or focus loss clears it. The meter belongs to the interface. It never enters the simulation registers, solver, rewind or recording format. `tests/reset.f90` drives the same path with controlled timestamps.
 
 On wired boards `clock_board` samples pre-motion contacts and the E pulse, evaluates a full synchronous step and applies driven tiles before movement. Unit-free sheets still run the circuit and loose cores. The fixed-step driver can fall behind wall time. It never advances a logical counter to compensate for a missed frame.
 
@@ -142,14 +155,14 @@ All game implementation is Fortran. Run `make count` for physical lines, includi
 
 | Source category | Files | Lines |
 | --- | ---: | ---: |
-| Fixed-form game and includes | 7 | 1,146 |
-| Free-form game and includes, with bindings | 42 | 13,924 |
-| Fortran tests and route generator | 17 | 3,697 |
+| Fixed-form game and includes | 7 | 1,149 |
+| Free-form game and includes, with bindings | 51 | 16,416 |
+| Fortran tests and route generator | 19 | 4,229 |
 | Fortran artwork and capture tools | 6 | 555 |
-| **All Fortran** | **72** | **19,322** |
-| Shell scripts | 9 | 678 |
-| Makefile | 1 | 231 |
-| PowerShell | 1 | 228 |
+| **All Fortran** | **83** | **22,349** |
+| Shell scripts | 10 | 764 |
+| Makefile | 1 | 233 |
+| PowerShell | 1 | 234 |
 | NSIS | 1 | 235 |
 | Windows resources | 1 | 36 |
 | Dockerfile | 1 | 20 |

@@ -133,3 +133,13 @@ The default `--preset box-art` starts from Soft Bloom and adjusts brightness, bl
 [The scene routines](src/cover.f90) call the game's title plate, type, sprite, reels, lamps, oscilloscopes and cabinet routines on a 640 × 320 surface. [The print command](src/social.f90) runs before profile discovery, window creation, audio and simulation. Classic doubles each dot exactly. Other treatments use the live phosphor pipeline at 1280 × 640. Persistent displays see twelve fixed exposures spaced 16,666,667 ns apart. Each proof averages the final colour channels in 2 × 2 or 4 × 4 blocks. SDL 3.4 or newer provides the PNG encoder through direct bindings. No additional image library is required.
 
 Repeated exposures with the same build and arguments produced identical PNGs. On the tested builds, all 33 full-size files matched within each architecture pair (Mac and Linux ARM64, Windows and Linux x86-64). Across the pairs, 19 matched byte for byte, including all Classic scenes. The other 14 differed in at most 13 of 819,200 pixels by at most two levels per channel. Rebuilding on Apple Silicon with `-ffp-contract=off` reproduced all 33 x86-64 files. Normal compiler flags are unchanged. Use the same build for archival comparisons.
+
+## v1.6.0 · The Operator Update
+
+Alex asked for a complete evening at the machine with an ordinary gamepad, from a platform jump to the twelfth pin of a card reader. Codex implemented the Fortran input layer, engineering controls, keyboard, calibration instruments and virtual-device tests. The cover generator above remains part of the executable.
+
+The interesting design question was where to stop treating everything as a pointer. A menu has neighbours. A bay has cells. A reader has terminals, even if several of them fall under one screen pixel. The operator can move the focus frame, step a cell, select an exact terminal or use the right stick for fine positioning. These all lead into the existing editor transactions. A small command bank gives the pad access to editing operations that usually take a keyboard chord.
+
+The virtual operator feeds SDL buttons and axes, follows the controls drawn by the game and checks the results. It types a title and a distant address, connects a reader to a lamp, stocks it, traces the signal, exports a named copy and imports it again. The test also caught places where a prompt could obscure a paper puzzle clue. The camera, control preferences and device identity stay outside the recordings.
+
+The [controller field guide](docs/CONTROLLER.md) includes a physical testing checklist. The development runs were automated. No physical controller or personal v1.6 playthrough is claimed.

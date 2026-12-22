@@ -1,5 +1,7 @@
 # Paper Programming · Field manual
 
+[Using a gamepad? See the illustrated operator controls.](CONTROLLER.md#carry-and-punch-paper)
+
 A hole makes one wire go high. What happens after that is up to you. Run a lamp directly from a reader, let a counter count the holes, or send the result of a circuit into a second sheet of paper.
 
 The original gold **Key Card** still powers the striped rails and unlocks OUT. A cream programme card can have no holes at all and still be a perfectly good programme.
