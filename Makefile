@@ -49,13 +49,18 @@ build/check: $(GAME) $(INC) tests/check.f90 build/demo.inc
 build/world: $(GAME) $(INC) tests/world.f90 build/demo.inc
 	mkdir -p build/world-modules
 	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/world-modules -Ibuild -Jbuild/world-modules $(GAME) tests/world.f90 -o $@ $(SDL_LIBS)
-test: build/check build/interchange build/designer build/solver build/logic build/world
+build/reset: $(GAME) $(INC) tests/reset.f90 build/demo.inc
+	mkdir -p build/reset-modules
+	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/reset-modules -Ibuild -Jbuild/reset-modules $(GAME) tests/reset.f90 -o $@ $(SDL_LIBS)
+test: build/check build/interchange build/designer build/solver build/logic build/world build/reset build/parity
 	./build/check
 	./build/interchange
 	./build/designer
 	./build/solver 2 2
 	./build/logic
 	./build/world
+	./build/reset
+	./build/parity
 
 .PHONY: app art count
 build/prints: $(GAME) $(INC) tools/prints.f90 build/demo.inc
@@ -73,7 +78,7 @@ build/Punchcard.icns: build/prints tools/icon.f90
 	./build/iconpack
 art: build/prints build/reel
 	./build/prints
-	@set -e; for name in banner title room early solution select guide; do \
+	@set -e; for name in banner title room early solution select guide reset; do \
 	  ffmpeg -v error -y -i build/$$name.ppm -compression_level 9 docs/$$name.png; \
 	done
 	./build/reel

@@ -94,7 +94,7 @@ program check_game
      call step_game
   enddo
   call verify(dead==0.and.ground==1.and.death_count==1,'automatic recovery')
-  hit(kr)=.true.; call step_game
+  call hold_restart
   call verify(px==sx.and.ticks==0.and.available==0,'restart')
   do i=1,1270
      call step_game
@@ -128,7 +128,7 @@ program check_game
         call step_game
      enddo
      call verify(all(regs==snap).and.head==saved_head.and.elapsed==prior,'restore snapshot')
-     hit(kr)=.true.; call step_game
+     call hold_restart
      n=0
      do j=offset(id),offset(id+1)-1
         q=mod(records(j),16)
@@ -181,6 +181,12 @@ program check_game
   call verify(all(pcm(600:)==0),'mute')
   print '(a,i0,a,i0,a,i0)','PASS  checks ',checks,'  controller ticks ',stepcount,'  PCM peak ',a
 contains
+  subroutine hold_restart
+    call key_event(kr,.true.,.false.,1000000000_8)
+    call step_game(1000000000_8)
+    call step_game(1750000000_8)
+    call key_event(kr,.false.,.false.,1760000000_8)
+  end subroutine
   subroutine verify(ok,what)
     logical ok
     character(*) what

@@ -15,7 +15,8 @@ Hold Space to jump high. Collect the gold card. Tap E to swap A and B
 rails in midair. Push cores onto gold sockets and touch purple relays.
 Reach OUT when it turns green. Bonus vacuum tubes are optional.
 
-Hold Z to rewind, R to restart, H to watch a solution, Esc to pause.
+Hold Z to rewind. Hold R for 0.75 seconds to restart. Release early to cancel.
+Press H to watch a solution or Esc to pause. Restart Bay in the pause menu is immediate.
 F toggles full screen. M toggles sound.
 
 The game and installer are unsigned. Use the supplied checksums to

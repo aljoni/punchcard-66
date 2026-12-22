@@ -4,6 +4,7 @@ module controller
   implicit none
 contains
   subroutine focus_pause
+    call cancel_reset
     held=.false.; hit=.false.
     if(drag>=6) call patch_end
     if(drag/=0) call stroke_end
@@ -27,9 +28,11 @@ contains
     call loadrm(sel)
     call show_screen(index_view)
   end subroutine
-  subroutine step_game
+  subroutine step_game(input_ns)
+    integer(8),optional,intent(in) :: input_ns
     integer dy,dx,dir,jump,swap,n,old
     logical accept
+    if(present(input_ns))call sample_reset(input_ns)
     clock60=clock60+1; scene_time=scene_time+1
     notice=max(0,notice-1); sound=editor_sound; editor_sound=0
     toast_ticks=max(0,toast_ticks-1)
@@ -213,7 +216,7 @@ contains
           endif
        else if(hit(esc)) then
           call show_screen(paused)
-       else if(hit(kr)) then
+       else if(reset_ready) then
           if(custom) then
              call restart_custom
           else
@@ -267,6 +270,7 @@ contains
        if(hit(esc)) call show_screen(title)
     end select
 90  hit=.false.
+    if(reset_ready.or..not.reset_allowed())call cancel_reset
   end subroutine
   subroutine run_logic(navigating)
     logical,optional :: navigating
@@ -280,7 +284,7 @@ contains
     endif
     if(hit(19).or.(hit(space).and..not.has_unit)) call action(sim_hold)
     if(hit(55)) call action(sim_step)
-    if(hit(kr)) call action(sim_reset)
+    if(reset_ready) call action(sim_reset)
     if(hit(15)) call action(cycle_layer)
     if(hit(12)) call action(probe_key)
     if(hit(kz).or.held(kz)) then

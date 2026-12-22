@@ -98,14 +98,14 @@ program punchcard
         case(key_down,key_up)
            key=words(7)
            if(key<1.or.key>511) cycle
+           ! SDL keyboard timestamps and GetTicksNS share the monotonic clock.
+           meter=event(2)
+           if(meter<=0)meter=SDL_GetTicksNS()
+           call key_event(key,words(1)==key_down,ibits(words(10),8,8)/=0,meter)
            if(words(1)==key_down) then
-              if(.not.held(key).and.ibits(words(10),8,8)==0) hit(key)=.true.
-              held(key)=.true.
               ! Snapshot modifiers on the event even for a very short chord.
               if(iand(words(9),int(z'0CC0'))/=0) hit(224)=.true.
               if(iand(words(9),3)/=0) hit(225)=.true.
-           else
-              held(key)=.false.
            endif
         end select
      enddo
@@ -126,7 +126,11 @@ program punchcard
            call exercise
         endif
         meter=SDL_GetTicksNS()
-        call step_game
+        if(smoke.and..not.desk_smoke)then
+           call step_game(steps*step)
+        else
+           call step_game(now)
+        endif
         sample_tick=int(min(99999999_8,(SDL_GetTicksNS()-meter)/1000))
         if(sound>0) pending=sound
         due=due+step
@@ -448,8 +452,17 @@ contains
   end subroutine
   subroutine exercise
     select case(steps)
-    case(40)
+    case(1)
        hit(enter)=.true.
+    case(3)
+       call key_event(kr,.true.,.false.,steps*step)
+    case(25)
+       if(reset_percent<=0.or.reset_percent>=100)error stop 'missing hold strip'
+       call key_event(kr,.false.,.false.,steps*step)
+    case(40)
+       if(elapsed/=38.or.reset_percent/=0)error stop 'cancelled restart'
+       print '(a)','PASS in-window hold and release'
+       call show_screen(title);hit(enter)=.true.
     case(50)
        hit(kh)=.true.
     case(140)

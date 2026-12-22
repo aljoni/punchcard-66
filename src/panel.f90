@@ -18,6 +18,11 @@ module panel
   integer :: scrolly=0,fall_tape(0:2,900)=0
   integer :: tape(nreg,900),head=0,available=0
   logical :: finished=.false.,quit=.false.,writing=.true.,failed_save=.false.,personal_best=.false.
+  ! Window input only. Never capture this gesture in a replay or rewind slot.
+  integer(8),parameter :: reset_delay=750000000_8
+  integer(8) :: reset_start=-1
+  integer :: reset_percent=0
+  logical :: reset_ready=.false.
   type(profile) :: files
   logical,external :: ready,danger
   integer,external :: mix
@@ -46,8 +51,12 @@ contains
     call write_profile(files,bests,bottles,mute,present(preferences))
     failed_save=files%blocked
   end subroutine
+  subroutine cancel_reset
+    reset_start=-1; reset_percent=0; reset_ready=.false.
+  end subroutine
   subroutine show_screen(id)
     integer :: id
+    call cancel_reset
     view=id; scene_time=0; cursor=1
   end subroutine
   subroutine start(i)

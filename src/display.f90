@@ -121,7 +121,7 @@ contains
        'TOUCH ALL PURPLE RELAYS TO DISABLE THE BEAMS.',&
        'HOLD TO REWIND UP TO 15 SECONDS OF MEMORY.',&
        'WATCH A SOLUTION. PRESS H AGAIN TO RETURN.',&
-       'RESTART THE BAY. ESC PAUSES. M TOGGLES SOUND.',&
+       'HOLD 0.75 S TO RESET. ESC PAUSES. M SOUND.',&
        'GRAB A BONUS TUBE AND EXIT TO BANK IT.']
     character(12),parameter :: keys(8)=[character(12) :: 'SPACE / W','E / X','PUSH','RELAYS','Z','H','R','TUBES']
     call racks(clock60,2)
@@ -233,6 +233,20 @@ contains
     call keycap(1602,171,225,119,'CANCEL',blue,hgt=29)
     call keycap(1601,295,225,179,'APPLY AND PREVIEW',mint,hgt=29)
   end subroutine
+  subroutine reset_strip
+    integer x,y,i
+    ! Replace the hint line only. Keep the robot and rewind gauge visible.
+    x=(sw-512)/2; y=sh-15
+    call box(0,y-6,sw,20,ink)
+    call stamp(x+11,y,'HOLD R TO RESET',1,peach)
+    call frame(x+111,y-2,274,11,steelc)
+    call box(x+113,y,270,7,slate)
+    call box(x+113,y,max(1,270*reset_percent/100),7,orange)
+    do i=1,17
+       call box(x+112+15*i,y,1,7,ink)
+    enddo
+    call stamp(x+399,y,'RELEASE TO CANCEL',1,milk)
+  end subroutine
   subroutine paint
     if(.not.associated(pic))pic=>classic
     nports=0; tooltip=''
@@ -299,6 +313,7 @@ contains
        endif
     endif
     call messages
+    if(reset_percent>0.and.reset_allowed())call reset_strip
     if(preview_mode)call screen_options
     if(notice>0) then
        call soft(195,34,122,21,ink)

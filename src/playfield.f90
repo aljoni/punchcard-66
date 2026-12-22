@@ -274,7 +274,7 @@ contains
        if(dead/=0)msg='SIGNAL LOST    RETURNING TO CHECKPOINT'
     endif
     call stamp(10,271,msg,1,merge(peach,paper,dead/=0))
-    call stamp(371,271,'R RESET',1,frost)
+    call stamp(358,271,'HOLD R RESET',1,frost)
     call stamp(435,271,'H SOLUTION',1,frost)
     if(custom.and..not.has_prize) call box(296,1,55,24,ink)
     if(watching) then

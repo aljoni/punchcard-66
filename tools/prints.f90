@@ -40,6 +40,13 @@ program prints
      call step_game
   enddo
   call capture('solution')
+  call start(1)
+  call key_event(kr,.true.,.false.,1000000000_8)
+  do i=1,28
+     call step_game(1000000000_8+i*16666667_8)
+  enddo
+  call capture('reset')
+  call key_event(kr,.false.,.false.,1470000000_8)
   pic=deep
   call panel_box(2,2,124,124,milk,paper,sand)
   call panel_box(7,7,114,114,steelc,slate,ink)

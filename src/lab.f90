@@ -81,7 +81,7 @@ contains
     call keycap(sim_step,403,82,48,'STEP',blue,'PERIOD / EXECUTE ONE TICK')
     call keycap(sim_back,454,82,48,'< BACK',blue,'Z / REWIND ONE TICK')
     call keycap(sim_rate,403,100,99,'RATE '//speeds(lab_speed),teal,'CLICK TO CHANGE SPEED')
-    call keycap(sim_reset,403,118,99,'RESET',rust)
+    call keycap(sim_reset,403,118,99,'RESET',rust,'RESET NOW OR HOLD R FOR 0.75 SECONDS')
     call keycap(probe_key,403,136,99,'ANALYSER',merge(mint,blue,analysing),'CLICK A PIN TO ADD ITS TRACE')
     call keycap(clear_trace,403,154,99,'CLEAR TRACES',slate)
     call keycap(cycle_layer,403,172,99,layers(layer),blue,'L / CHANGE WIRING VIEW')
@@ -231,7 +231,7 @@ contains
        dock_x=extra_x
        call live_console
        dock_x=0; dock_y=extra_y
-       msg='P PAUSE  . STEP  Z REWIND  R RESET  M SOUND  F5 EDIT'
+       msg='P PAUSE  . STEP  Z BACK  HOLD R RESET  M MUTE  F5 EDIT'
        if(.not.analysing) then
           call stamp(10,225,'SIGNAL MONITOR  /  SELECT ANALYSER AND CLICK PINS TO ADD TRACES',1,frost)
           call stamp(10,243,'SELECT A DEVICE TO SEE ITS SIGNAL AND CONNECTION COUNT.',1,ice)

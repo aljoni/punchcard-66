@@ -11,6 +11,41 @@ module studio_controls
   character(65) :: tooltip=''
   logical :: key_mode=.false.
 contains
+  logical function reset_allowed()
+    reset_allowed=((view==running.and..not.watching.and.replay==0).or. &
+         (view==workbench.and.live.and..not.atlas_open)).and..not.settings_open.and. &
+         dialog==0.and.question==0.and..not.export_alert
+  end function
+  subroutine sample_reset(stamp_ns)
+    integer(8),intent(in) :: stamp_ns
+    integer(8) dt
+    if(.not.reset_allowed())then
+       call cancel_reset
+    else if(reset_start>=0)then
+       dt=max(0_8,stamp_ns-reset_start)
+       if(dt>=reset_delay)then
+          reset_ready=.true.; reset_start=-1; reset_percent=0
+       else
+          reset_percent=1+int(99*dt/reset_delay)
+       endif
+    endif
+  end subroutine
+  subroutine key_event(code,pressed,repeated,stamp_ns)
+    integer,intent(in) :: code
+    logical,intent(in) :: pressed,repeated
+    integer(8),intent(in) :: stamp_ns
+    if(pressed)then
+       if(.not.held(code).and..not.repeated)then
+          hit(code)=.true.
+          if(code==kr.and.reset_allowed().and..not.reset_ready)reset_start=stamp_ns
+       endif
+    else if(code==kr)then
+       ! A release may arrive between ticks. Measure it before clearing the press.
+       call sample_reset(stamp_ns)
+       reset_start=-1; reset_percent=0
+    endif
+    held(code)=pressed
+  end subroutine
   logical function command_down()
     command_down=held(224).or.held(228).or.held(227).or.held(231).or.any(hit([224,228,227,231]))
   end function
@@ -19,6 +54,7 @@ contains
   end function
   subroutine open_settings
     if(typing.or.question/=0.or.export_alert.or.dialog/=0.or.drag/=0)return
+    call cancel_reset
     settings_open=.true.; proposal=config; display_row=1; nports=0
     display_note='ARROWS CHANGE VALUES. ENTER TO APPLY. ESC TO CANCEL.'
     pointing=.false.; focus=0
@@ -140,6 +176,7 @@ contains
        return
     endif
     if(view==workbench.and.id>=1700.and.id<1730)then
+       call cancel_reset
        if(drag==0)call map_action(id)
        return
     endif
@@ -161,6 +198,7 @@ contains
        endif
        if(id==earlier.or.id==later) call forget_probes
     endif
+    if(any(id==[sim_hold,sim_step,sim_back,sim_reset,sim_edit,run_test]))call cancel_reset
     select case(id)
     case(1604)
        call fit_area(shift_down())

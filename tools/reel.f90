@@ -2,8 +2,9 @@
 ! A short capture of actual controller runs. Fixed 60 Hz frames and
 ! corresponding 800-sample audio blocks are handed to ffmpeg for muxing.
 program reel_capture
-  use display
-  use controller
+  use display, only: paint, pic
+  use controller, only: writing, start, offset, records, held, left, right, space, hit, ke, ticks, &
+       show_screen, title, step_game, sound
   implicit none
   integer,parameter :: order(4)=[1,3,5,12]
   integer :: which,j,k,i,q,n
