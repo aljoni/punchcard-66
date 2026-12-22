@@ -109,7 +109,8 @@ program punchcard
            endif
         end select
      enddo
-     if(((hit(fkey).and.view/=workbench.and..not.typing).or.hit(68)).and..not.settings_open.and.question==0.and..not.export_alert) then
+     if(((hit(fkey).and.view/=workbench.and..not.typing).or.hit(68)).and.&
+          .not.settings_open.and.question==0.and..not.export_alert) then
         call open_settings
         if(settings_open) then
            proposal(1)=merge(2,1,config(1)==1)

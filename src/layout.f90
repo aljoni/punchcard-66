@@ -8,7 +8,8 @@ module layouts
   integer,parameter :: quota(19)=[max_parts,max_parts,max_parts,max_parts,max_parts,1,1,1,1,2,2,2,3,2,16,16,0,0,max_parts]
   integer,parameter :: ud(4)=[1,0,-1,0],vd(4)=[0,-1,0,1]
   character(13),parameter :: part(19)=[character(13)::'STEEL','RAIL A','RAIL B','TAPE RIGHT','TAPE LEFT',&
-      'UNIT 06','OUT DOOR','PUNCH CARD','VACUUM TUBE','MAGNET CORE','SOCKET','RELAY','BEAM','SHUTTLE','PILOT LAMP','REEL','','','CHECKPOINT']
+      'UNIT 06','OUT DOOR','PUNCH CARD','VACUUM TUBE','MAGNET CORE','SOCKET','RELAY','BEAM','SHUTTLE','PILOT LAMP',&
+      'REEL','','','CHECKPOINT']
   character(62),parameter :: tip(19)=[character(62)::&
       'DRAG TO BUILD A PLATFORM. DOUBLE CLICK TO SELECT A ROW.',&
       'THE CARD POWERS A. JUMP THROUGH FROM BELOW.', 'PRESS E WITH THE CARD TO CHANGE FROM A TO B.',&
