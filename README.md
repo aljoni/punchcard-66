@@ -2,11 +2,11 @@
 
 # PUNCHCARD '66
 
-A **puzzle platformer and programmable machinery sandbox** inside a 1960s mainframe. Jump through 28 bays, experiment with digital logic or build a machine that punches programmes for another machine. Every pixel, jump and note is programmed in Fortran.
+A **puzzle platformer and programmable machinery sandbox** inside a 1960s mainframe. Jump through 28 bays, build digital circuits and punch a new soundtrack for the mainframe. Every pixel, jump and note is programmed in Fortran.
 
 > **How this game was made**
 >
-> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the offline solver and Logic Works in Fortran, including the circuit simulation, Workbench, display settings and tests. Codex implemented the new world, editor and test code for Extended Address Space as well. For The Phosphor Update, Codex built the display simulations, calibration tools and verification suite. For Paper Programming, Codex implemented the media, machines, campaign, tests, landing correction and documentation. For The Operator Update, Codex implemented the input system, controller interfaces, tests and documentation. [Read the development account](DEVELOPMENT.md).
+> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the solver, Logic Works, extended worlds, Display Lab, paper machinery, controller input and Music Hall. Alex chose the musical direction and sourced the licensed Canon edition. Codex built the synthesiser, electronic arrangements, MIDI importer, interface and verification tools. [Read the development account](DEVELOPMENT.md).
 
 [Play](#download-and-play) · [Music Hall](docs/MUSIC.md) · [Controller guide](docs/CONTROLLER.md) · [Paper Programming](docs/PAPER.md) · [Display Lab](docs/PHOSPHOR.md) · [World map](docs/ADDRESS-SPACE.md) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
@@ -18,17 +18,19 @@ Recover each bay's gold Key Card, rewire its platforms and reach the **OUT** doo
 
 ## The Music Hall Update · v1.7.0
 
-**You can pull a wire out of the title music.** Press **H** or the right shoulder button at the title. The melody you hear comes from five card readers sharing a clock. Pick an instrument, listen to it alone, then open a copy of the board. Change a hole. Run it again.
+**You can pull a wire out of the title music.** Press **H** or the right shoulder button at the title. Five card readers share a clock to play *Gymnopédie No. 1*. Choose **Walk Floor** to visit the equipment with Unit 06. Solo the flute, follow a wire or take the whole arrangement into Workbench with **Edit a Copy**.
 
 | Follow the card through the reader | Walk down the aisle with Unit 06 |
 | --- | --- |
 | ![The title machine playing a short interpretation of Satie on five racks](docs/music/room1.png) | ![A music box and its signal lamps share the same holes](docs/music/garden.gif) |
 | **Four readers, 180 cards, a complete Canon** | **Shape a voice and try it on the keys** |
-| ![The first violin on the Canon in D machine](docs/music/room2.png) | ![Voice, filter, stereo and envelope settings](docs/music/sound.png) |
+| ![The first violin on the Canon in D machine](docs/music/room2.png) | ![Four Synthesiser Rack voices playing the same pattern on the audition keys](docs/music/voices.gif) |
+| **Choose a voice for each MIDI part** | **Trace a music box in Workbench** |
+| ![The MIDI press estimates the score before punching cards](docs/music/midi.png) | ![An editable music box circuit driving eight lamps](docs/music/live.png) |
 
-* **Start small.** Try Call Bell, Octave Keys or The Drum Line. Patch a reader to a lamp and an instrument to see the note as it plays.
-* **Bring a score.** Import a MIDI file and choose a voice for each part. The game builds a real, editable machine from the notes. Share the machine with a friend who has never seen the file.
-* **Change the soundtrack.** Give a board a job in Rooms. Restore the factory music at any time. Personal copies survive.
+* **Start small.** In **Rooms**, find **Card Carousel**, choose **Edit a Copy** and press **F5**. The same holes drive notes and lamps. Change the clock period from ten ticks to five and the melody doubles in speed.
+* **Bring a score.** Drop a MIDI file on the title screen. Pick from 18 editable voices for each part and build a board of real paper, readers and instruments. Share the `.p66bay` and it plays without the MIDI.
+* **Change the soundtrack.** Assign a machine to the title, campaign, Logic Works, Paper Programming or Workbench. Restore the factory music at any time. Personal copies survive.
 
 [Illustrated Music Hall manual](docs/MUSIC.md) · [Paper encodings](docs/MUSIC.md#what-a-column-means) · [How the Canon is pressed](music/canon/README.md)
 
@@ -157,7 +159,7 @@ Choose **Deck Designer → Start Guided Build**. Unit 06 walks you through your 
 
 ## Download and play
 
-Choose the version you want under **Releases** and expand **Assets**. Choose v1.6.0 or later for gamepad support. The source archives are for developers. Players need one of the following downloads.
+Under [Releases](https://github.com/aljoni/punchcard-66/releases), expand **Assets** for the version you want. Music Hall requires v1.7.0 or later. Gamepad support starts at v1.6.0. The source archives are for developers. Players need one of the following downloads.
 
 | System | Download | Start the game |
 | --- | --- | --- |
@@ -306,6 +308,6 @@ PUNCHCARD '66 is **source available** under the [PUNCHCARD '66 Non-Commercial Li
 
 ### For content creators
 
-**Yes, you can monetise your videos and streams.** Gameplay recordings, YouTube videos, livestreams, tutorials, reviews and other editorial coverage are welcome. Include the game's visuals and soundtrack, run adverts, accept sponsorships or offer paid access to your coverage. You don't need to ask first. Selling access to the game or distributing its assets commercially outside that coverage still requires permission. See [Section 3A](LICENSE) for the exact terms.
+**Yes, you can monetise your videos and streams.** Gameplay recordings, YouTube videos, livestreams, tutorials, reviews and other editorial coverage are welcome. Include the game's visuals and soundtrack, run adverts, accept sponsorships or offer paid access to your coverage. You don't need to ask first. Selling access to the game or distributing its assets commercially outside that coverage still requires permission. See [Section 3A](LICENSE) for the exact terms. If your coverage includes the Canon, include the [music credit and CC BY 4.0 link](THIRD-PARTY.md#musical-material) and note any changes.
 
 Thanks to the GNU Fortran, SDL, MSYS2, MinGW-w64, Debian, Homebrew and NSIS contributors whose work makes these native builds possible. The project is independent and has no official OpenAI endorsement.

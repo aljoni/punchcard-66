@@ -17,6 +17,8 @@ Run `make test test-storage test-pad-only test-social-preview` in a clean checko
 * Compare canon.pcm numerically. It holds one stereo tick per second as native single-precision samples before the final mix. It is a diagnostic trace. Use [the capture route](../DEVELOPMENT.md#capture-a-performance) to review a complete performance. Check the audible result on real equipment as well as the simulated route.
 * `--music-smoke` runs the staged application with simulated input through title, room selection, Canon, Walk Floor and Workbench playback. Use isolated storage and SDL dummy devices for headless checks. The [performance notes](PERFORMANCE.md) describe the separate synthesis load test.
 
+In local playtest builds, all four targets produced identical board exports and Canon event traces. The eight exported boards also matched their factory counterparts for 42,448 ticks per target. During a continuous second pass of the Canon, the cello holds D through the loop because both columns have the same gate, pitch and strike bit. The first pass gives 1,956 attacks and two passes give 3,911. The Mac and Windows mixer captures for the title and Canon differed by at most one signed 16-bit step across 28.8 million channel samples.
+
 ## The Operator Update · v1.6.0
 
 Run `make test test-storage test-social-preview` in a clean checkout. The v1.5.0 suite below contributes 76,645 checks. The additional 772 checks in `make test-operator` bring the counted total to **77,417 per platform**. The 6,468 expanded state comparisons, solver benchmark, storage checks, package tests and social preview tests are separate. Repeating a route or importing a reference file does not increase the total.

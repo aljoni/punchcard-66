@@ -154,6 +154,8 @@ Codex implemented the two circuit contexts, sound engine, import press, editable
 
 The [Mutopia source and press instructions](music/canon/README.md) explain the CC BY 4.0 material. The five files matched the catalogue ZIP byte for byte. The cut tool and the interactive importer share the parser and the lane allocator. A fresh press is compared with the factory columns in every test build. Satie's *Gymnopédie No. 1* is a short interpretation of the opening material with an original conclusion. The historical composition is documented in the [IMSLP catalogue](https://imslp.org/wiki/3_Gymnop%C3%A9dies_(Satie,_Erik)).
 
+Alex playtested Music Hall on macOS and completed a perfect restoration of the original campaign. The separate automated tests compared exported machines with the running factory equipment on all four platforms. In the Windows verification run the shortest test finished before the original DLL inspection. Polling the live process fixed that timing error while retaining all runtime path and module checks.
+
 ### Capture a performance
 
 Run these from a clean source checkout on a development machine. The final command writes large raw review files under a new build directory.
