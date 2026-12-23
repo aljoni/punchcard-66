@@ -1,0 +1,163 @@
+name: Recover v1.8.0 draft
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/recover-v180.yml']
+permissions:
+  contents: read
+concurrency:
+  group: release-refs/tags/v1.8.0
+  cancel-in-progress: false
+
+# One release only. The normal release workflow and the annotated tag stay intact.
+jobs:
+  assemble:
+    if: github.repository == 'aljoni/punchcard-66' && github.event.before == '92e44247ff8ae5216b6a6daedfec98b4404fc77e'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the tag, packaging-only change and four original builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          source=92e44247ff8ae5216b6a6daedfec98b4404fc77e
+          tag=e5edc185a2ad12118b1f094816357fe2af8d278c
+          test "$(git rev-parse HEAD^)" = "$source"
+          test "$(gh api "$api/git/ref/tags/v1.8.0" --jq .object.sha)" = "$tag"
+          test "$(gh api "$api/git/tags/$tag" --jq .object.sha)" = "$source"
+          git diff --exit-code "$source" HEAD -- . ':(exclude)packaging/assemble.sh' ':(exclude)packaging/runtime.sha256' ':(exclude).github/workflows/recover-v180.yml'
+          gh api "$api/actions/runs/51317646704" | jq -e --arg sha "$source" '
+            .head_sha == $sha and .event == "push" and .head_branch == "v1.8.0" and .conclusion == "failure"'
+          gh api "$api/actions/runs/51317646704/jobs" | jq -e '
+            [.jobs[] | select(.name | startswith("packages / "))] |
+            length == 4 and all(.conclusion == "success")'
+          git worktree add --detach original "$source"
+      - name: Verify the four immutable build archives and seven players
+        working-directory: original
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          gh api "$api/actions/artifacts/17656597370/zip" > pc66-linux-arm64.zip
+          gh api "$api/actions/artifacts/17656078174/zip" > pc66-windows-x64.zip
+          gh api "$api/actions/artifacts/17655753430/zip" > pc66-macos-arm64.zip
+          gh api "$api/actions/artifacts/17655449144/zip" > pc66-linux-amd64.zip
+          sha256sum -c <<'SUMS'
+          478c6bc601f41f6ba94767f0e40f842ae05278c1770f5702b4b654fe219b2e93  pc66-linux-arm64.zip
+          d8b9c2b40925746ba5a8f59c401dccfbb9f28db9c0ab9e80a1c418a99f7a1dfe  pc66-windows-x64.zip
+          f68834a78aeaf0a87c81c53cd56dd2551e15f57c74d53b70ab38deb9dd27db3f  pc66-macos-arm64.zip
+          789b88dd42329d5e0b1e12bad2568350f729b2e500c8fd8de338139ff5fbfcfb  pc66-linux-amd64.zip
+          SUMS
+          mkdir dist
+          for archive in pc66-*.zip; do unzip -q "$archive" -d dist; done
+          sha256sum -c <<'SUMS'
+          33ec81e269254b870cae152634423479aa973ab6b33e3e70917f89f6bed6d61c  dist/PUNCHCARD-66-Setup-x86_64.exe
+          ed4aff2e0f5cd654b08e9840d8112c8c4167231ed82d302ab76d09d74bd555ce  dist/PUNCHCARD-66-Windows-x86_64.zip
+          acb1bcdee93f3ac1b62425e99f4eea06b25480a293dcce32e71b559fae4ce3c2  dist/PUNCHCARD-66-macOS-arm64.zip
+          a5ac35aa8ff65efd9a9a7ddf24d8dd02ad5915c8300da4ec0fd4fc598dfd5b03  dist/punchcard-66-linux-amd64.deb
+          0d92f0c23aa31ad8b1c1796b27feeb5c69844f926788d5e2532420c7db23380f  dist/punchcard-66-linux-amd64.tar.gz
+          a05913ecc184c03fc2664a24dd036c023987233ea024444ecbc6b1318727c779  dist/punchcard-66-linux-arm64.deb
+          8f485109cc88f772fe3119278746d82a57fd9ad43137260d4597d8ddeb640e28  dist/punchcard-66-linux-arm64.tar.gz
+          SUMS
+      - name: Assemble from the unmodified tagged tree with the reviewed runtime manifest
+        working-directory: original
+        run: |
+          set -euo pipefail
+          git diff --exit-code HEAD
+          bash ../packaging/assemble.sh v1.8.0
+      - name: Require the correction's own main CI before enabling draft creation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for _ in {1..100}; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA" \
+              --jq '.workflow_runs[0].conclusion // "pending"')
+            case "$result" in
+              success) exit 0 ;;
+              pending) sleep 15 ;;
+              *) echo "Main CI ended with $result"; exit 1 ;;
+            esac
+          done
+          exit 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-release
+          path: original/build/release/
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
+  draft:
+    needs: assemble
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '92e44247ff8ae5216b6a6daedfec98b4404fc77e'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-release
+          path: release
+      - name: Verify transfer and create a draft for human review
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          title=$(sed -n '1s/^# //p' RELEASE-NOTES.md)
+          [[ $title == "PUNCHCARD '66 v1.8.0 — "?* ]]
+          api="repos/$GITHUB_REPOSITORY/releases"
+          gh api "$api" | jq -e 'all(.[]; .tag_name != "v1.8.0")'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.8.0" --jq .object.sha)" = "e5edc185a2ad12118b1f094816357fe2af8d278c"
+          gh release create "v1.8.0" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft --title "$title" \
+            --notes-file RELEASE-NOTES.md SHA256SUMS ./*.zip ./*.exe ./*.deb ./*.tar.gz ./*.tar
+
+          # Read back the draft without executing anything from the packages.
+          api="repos/$GITHUB_REPOSITORY/releases"
+          gh api "$api" | jq -e --arg tag "v1.8.0" '
+            map(select(.tag_name == $tag and .draft == true)) |
+            if length == 1 then .[0] else error("Expected one draft") end
+          ' > ../draft.json
+          jq -e --arg title "$title" --rawfile notes RELEASE-NOTES.md '
+            def normalise: gsub("\r\n"; "\n") | sub("\n+$"; "");
+            .name == $title and (.body | normalise) == ($notes | normalise)
+              and (.assets | length) == 10 and .published_at == null
+          ' ../draft.json
+          mkdir ../readback
+          for file in SHA256SUMS *.zip *.exe *.deb *.tar.gz *.tar; do
+            id=$(jq -er --arg name "$file" '.assets[] | select(.name == $name and .state == "uploaded") | .id' ../draft.json)
+            [[ $id =~ ^[0-9]+$ ]]
+            gh api -H 'Accept: application/octet-stream' "$api/assets/$id" > "../readback/$file"
+            cmp "$file" "../readback/$file"
+            digest=$(sha256sum "../readback/$file" | cut -d ' ' -f 1)
+            size=$(stat --format=%s "../readback/$file")
+            jq -e --argjson id "$id" --argjson bytes "$size" --arg hash "sha256:$digest" '
+              .assets[] | select(.id == $id) | .size == $bytes and .digest == $hash
+            ' ../draft.json > /dev/null
+            echo "$digest  $file"
+          done
+          (cd ../readback && sha256sum --check SHA256SUMS)
+          jq '{id, name, tag_name, html_url, draft, published_at,
+              assets: [.assets[] | {id, name, size, state, digest}]}' ../draft.json > ../readback/receipt.json
+          jq -r '"Verified draft \(.name) · \(.html_url)"' ../draft.json
+      - name: Retain the downloaded draft bytes for independent checks
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: draft-readback
+          path: readback/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error

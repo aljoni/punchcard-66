@@ -2,6 +2,7 @@
 # Run on Linux or macOS with the seven verified packages in dist/.
 # No binary from the downloaded artefacts is executed here.
 set -euo pipefail
+manifest="$(dirname "$0")/runtime.sha256"
 tag=${1:?expected vMAJOR.MINOR.PATCH}
 bash packaging/check.sh "$tag"
 out=build/release
@@ -29,9 +30,10 @@ check() {
         exit 1
     }
 }
-check windows 'mingw-w64-ucrt-x86_64-libquadmath 16.2.0-7'
-check windows 'mingw-w64-ucrt-x86_64-libgcc 16.2.0-7'
-check windows 'mingw-w64-ucrt-x86_64-libgfortran 16.2.0-7'
+check windows 'mingw-w64-ucrt-x86_64-gcc-fortran 16.2.0-8'
+check windows 'mingw-w64-ucrt-x86_64-libquadmath 16.2.0-8'
+check windows 'mingw-w64-ucrt-x86_64-libgcc 16.2.0-8'
+check windows 'mingw-w64-ucrt-x86_64-libgfortran 16.2.0-8'
 check windows 'mingw-w64-ucrt-x86_64-libiconv 1.19.1-1'
 check windows 'mingw-w64-ucrt-x86_64-sdl3 3.4.22-1'
 check macos '16.2.0'
@@ -40,7 +42,7 @@ for cpu in arm64 amd64; do check "linux-$cpu" 'gcc-12 12.2.0-14+deb12u1'; done
 grep -Fxq 'ARG SDL_VERSION=3.4.18' packaging/linux.Dockerfile
 
 brew=https://raw.githubusercontent.com/Homebrew/homebrew-core/ed6580be98ee3ffcaad4f7459b239f3ec555cf93
-cp packaging/runtime.sha256 THIRD-PARTY.md "$sources/"
+cp "$manifest" THIRD-PARTY.md "$sources/"
 while read -r hash name; do
     case "$name" in
         mingw-*) url="https://repo.msys2.org/mingw/sources/$name" ;;
@@ -57,7 +59,7 @@ while read -r hash name; do
     else
         curl -fsSL --proto '=https' --retry 3 -o "$sources/$name" "$url"
     fi
-done < packaging/runtime.sha256
+done < "$manifest"
 (cd "$sources" && shasum -a 256 -c runtime.sha256)
 # POSIX archive without local owner names, Finder fields or absolute paths.
 if grep -q 'GNU tar' < <(tar --version); then
