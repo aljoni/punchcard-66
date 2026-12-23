@@ -106,6 +106,10 @@ Choose **Mixing Desk** in the studio, or **Music Hall → Mixer → Open Mixing 
 
 **Ticks** sets the time per column. Smaller numbers give finer timing and use more paper. **Speed** changes the length in columns. **Cycle** repeats the whole machine. **Stop** ends the feed. Card scores fill complete cards, which can leave trailing silence. Tape loses velocity and may need extra readers for consecutive attacks. One tick is 1/60 second.
 
+If a steady beat sounds uneven, leave **Speed** at **100%** and try a different **Ticks** value on the **Machine** page. At 100 BPM a quarter note lasts 36 simulation ticks. Sixteenths fall every nine ticks, so a three-tick reader lands on every one. A five-tick reader has to move some attacks earlier or later. Simply picking the fastest reader can still miss the beat. Smaller settings usually need more stock.
+
+Preview and construction round each position on the same grid. Rounding one attack does not push all later attacks along. A repeated deck can still lose sync with the original because the cycle includes the blank end of the last card. Try **Tape** for a loop without whole-card padding. It still rounds to whole columns. To change the grid, re-import and build a separate copy. Turning a clock on a board that is already punched changes the speed of all its notes.
+
 **Peak** counts simultaneous punched gates before mute and solo. Each bank admits 128 held voices, plus up to 48 release tails. Stock bytes count the punched material. Board dimensions bound the occupied cells including the clock, lamps and racks. Extra memory is needed for preview, wiring, history and the editable board.
 
 **Rounded** counts notes with an adjusted start or end. Every short note gets at least one column. **Clamped** counts pitches limited to 0–127 after shifting. End fixes include dangling notes and unmatched releases. Pitch bends, unrecognised controllers and system-exclusive data do not drive the machine. Volume and pan are sampled on attack. The sustain pedal extends pitched gates. Tempo changes are folded into the grid.

@@ -135,6 +135,8 @@ At mount time the Workbench marks card and tape readers whose data outputs share
 
 The [MIDI compiler](../src/midi.f90) groups attacks by track, channel, programme and suggested voice. A first pass schedules non-overlapping reader lanes and reserves a low gate between tape notes. A second pass produces the holes once per lane. Construction packs them into stock. Rehearsal keeps the same columns in a temporary 16-bit matrix. Both paths use the same lane-to-rack conversion. Selection changes rebuild the matrix. A level or pan gesture changes only the rack settings and invalidates old audio cues.
 
+For metrical MIDI the parser integrates each delta using the tempo in effect over that interval. A tempo change applies to the following interval. Each event's cumulative time is rounded to milliseconds. At 100% speed the compiler chooses the nearest column to that absolute time at 60 simulation ticks per second. The attack error bound is half a column plus half a millisecond. A short gate can stretch to one column. A complete card stack rounds up to a multiple of 80 columns. Looping repeats any end padding, so loop phase can slip even when the attacks within a single pass have no cumulative timing error.
+
 The [transport](../src/mix_transport.inc) indexes those columns at the reader clock period and calls the production contact decoder and stereo bus in lane order. This shortcut applies to the straight leads emitted by the importer. Hand-wired machines still run their full circuit. The timeline counts simulation ticks. Up to 48 evenly spaced snapshots plus one at the loop entrance retain voice phases, releases and both feedback buffers. A seek begins at the nearest usable state and runs the intervening blocks silently in batches of at most 128. Each batch checks for elapsed time after a block, yielding at roughly 5.6 ms. Timing affects the wait, never the destination sample. Allocation failure leaves a slower replay from the start. The cache is discarded on leaving the press.
 
 Gain and pan targets ramp over a block. A timbre edit releases an old voice and reopens the gate. Clear adds a DC blocker, reduces the upper partials of high notes and the modulation depth of high phase-modulated voices, and corrects the second strings oscillator at its own frequency. In dense chords, released Clear voices fade faster. Card velocity v becomes v × (0.70 + 0.30v). A stereo-linked guard attenuates both channels together above 0.88 and recovers at most 0.016 gain per block. The warning lamp sees the peak before this reduction. Old machines start with the original Vintage character. These choices never feed signals back into the simulation.
@@ -177,9 +179,9 @@ All game implementation is Fortran. Run `make count` for physical lines, includi
 | --- | ---: | ---: |
 | Fixed-form game and includes | 7 | 1,102 |
 | Free-form game and includes, with bindings | 61 | 19,312 |
-| Fortran tests and route generator | 23 | 5,002 |
+| Fortran tests and route generator | 23 | 5,037 |
 | Fortran artwork and capture tools | 10 | 949 |
-| **All Fortran** | **101** | **26,365** |
+| **All Fortran** | **101** | **26,400** |
 | Shell scripts | 10 | 780 |
 | Makefile | 1 | 266 |
 | PowerShell | 1 | 255 |

@@ -25,6 +25,7 @@ program mixing
      call play_export
      print *,'PASS foreign mix playback';stop
   endif
+  call timing_fixture
   ! Format 0. One channel changes instrument, a second plays drums. Hold
   ! the opening C with CC64 through a chord, then insert a quiet passage.
   track_bytes=bytes('00ff0305425241535300c02800b0407f00903c780099247030803c0000892400'//&
@@ -125,6 +126,40 @@ contains
        b(h:h)=achar(v)
     enddo
   end function
+  subroutine timing_fixture
+    ! Synthetic edge train. No sound rendering, pitches or durations from a score.
+    ! Two tracks, 480 PPQ. After the first quarter the interval changes
+    ! from 250 to 187.5 ms. The latter spans 2.25 five-tick columns.
+    type(transcription) trace
+    type(choices_music) opt
+    type(estimate) result
+    integer(2),allocatable :: contacts(:,:)
+    character(:),allocatable :: conductor,pulses
+    character(96) why
+    integer h,us,col,expected(66),observed(66)
+    conductor=bytes('00ff510307a1208360ff510305b8d800ff2f00')
+    pulses=bytes('00')//repeat(bytes('903c4001803c00816f'),66)//bytes('ff2f00')
+    call parse_smf(bytes('4d546864000000060001000201e04d54726b000000')//achar(len(conductor))//conductor//&
+         bytes('4d54726b0000')//achar(len(pulses)/256)//achar(mod(len(pulses),256))//pulses,trace,why)
+    call check_this(why==''.and.trace%ppq==480.and.trace%tempos==2.and.trace%n==66,'two-track timing fixture')
+    call check_this(trace%duration==12500.and.trace%notes(3)%at==500,'tempo boundary and final rest')
+    do h=1,66
+       us=min(h-1,2)*250000+max(0,h-3)*187500
+       expected(h)=1+(60*us+2500000)/5000000
+       observed(h)=abs(1000*trace%notes(h)%at-us)
+    enddo
+    call check_this(maxval(observed)<=500,'absolute PPQ times within half a millisecond')
+    opt%period=5
+    call compile_smf(trace,opt,result,columns=contacts)
+    call check_this(result%issue==''.and.result%width==160.and.result%lanes==1,'whole cards include padding')
+    call check_this(count(contacts/=0)==66,'one gate per timing pulse')
+    observed=pack([(col,col=1,result%width)],contacts(1,:)/=0)
+    call check_this(all(observed==expected),'no accumulated delta rounding on cards')
+    opt%strip=.true.
+    call compile_smf(trace,opt,result,columns=contacts)
+    call check_this(result%issue==''.and.result%width==150.and.result%lanes==1,'tape has no card padding')
+    call check_this(count(contacts/=0)==66.and.all(contacts(1,expected)/=0),'tape uses the same absolute grid')
+  end subroutine
   subroutine compare_machine(rounds)
     integer rounds,u,v
     type(estimate) measured
