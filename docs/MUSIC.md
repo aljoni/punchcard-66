@@ -90,7 +90,9 @@ When you press **F5** in Workbench, the readers still step and exchange cards, e
 
 ### Balance the mix
 
-![Changing the piano fader and switching character in the Music Hall](music/console.gif)
+| Mixing the title machine | Soloing the cello on an imported score |
+| --- | --- |
+| ![Changing the piano fader and switching character in the Music Hall](music/console.gif) | ![The leftmost strip soloed on the Clear setting](music/solo.png) |
 
 Choose **Mixing Desk** in the studio, or **Music Hall → Mixer → Open Mixing Desk** for a running room. The arrows beside the strip numbers move by four. The studio groups a part's harmony lanes. A finished machine gives every physical rack its own strip. In an idle Workbench, select a rack and choose **Sound → Mixing Desk** to edit the board offline. Return to the board and press F5 to hear it.
 
@@ -112,6 +114,8 @@ Choose **Machine** before building. Start with **Automatic** and leave **Speed**
 | **Economy** | Minimises stock, even if separate starts coincide or short gates stretch. Check the error figures and listen before committing. |
 | **Precision** | Uses the same accuracy priorities as Automatic. On a tie, picks the finest grid for later editing. |
 | **Manual** | Recalls your chosen period for this import. Starts at the original five ticks. The arrows beside **Ticks** switch to Manual and move one step from the displayed value. |
+
+**Try it with the illustrated score.** The imported Canon above uses 372 cards across four readers. Each last card has 76 blank columns. At two ticks per column, all four readers spend the same 2.53 seconds crossing those blanks together. Switch to **Tape** and compare the end of the loop. The factory Canon in Rooms uses its own fixed grid and 180 cards.
 
 **Grid** shows milliseconds per column. **Start error** estimates average and largest absolute shifts against the tempo map. **Release avg** measures the ends of the punched gates, before the instrument envelope. **Merged times** counts distinct start times sharing a column. The attacks still get separate contacts. **Stretched** counts gates lengthened to the one-column minimum. **Pad cols** are the extra columns on each reader's last card. Select **Details** for the original tempo, routing, dimensions and conversion warnings. Select **Timing** to return.
 

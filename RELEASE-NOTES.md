@@ -1,22 +1,34 @@
 # PUNCHCARD '66 v1.8.0 — The Mixing Desk Update
 
-Open a MIDI score, pick out a bass line and listen to it before you spend a single card. Bring in the drums, loop a phrase and change a voice as it plays. When the arrangement sounds right, **Build Machine** gives you the actual readers, paper, wires, lamps and instruments.
+Drop a MIDI file onto the title screen, find the bass line and loop a few bars. Bring in the other players one at a time. When you like the mix, **Build Machine** turns the rehearsal into working paper readers, instruments and wiring. Share the board and it plays on its own, even without the original file.
+
+![Picking parts, checking timing and rehearsing a loop in the MIDI Import Studio](https://raw.githubusercontent.com/aljoni/punchcard-66/v1.8.0/docs/music/rehearsal.gif)
 
 ## Try the desk
 
-* Press **H** at the title or use the right shoulder button. In **Music Hall → Mixer**, choose **Open Mixing Desk**. Try the piano faders, then turn the page to solo the flute. **Save Mix** replaces your personal copy for that room after confirmation.
-* In **Import MIDI**, use **Parts** to choose tracks, channels and programmes. **Off** saves paper. **Mute** keeps the instrument wired into the board. **Hear One** is temporary. **Solo** and **Mute** travel with your arrangement.
-* **Instrument** changes a part's preset, pitch, level and pan. **Voice Settings** opens the full synthesiser. The **Machine** page shows the stock bill, peak demand, dimensions, wiring and conversion losses. The [studio manual](docs/MUSIC.md#bring-a-midi-score) takes you through a complete rehearsal.
-* **Automatic** timing checks the tempo map and selects a reader clock for each import. **Precision** favours a finer grid on an accuracy tie. **Economy** saves stock. **Manual** restores direct tick control. See attack and release errors, merged starts and blank columns before construction. Saved machines retain their clocks and stock.
-* Built machines now match the studio preview without a rhythmic reader click or the last echoes of the previous room. Turn on **Music Hall → Mixer → Reader FX** to hear the paper moving. Ordinary machinery keeps its sound.
-* Switch between **Vintage** and **Clear** to hear the same arrangement with different oscillator, velocity and headroom treatments. Vintage remains the default. Both use procedural voices.
+* **No MIDI file handy?** Press **H** or the right shoulder button at the title. Choose **Mixer → Open Mixing Desk**. Turn down the piano, find the flute on the next page and try **Solo**. **Save Mix** keeps a personal copy for the room.
+* **Arrange a score.** In **Import MIDI**, choose parts by track, channel and programme. Exclude a part to save paper. Use **Hear One** to audition it, or **Mute** and **Solo** to keep a choice on the finished machine. Mark **In** and **Out** to rehearse a loop.
+* **Shape the sound.** Change voices, pitch, level and stereo position. **Vintage** preserves the original sound and remains the default. **Clear** softens high harmonics and gives busy passages more room.
+* **Listen in Workbench.** Press **F5** to run the machine. The readers use the same punched events and mixer settings as the preview. Feed clicks are off by default for musical readers. Turn on **Music Hall → Mixer → Reader FX** to hear the paper move. Other machines and gameplay retain their sounds.
 
-## Playing and upgrading
+## A clock for the score
 
-Use the package for your platform. For a separate playtest, extract a fresh portable copy and place an empty file named `portable.flag` beside the macOS application or the Windows or Linux executable before opening it. Keep the folder writable. Windows Setup normally upgrades the current user's installation. The Windows binaries are unsigned and the macOS app is ad hoc signed without notarisation. See [installation](README.md#download-and-play) and [backups](docs/USER-DATA.md).
+**Automatic** checks 119 reader periods against the tempo map. A faster feed punches more columns for the same passage. The studio puts timing first, spending less paper only when accuracy ties. **Precision** takes the finest equally accurate grid. **Economy** favours smaller stacks and can change the rhythm. **Manual** lets you choose a period, starting at the familiar five ticks.
 
-Existing saves, instruments and machines remain readable. Use **Save As** to keep an older copy. Racks using Clear, mute, solo or a reduced master require [format 6](docs/FORMAT.md#format-6--mixing-desk). Share the board to include its settings. No MIDI file, samples or online service are required for playback.
+Check **Machine** for timing errors, note starts that coincide, stretched gates, voice demand and stock before building. Full cards can leave a pause at the end of a loop. Tape avoids whole-card padding and uses a fixed velocity. The press accepts metrical Standard MIDI Files of type 0 and 1. Pitch bends and some controllers are unsupported. A first seek far into a performance can take time.
 
-The press accepts local Standard MIDI Files of type 0 or 1 with metrical timing. Quantisation, instrument substitution, pitch limits, fixed tape velocity and the 128-voice ceiling affect what you hear. Bends and some controllers are unsupported. Long first seeks can take time while the synthesiser reconstructs earlier notes and effects. Use music you have permission to adapt and share.
+[Illustrated Studio guide](https://github.com/aljoni/punchcard-66/blob/v1.8.0/docs/MUSIC.md#bring-a-midi-score) · [Timing and resource limits](https://github.com/aljoni/punchcard-66/blob/v1.8.0/docs/MUSIC.md#read-the-machine-bill)
 
-The Canon arrangement uses the [Mutopia edition and attribution](music/canon/README.md) under CC BY 4.0. The game's [licence](LICENSE) continues to allow monetised recordings and coverage under section 3A.
+## Download and upgrade
+
+Choose one of the seven player downloads below. Compare it with `SHA256SUMS` before opening it.
+
+* **Windows x86-64** · Run Setup for a per-user upgrade or extract the entire portable ZIP and open `punchcard66.exe`. The binaries are unsigned and SmartScreen may warn.
+* **macOS Apple Silicon** · Extract the ZIP and replace the closed application. The app is ad hoc signed and has no Apple notarisation.
+* **Linux x86-64 or ARM64** · Install the matching Debian package or extract the portable archive and run `punchcard66` from its folder.
+
+Keep your existing saves and creations. For a portable installation, back up `portable.flag` and `userdata` together before replacing the application. Saved machines keep their clocks and paper. Re-import a score to try Automatic on a separate copy. Boards with Clear, mute, solo or reduced master settings need a [format 6 reader](https://github.com/aljoni/punchcard-66/blob/v1.8.0/docs/FORMAT.md#format-6--mixing-desk).
+
+[Installation](https://github.com/aljoni/punchcard-66/blob/v1.8.0/README.md#download-and-play) · [Backups and portable mode](https://github.com/aljoni/punchcard-66/blob/v1.8.0/docs/USER-DATA.md)
+
+The demonstration uses Johann Pachelbel's *Canon per 3 Violini e Basso*, [Mutopia edition maintained by Michael Fischer v. Mollard](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047), converted to electronic voices and punched timing. The edition and musical adaptation retain [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [game licence](https://github.com/aljoni/punchcard-66/blob/v1.8.0/LICENSE) continues to permit monetised recordings and coverage under section 3A.

@@ -16,15 +16,21 @@ The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 i
 
 Recover each bay's gold Key Card, rewire its platforms and reach the **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every original bay has an optional vacuum tube to collect and a personal best to beat.
 
-## The Mixing Desk Update · v1.8.0 in development
+## The Mixing Desk Update · v1.8.0
 
-**Hear the holes before you punch the cards.** Drop a local MIDI score on the title screen. Keep the bass line, bring in a violin and loop a few bars. Try another voice while the machine plays. On the [Machine page](docs/MUSIC.md#read-the-machine-bill), Automatic chooses the most accurate reader timing and saves paper on a tie. Check the error and stock figures, then build the board. The studio uses the same punched notes and synthesiser as the finished board.
+**How much paper does a bass line need?** Drop a MIDI file onto the title screen and listen to one part in the **MIDI Import Studio**. Bring the other players in, loop a tricky passage and move the faders while the music plays. Choose **Build Machine** to see the whole arrangement laid out in Workbench, right down to the holes that play each note.
 
-| Choose the parts | Ride the faders |
+| Rehearse a passage in the Studio | Mix the title music live |
 | --- | --- |
-| ![MIDI Import Studio showing three violins and a cello](docs/music/studio.png) | ![Moving a fader and changing the sound in Music Hall](docs/music/console.gif) |
+| ![Selecting parts of the Canon, checking the paper clock and looping a passage](docs/music/rehearsal.gif) | ![Moving a piano fader, changing from Vintage to Clear and finding the flute](docs/music/console.gif) |
+| **Check the timing before you punch** | **Hear the cello on its own** |
+| ![The Machine page reports timing errors, spare columns and 372 cards for this import](docs/music/bill.png) | ![The Mixing Desk with the first strip soloed and Clear selected](docs/music/solo.png) |
 
-Try **Music Hall → Mixer → Open Mixing Desk** with the title music. Turn a piano down, solo the flute or switch between **Vintage** and **Clear**. Save a personal mix, or take a copy into Workbench and follow every wire. [Rehearse your first arrangement](docs/MUSIC.md#bring-a-midi-score)
+* **Keep the beat.** Automatic tries 119 reader speeds against the tempo map. It spends extra paper whenever that improves timing. On an accuracy tie, Automatic saves paper and Precision keeps the finest grid. Economy favours smaller stacks. Manual puts you in charge of every tick.
+* **Choose the sound.** Press **H → Mixer → Open Mixing Desk** at the title. Compare **Vintage** and **Clear**, solo the flute or save a personal mix for the room.
+* **Listen on the floor.** Press **F5** on the finished board. The readers play the same punched events you rehearsed. Prefer to hear the paper advance too? Turn on **Reader FX** in the Music Hall mixer.
+
+[Rehearse your first arrangement](docs/MUSIC.md#bring-a-midi-score) · [Read the timing and stock estimates](docs/MUSIC.md#read-the-machine-bill) · [Save and share a mix](docs/MUSIC.md#adopt-share-and-recover)
 
 ## The Music Hall Update · v1.7.0
 
@@ -169,7 +175,7 @@ Choose **Deck Designer → Start Guided Build**. Unit 06 walks you through your 
 
 ## Download and play
 
-Under [Releases](https://github.com/aljoni/punchcard-66/releases), expand **Assets** for the version you want. Music Hall requires v1.7.0 or later. Gamepad support starts at v1.6.0. The source archives are for developers. Players need one of the following downloads.
+Under [Releases](https://github.com/aljoni/punchcard-66/releases), expand **Assets** for the version you want. The Mixing Desk requires v1.8.0 or later. Music Hall starts at v1.7.0. Gamepad support starts at v1.6.0. The source archives are for developers. Players need one of the following downloads.
 
 | System | Download | Start the game |
 | --- | --- | --- |

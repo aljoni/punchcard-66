@@ -82,3 +82,12 @@ paper. Mark In and Out, then Loop to practise a section. Open Mixing
 Desk to balance instruments. Mute and Solo stay with the machine.
 Check Machine before Build. Save your work in Workbench. Music Hall's
 Mixer also opens the desk. Save Mix replaces your copy for that room.
+
+Machine starts on Automatic. It puts timing first and saves paper
+when equally accurate clocks tie. Precision takes the finer grid
+on a tie. Economy saves stock. Manual lets you set the ticks.
+Re-import a score to try a new grid. Saved boards keep their timing.
+
+Compare Vintage and Clear on the desk. Press F5 in Workbench to
+hear the readers play the mix. To hear the paper feed as well,
+turn on Reader FX in Music Hall's Mixer.
