@@ -167,3 +167,13 @@ mkdir build/recital
 ```
 
 The capture tool writes signed 16-bit little-endian stereo at 48 kHz, 512 × 288 BGR0 stills and 30 fps video. Pair garden.video with room8.pcm, presets.video with presets.pcm and changes.video with changes.pcm. For example, in build/recital run `ffmpeg -f s16le -ar 48000 -ac 2 -i room2.pcm canon.wav`. These files are review material. Keep them out of game builds. The developer tool uses a synthetic profile and calls the game's paint and mix routines.
+
+## v1.8.0 · The Mixing Desk Update
+
+Alex's experience importing complex arrangements prompted a new question. Can a player hear exactly what the readers will play before committing hundreds of cards? Codex implemented the studio, transport, desk, second synthesis character and tests in Fortran. The existing press already knew how to allocate harmony across several readers. It now sends the same contact words to a temporary rehearsal sheet or to real stock. A test builds a machine, exports it, opens it again and compares both stereo channels at every tick with the rehearsal. The test covers both the low gate between tape notes and a card's extra strike bit.
+
+One design choice was to give **Hear One** and **Solo** different jobs. The former is a temporary listening aid. The latter is a decision about the arrangement and stays with the physical rack. That also makes a mixed machine portable without a MIDI file or separate mixer document. Existing instruments start in Vintage. The new character is an option for comparison. Listening preferences and physical gamepad ergonomics need human judgement.
+
+### Capture the studio
+
+Run `make build/console`. From a separate empty directory per take, invoke the resulting executable by absolute path with the absolute path of the licensed Canon MIDI as its first argument. Use `--movie` as the second argument for the import and rehearsal tour, `--hall` for the title machine and faders or `--compare` for the two built-in Clear performances. The last two modes ignore the first argument. A movie writes session.video (BGR0, 512 × 288, 30 frames/s) and session.pcm (48 kHz stereo signed 16-bit little-endian). Stills use the same frame format. These are scripted sessions through the real renderer and mixer. See [verification](docs/TESTING.md) for the separate playback comparisons.

@@ -6,7 +6,7 @@ A **puzzle platformer and programmable machinery sandbox** inside a 1960s mainfr
 
 > **How this game was made**
 >
-> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the solver, Logic Works, extended worlds, Display Lab, paper machinery, controller input and Music Hall. Alex chose the musical direction and sourced the licensed Canon edition. Codex built the synthesiser, electronic arrangements, MIDI importer, interface and verification tools. [Read the development account](DEVELOPMENT.md).
+> Alex (aljoni) conceived and directed the project, set the technical constraints, provided the infrastructure, reviewed the work and playtested the game. ChatGPT helped develop the idea, requirements and prompts. **OpenAI Codex using GPT-6.3 Astra (Extra High reasoning)** generated and implemented the original game, including the Fortran source, level designs, procedural artwork, music, tests, packaging and documentation. Codex also implemented Deck Designer, the solver, Logic Works, extended worlds, Display Lab, paper machinery, controller input and Music Hall. Alex chose the musical direction and sourced the licensed Canon edition. Codex built the synthesiser, electronic arrangements, MIDI Import Studio, Mixing Desk, interface and verification tools. [Read the development account](DEVELOPMENT.md).
 
 [Play](#download-and-play) · [Music Hall](docs/MUSIC.md) · [Controller guide](docs/CONTROLLER.md) · [Paper Programming](docs/PAPER.md) · [Display Lab](docs/PHOSPHOR.md) · [World map](docs/ADDRESS-SPACE.md) · [Logic Works](docs/LOGIC.md) · [Deck Designer](docs/DESIGNER.md) · [Controls](#controls) · [Screenshots](#inside-the-machine) · [Build](#build-from-source) · [Contribute](CONTRIBUTING.md)
 
@@ -15,6 +15,16 @@ The night shift has gone home. The mainframe has stopped. Fortunately, Unit 06 i
 ![Unit 06 jumps between platforms, collects the card and restores Cold Start](docs/play.gif)
 
 Recover each bay's gold Key Card, rewire its platforms and reach the **OUT** door. Ride tape transports, push magnetic cores into sockets and find a route back past the live beams. Every original bay has an optional vacuum tube to collect and a personal best to beat.
+
+## The Mixing Desk Update · v1.8.0 in development
+
+**Hear the holes before you punch the cards.** Drop a local MIDI score on the title screen. Keep the bass line, bring in a violin and loop a few bars. Try another voice while the machine plays. The studio uses the same punched notes and synthesiser as the finished board.
+
+| Choose the parts | Ride the faders |
+| --- | --- |
+| ![MIDI Import Studio showing three violins and a cello](docs/music/studio.png) | ![Moving a fader and changing the sound in Music Hall](docs/music/console.gif) |
+
+Try **Music Hall → Mixer → Open Mixing Desk** with the title music. Turn a piano down, solo the flute or switch between **Vintage** and **Clear**. Save a personal mix, or take a copy into Workbench and follow every wire. [Rehearse your first arrangement](docs/MUSIC.md#bring-a-midi-score)
 
 ## The Music Hall Update · v1.7.0
 
@@ -25,7 +35,7 @@ Recover each bay's gold Key Card, rewire its platforms and reach the **OUT** doo
 | ![The title machine playing a short interpretation of Satie on five racks](docs/music/room1.png) | ![A music box and its signal lamps share the same holes](docs/music/garden.gif) |
 | **Four readers, 180 cards, a complete Canon** | **Shape a voice and try it on the keys** |
 | ![The first violin on the Canon in D machine](docs/music/room2.png) | ![Four Synthesiser Rack voices playing the same pattern on the audition keys](docs/music/voices.gif) |
-| **Choose a voice for each MIDI part** | **Trace a music box in Workbench** |
+| **The original v1.7 MIDI press** | **Trace a music box in Workbench** |
 | ![The MIDI press estimates the score before punching cards](docs/music/midi.png) | ![An editable music box circuit driving eight lamps](docs/music/live.png) |
 
 * **Start small.** In **Rooms**, find **Card Carousel**, choose **Edit a Copy** and press **F5**. The same holes drive notes and lamps. Change the clock period from ten ticks to five and the melody doubles in speed.
@@ -285,6 +295,7 @@ For distributions without SDL3, `make linux-amd64` or `make linux-arm64` uses Do
 * Display Lab adds 952 checks to `make test`. Use `make display-bench` for CPU stage timings. With FFmpeg installed, `bash tools/museum.sh` captures the gallery and comparison animation. Pass a destination directory to keep the extended PNG and MP4 collection too. Allow 3 GB of scratch space.
 * Paper Programming adds 9,487 checks. Run `make build/feedrate && ./build/feedrate` to [measure transport and storage costs](docs/PERFORMANCE.md). Run `bash tools/pressroom.sh` with FFmpeg to record the new screens and films.
 * A further 17,883 checks exercise [moving lifts, rail exchanges and archived recordings](docs/LANDINGS.md).
+* `make test-mixing` compares the rehearsal with actual readers, checks exchange and exercises the studio with a virtual controller.
 * `make test-music` checks the racks, paper, file conversion, recovery and virtual gamepad route. `make test-canon` rebuilds and compares all 180 cards. `make soundcheck` benchmarks busy machines.
 * `make test-operator` runs 772 checks with SDL virtual controllers, including a trip from the title to the keypunch and on to a working reader. This suite is included in `make test`. `make test-social-preview` checks the cover renderer separately.
 * `make test-storage` exercises isolated synthetic profiles, migration, corrupt data, portable mode and failed writes.

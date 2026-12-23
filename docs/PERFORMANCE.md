@@ -1,5 +1,24 @@
 # Circuit scale and display measurements
 
+## Mixing Desk · v1.8.0
+
+Three-run medians on an M2 Max with GNU Fortran at `-O3`, while other builds were active. The table shows milliseconds per combined simulation and stereo block using the bank test described below. Run `make soundcheck` at v1.7.0 and on the development branch, then `build/soundcheck --clear`.
+
+| Readers | v1.7.0 | Vintage | Clear |
+| ---: | ---: | ---: | ---: |
+| 1 | 0.125 | 0.138 | 0.147 |
+| 4 | 0.488 | 0.535 | 0.570 |
+| 32 | 1.147 | 1.249 | 1.313 |
+| 64 | 1.211 | 1.278 | 1.343 |
+| 128 | 1.262 | 1.274 | 1.355 |
+| 256 | 1.268 | 1.285 | 1.369 |
+
+A tick lasts 16.67 ms in real time. These costs exclude the display and SDL. The slowest sampled Clear block took 10.417 ms. The plateau reflects bounded voice allocation. At 256 simultaneous gated notes only the first 128 sound. Peak resident sizes across three runs were 21.2, 21.0 and 22.0 MiB respectively. Vintage also pays for live gain targets, meters and detecting instrument changes.
+
+`make studio-probe` measures the Canon on the default press grid. Median parsing and preparation took 0.37 ms. The contact sheet took 23,680 bytes and the 49 audio snapshots totalled 8,232,196 bytes. Peak process residency reached 17.9 MiB. The first silent Clear pass to tick 14,799 took 1.90 seconds. A jump back near the middle using populated cues took 10 ms. The probe runs batches back to back. The interactive studio yields between batches, so a long first seek can take appreciably longer.
+
+For a sustained drawbar note at MIDI pitch 122 the probe measures the left channel at the folded frequency of the third partial over the final second. It fell from −50.5 dBFS in Vintage to −117.5 in Clear. This is a narrow test of high-frequency suppression. Other patches and pitches can still alias. A separate 144-gate overload produced a pre-output peak of 2.542 in Vintage and 0.880 in Clear. Both then go through the ordinary output curve. Listening preferences remain personal.
+
 ## Music Hall · v1.7.0
 
 `make soundcheck` times a release-optimised Fortran build without an audio device. Each bank uses a four-tick clock, ten cards per reader, one string rack and one lamp per reader. The notes change on every column. The logic pass advances 3,200 ticks. The combined pass measures 240 stereo blocks. The peak includes scheduling delays. The build and reload columns include serialisation and parsing respectively.

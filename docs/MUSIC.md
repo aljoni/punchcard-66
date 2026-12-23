@@ -70,13 +70,45 @@ A sustained binary note crosses a seam if the gate, pitch and strike bit match. 
 
 Choose **Import MIDI** in the Hall. In Deck Designer, open the Hall from the circuit board or drop a .mid or .midi file onto the idle editor. You can also drop it at the title. With a gamepad copy the file into the exchange directory beforehand. Use music you have permission to adapt and share.
 
-![MIDI press estimating the combined Mutopia edition with default settings](music/midi.png)
+![Four parts of the Mutopia Canon, with note counts, pitch ranges and live activity bars](music/studio.png)
 
-1. Inspect the source tempo, pulse resolution, duration, note range, peak, lanes and paper estimate. The default is all tracks and channels. Track names are shown as you select them. The control track may contain no notes.
-2. Cycle **Edit Part** to see each track, channel and programme combination. The bottom line suggests a preset. **Voice Settings** opens this part's rack. Change the preset or any of its sound controls, audition it and return with Back. These edits apply to every harmony lane of that part. The reader code follows the medium. Different programmes on one channel can have different voices. Percussion on channel 10 is grouped by kit sound.
-3. **Transpose** shifts pitches in semitones. **Ticks / Step** sets the grid. Smaller numbers give finer timing and consume more paper. **Speed %** changes the length in columns. Choose cards or tape and a loop or stop. Short notes get at least one column. A card score fills complete cards so the loop can have trailing silence.
-4. Read the conversion report. **Rounded** counts notes with an adjusted start or end. **Clamped** counts transposed pitches limited to 0–127. End fixes include dangling notes and unmatched releases. Pitch bends, unrecognised controllers and system-exclusive data do not drive the machine. Volume and pan are sampled on attack, sustain extends gates, and tempo changes are folded into grid positions. Programme mappings approximate the original instruments. Tape sacrifices velocity. The imported score will sound different.
-5. **Build Machine** constructs the wiring and stock. Large jobs require a second press. From an existing board, **Paste** the new assembly into free space. From the title you get an editable Workbench. Run it, follow signals and save. The MIDI data is discarded on build or cancellation. Removing the original file has no effect.
+### Pick the players
+
+1. In **Parts**, press **None**, then turn on a single row with **Include**. Try **Play**. Bring the other instruments in one at a time. **All** restores every row and clears the track and channel filters. The single arrows select a part, the double arrows turn four rows at a time.
+2. A part is a track, channel and programme, with drum groups on channel 10. One format 0 track can supply several rows. The programme number is one-based. The label is an abbreviated [General MIDI](https://midi.org/general-midi-level-1) suggestion. Track names may be shortened. A tempo-only track has no sounding row. The note count and range refer to the source, and the small bars show sounding activity.
+3. Choose a row, then **Edit Part**. Include or drop the entire track or channel here. Choose the rack preset before fine-tuning **Level**, **Pan** and **Shift** in semitones. **Voice Settings** gives access to the full synthesiser and audition keys. Back keeps your settings for every harmony lane of that part. **Machine** can narrow the included rows to one track and one channel and shift them all together.
+
+### Rehearse a difficult passage
+
+**Space** toggles play and pause. **Home** restarts. Click or drag the time strip, use **−1s** and **+1s**, or hold Shift with those buttons to move one tick. Activating the strip with a controller or Enter steps forward by a sixteenth of the programme. The bars show attacks, so a long sustained note can cross an empty patch. The two clocks show elapsed and remaining time on the punched grid.
+
+Set **In**, move forward, set **Out** and turn on **Loop**. Out is the first tick omitted. Turn Loop off before seeking outside the marked passage. **Stop** returns to the beginning of the active region and cancels the single-part preview. **Hear One** restarts with only the selected part, ignoring mute and solo. **Hear All** returns to the mix. Neither the marked loop nor Hear One is punched into the machine.
+
+A first jump far into a score can take time. **Seek** shows the position reached while the engine silently reconstructs the notes, releases and echoes. Try a shorter passage while arranging. The studio uses the local instruments volume. Check the Mixer if the meters move but you hear silence.
+
+### Balance the mix
+
+![Changing the piano fader and switching character in the Music Hall](music/console.gif)
+
+Choose **Mixing Desk** in the studio, or **Music Hall → Mixer → Open Mixing Desk** for a running room. The arrows beside the strip numbers move by four. The studio groups a part's harmony lanes. A finished machine gives every physical rack its own strip. In an idle Workbench, select a rack and choose **Sound → Mixing Desk** to edit the board offline. Return to the board and press F5 to hear it.
+
+* Drag the fader or use **−** and **+** for levels 0–31. The arrows beside **P** move the sound across the stereo field. P0 is central. The upper arrows recall a new instrument and its preset level. A strip meter follows the strongest individual voice. The master shows the stereo peak after rack effects and before the game's volume controls. **Clip** stays lit for half a second after an overload at the input to the peak guard.
+* **Mute** leaves the rack and paper in place. **Solo** isolates one or more racks. Mute takes precedence. For a temporary check, use Hear One or the original On Air controls. Turn a row **Off** in Parts to leave it out of the build altogether.
+* **Reset** recalls the strip's preset gain, restores its starting pan in the studio or centres it in the Hall, and clears mute and solo. **Reset Mix** does that across the desk and restores the master. Neither discards your instrument choices.
+* **Vintage 1.7** keeps the original sound. Change to **Clear 1.8** to soften high partials, give busy releases more space and limit large peaks. Try both with the same passage. Switching character or instrument can sound a fresh attack on held notes.
+* In the Hall, **Save Mix** asks before replacing the personal copy assigned to this room. Save before restarting or changing the programme. **Edit a Copy** lets you export the complete machine. Studio settings travel with **Build Machine**. Bare paper carries only holes.
+
+### Read the machine bill
+
+![The card and wiring estimate for a four-part Canon](music/bill.png)
+
+**Ticks** sets the time per column. Smaller numbers give finer timing and use more paper. **Speed** changes the length in columns. **Cycle** repeats the whole machine. **Stop** ends the feed. Card scores fill complete cards, which can leave trailing silence. Tape loses velocity and may need extra readers for consecutive attacks. One tick is 1/60 second.
+
+**Peak** counts simultaneous punched gates before mute and solo. Each bank admits 128 held voices, plus up to 48 release tails. Stock bytes count the punched material. Board dimensions bound the occupied cells including the clock, lamps and racks. Extra memory is needed for preview, wiring, history and the editable board.
+
+**Rounded** counts notes with an adjusted start or end. Every short note gets at least one column. **Clamped** counts pitches limited to 0–127 after shifting. End fixes include dangling notes and unmatched releases. Pitch bends, unrecognised controllers and system-exclusive data do not drive the machine. Volume and pan are sampled on attack. The sustain pedal extends pitched gates. Tempo changes are folded into the grid.
+
+**Build Machine** constructs the wiring and stock. Large jobs require a second press. From an existing board, paste the assembly into free space. From the title you get an editable Workbench. Save the result there. Build and cancellation discard the temporary MIDI data. Removing the original file has no effect.
 
 Standard MIDI 0 and 1 with positive PPQ are supported. Limits are 4 MiB, 128 tracks, 131,072 stored events, 32,768 notes, one hour, 256 reader lanes and an 11,000,000-byte column budget. Dense or very long works may need separate imports or a coarser grid. Format 2 and SMPTE time division are unsupported. See [the file reference](FORMAT.md) for interchange.
 

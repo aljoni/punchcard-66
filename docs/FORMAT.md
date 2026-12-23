@@ -1,6 +1,6 @@
-# P66 interchange · formats 1–5
+# P66 interchange · formats 1–6
 
-These are self-contained UTF-8 text files. No BOM, CR, tabs, trailing spaces, comments, embedded scripts, resource names or external links are interpreted. Each record ends in a single LF, including the last. File size is at most 2,000,000 bytes for format 1 or 32,000,000 bytes for formats 2–5. Except for the signed fields in formats 3–5, decimal integers are unsigned, one to eight digits with no leading zeroes except the single digit 0. Use one ASCII space between fields. Names below in lower case are placeholders.
+These are self-contained UTF-8 text files. No BOM, CR, tabs, trailing spaces, comments, embedded scripts, resource names or external links are interpreted. Each record ends in a single LF, including the last. File size is at most 2,000,000 bytes for format 1 or 32,000,000 bytes for formats 2–6. Except for the signed fields in formats 3–6, decimal integers are unsigned, one to eight digits with no leading zeroes except the single digit 0. Format 6 also permits a nine-digit Initial word on device 53. Use one ASCII space between fields. Names below in lower case are placeholders.
 
 | Suffix | Kind | Contents |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ count resume collection
 END whole_check
 ```
 
-The version fields are file format and simulation respectively. For format 2 substitute `P66 kind 2 2` for the first line. For format 3 use `P66 kind 3 3`. Format 4 uses `P66 kind 4 4` and format 5 uses `P66 kind 5 5`. Standalone PAPER has its own envelope below. Readers reject unknown versions and kinds. Use resume 1 for interchange. LOCAL uses a one-based resume entry from 1 through count. Only DECK and local campaigns have collection 1. A single bay uses count 1 and collection 0.
+The version fields are file format and simulation respectively. For format 2 substitute `P66 kind 2 2` for the first line. For format 3 use `P66 kind 3 3`. Format 4 uses `P66 kind 4 4`, format 5 uses `P66 kind 5 5` and format 6 uses `P66 kind 6 6`. Standalone PAPER has its own envelope below. Readers reject unknown versions and kinds. Use resume 1 for interchange. LOCAL uses a one-based resume entry from 1 through count. Only DECK and local campaigns have collection 1. A single bay uses count 1 and collection 0.
 
 Each caption contains five separate lines in this order.
 
@@ -39,7 +39,7 @@ Each bay consists of the following records.
 [formats 3–4, address section below]
 width wall next_serial part_count
 [serial kind x y span direction travel duration repeated part_count times]
-[formats 2–5, circuit section below]
+[formats 2–6, circuit section below]
 [format 4 only, starting stock section below]
 [creator route]
 [computer route]
@@ -175,7 +175,7 @@ The reference codec is in [format.f90](../src/format.f90) and [paper_format.inc]
 
 ## Format 5 · Music Hall
 
-Use `P66 kind 5 5` when any bay has a Synth Rack or a reader with a non-default feed mode. The body is format 4, including its paper and recorded input rules. Paper-only interchange keeps the existing .p66paper format. Older readers can reject the new heading without misinterpreting the machine. No MIDI block, sample reference or special musical stock exists.
+Unless the mix needs format 6, use `P66 kind 5 5` when any bay has a Synth Rack or a reader with a non-default feed mode. The body is format 4, including its paper and recorded input rules. Paper-only interchange keeps the existing .p66paper format. Older readers can reject the new heading without misinterpreting the machine. No MIDI block, sample reference or special musical stock exists.
 
 * Readers 45 and 47 accept duty 1 (manual), 2 (next), or 3 (cycle). Only Step edges use the new exchange behaviour. Other transports retain duty 1.
 * Device 53 has 12 inputs, no outputs and a 12-bit contact word in snapshots. All coordinates, links, control order and ID rules still apply. The following tables describe unsigned fields, least significant first. Subtract one from argument and duty before extracting bits. Initial is already zero-based.
@@ -190,3 +190,17 @@ Use `P66 kind 5 5` when any bay has a Synth Rack or a reader with a non-default 
 Argument and duty each range from 1 to 67,108,864. Initial ranges from 0 to 1,048,575. Presets 0–17 follow the ordering of `voice_name` in [logic.f90](../src/logic.f90). Waveforms 0–9 are sine, triangle, pulse, saw, drawbars, phase modulation, strings, noise, bass drum and snare. The preset is a label for the starting values. Load the stored fields even if they differ from those defaults.
 
 Decoders 0–3 select Chromatic, Scale, Card Code and Tape Code. See [hole patterns and timing](MUSIC.md#what-a-column-means). The pitch and gate bits are interpreted by the receiving device. A lamp connected to the same lead still sees a Boolean signal.
+
+## Format 6 · Mixing Desk
+
+The layout and validation rules follow format 5. Write `P66 kind 6 6` if any rack uses one of the additional bits below. The new maximum rack Initial word is 268,435,455. Readers of formats 1–5 must reject these extra bits. The separate PAPER format is unchanged.
+
+| Initial bits, zero-based | Meaning |
+| --- | --- |
+| 0–19 | Envelope fields as in format 5 |
+| 20 | Mute this rack |
+| 21 | Solo this rack within its machine |
+| 22 | Clear character |
+| 23–27 | Master attenuation, equal to 31 minus the master fader |
+
+Zero high bits mean Vintage and unity master gain. Rack gain and pan retain their existing positions in Duty. Master and character controls write every strip. Copying a rack carries its own settings. In a mixed assembly the first displayed strip supplies the initial master and character readouts. The next global adjustment sets all racks together. Mute and solo change which voices reach the audio bus. The readers, lamps and signal contacts continue to run. The press discards its navigation state, source path, single-part audition and marked rehearsal interval.

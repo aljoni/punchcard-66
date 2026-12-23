@@ -116,6 +116,10 @@ Use **Menu → north** from the title. Up and down select a row. Change the pres
 * If button names look wrong, choose Positions in Response. Automatic prompts ignore small mouse movements and resting stick noise. Some engineering labels, key combinations and authored hints still use keyboard notation. The command bank and focus frame remain available.
 * Controls are local to the profile. Close the game and move only `operator.cfg` aside for a fresh start. Keep your saves and library in place.
 
+## Working the Mixing Desk
+
+Open Music Hall with RB on the title screen. Pick **Mixer → Open Mixing Desk** or use **Import MIDI** and the exchange keyboard. D-pad or triggers move through the controls. South selects and east backs out one panel. On the studio's Parts page use the double arrows for banks of four. Include removes or restores a part. On the timeline, south advances by a sixteenth of the piece. The one-second keys allow finer positioning. Choose In and Out, then Loop. Use the small level keys below a fader and the pan arrows below those. Solo and Mute on the desk travel with the machine. See the [studio manual](MUSIC.md#bring-a-midi-score).
+
 ## Physical controller checklist
 
 The automated tests use virtual devices. Please try each available pad wired and over Bluetooth, recording the controller model, operating system and connection type.

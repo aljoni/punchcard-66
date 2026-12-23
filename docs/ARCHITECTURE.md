@@ -129,6 +129,14 @@ The mixer services effects, local machines, one room and a short audition bus. E
 
 The press emits ordinary devices, links, paper and labels. A transient note table is discarded on build or cancel. The packaged application needs neither a MIDI file nor a file lookup for its factory music. [Encoding and controls](MUSIC.md) and [numeric fields](FORMAT.md#format-5--music-hall) document the boundary.
 
+### Rehearsing before construction
+
+The [MIDI compiler](../src/midi.f90) groups attacks by track, channel, programme and suggested voice. A first pass schedules non-overlapping reader lanes and reserves a low gate between tape notes. A second pass produces the holes once per lane. Construction packs them into stock. Rehearsal keeps the same columns in a temporary 16-bit matrix. Both paths use the same lane-to-rack conversion. Selection changes rebuild the matrix. A level or pan gesture changes only the rack settings and invalidates old audio cues.
+
+The [transport](../src/mix_transport.inc) indexes those columns at the reader clock period and calls the production contact decoder and stereo bus in lane order. This shortcut applies to the straight leads emitted by the importer. Hand-wired machines still run their full circuit. The timeline counts simulation ticks. Up to 48 evenly spaced snapshots plus one at the loop entrance retain voice phases, releases and both feedback buffers. A seek begins at the nearest usable state and runs the intervening blocks silently in batches of at most 128. Each batch checks for elapsed time after a block, yielding at roughly 5.6 ms. Timing affects the wait, never the destination sample. Allocation failure leaves a slower replay from the start. The cache is discarded on leaving the press.
+
+Gain and pan targets ramp over a block. A timbre edit releases an old voice and reopens the gate. Clear adds a DC blocker, reduces the upper partials of high notes and the modulation depth of high phase-modulated voices, and corrects the second strings oscillator at its own frequency. In dense chords, released Clear voices fade faster. Card velocity v becomes v × (0.70 + 0.30v). A stereo-linked guard attenuates both channels together above 0.88 and recovers at most 0.016 gain per block. The warning lamp sees the peak before this reduction. Old machines start with the original Vintage character. These choices never feed signals back into the simulation.
+
 ## A second life for a pixel
 
 Classic takes the original magnify and upload path. Selecting it releases the optical buffers and workers. A monitor reads the finished picture and writes a separate upload texture. The fitted physical pixel area sets the sampling pitch. SDL retains the logical rectangle, window mapping and nearest-neighbour presentation. This keeps a larger desk, the fixed game camera and an optional higher-density mask independent.
@@ -165,14 +173,14 @@ All game implementation is Fortran. Run `make count` for physical lines, includi
 
 | Source category | Files | Lines |
 | --- | ---: | ---: |
-| Fixed-form game and includes | 7 | 1,149 |
-| Free-form game and includes, with bindings | 51 | 16,416 |
-| Fortran tests and route generator | 19 | 4,229 |
-| Fortran artwork and capture tools | 6 | 555 |
-| **All Fortran** | **83** | **22,349** |
-| Shell scripts | 10 | 764 |
-| Makefile | 1 | 235 |
-| PowerShell | 1 | 234 |
+| Fixed-form game and includes | 7 | 1,102 |
+| Free-form game and includes, with bindings | 61 | 19,232 |
+| Fortran tests and route generator | 22 | 4,848 |
+| Fortran artwork and capture tools | 10 | 949 |
+| **All Fortran** | **100** | **26,131** |
+| Shell scripts | 10 | 780 |
+| Makefile | 1 | 265 |
+| PowerShell | 1 | 255 |
 | NSIS | 1 | 235 |
 | Windows resources | 1 | 36 |
 | Dockerfile | 1 | 20 |

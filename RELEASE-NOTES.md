@@ -1,30 +1,20 @@
-# PUNCHCARD '66 v1.7.0 — The Music Hall Update
+# PUNCHCARD '66 v1.8.0 — The Mixing Desk Update
 
-**You can take the title music apart.** Press **H** or the right shoulder button at the title screen. Five punched-card readers are playing a miniature arrangement of Erik Satie’s *Gymnopédie No. 1*. Walk the floor with Unit 06, listen to the flute on its own or open the whole machine in Workbench.
+Open a MIDI score, pick out a bass line and listen to it before you spend a single card. Bring in the drums, loop a phrase and change a voice as it plays. When the arrangement sounds right, **Build Machine** gives you the actual readers, paper, wires, lamps and instruments.
 
-![A reader drives a music box and a row of lamps in Signal Garden](https://raw.githubusercontent.com/aljoni/punchcard-66/v1.7.0/docs/music/garden.gif)
+## Try the desk
 
-### Try this first
+* Press **H** at the title or use the right shoulder button. In **Music Hall → Mixer**, choose **Open Mixing Desk**. Try the piano faders, then turn the page to solo the flute. **Save Mix** replaces your personal copy for that room after confirmation.
+* In **Import MIDI**, use **Parts** to choose tracks, channels and programmes. **Off** saves paper. **Mute** keeps the instrument wired into the board. **Hear One** is temporary. **Solo** and **Mute** travel with your arrangement.
+* **Instrument** changes a part's preset, pitch, level and pan. **Voice Settings** opens the full synthesiser. The **Machine** page shows the stock bill, peak demand, dimensions, wiring and conversion losses. The [studio manual](docs/MUSIC.md#bring-a-midi-score) takes you through a complete rehearsal.
+* Switch between **Vintage** and **Clear** to hear the same arrangement with different oscillator, velocity and headroom treatments. Vintage remains the default. Both use procedural voices.
 
-Go to **Rooms**, use the lower arrows to find **Card Carousel** and choose **Edit a Copy**. Press **F5** to run it. A single hole can play a note and light a lamp. Disconnect just the instrument lead and the light still comes on. Change the clock period from ten ticks to five and the melody doubles in speed.
+## Playing and upgrading
 
-### What’s new
+Use the package for your platform. For a separate playtest, extract a fresh portable copy and place an empty file named `portable.flag` beside the macOS application or the Windows or Linux executable before opening it. Keep the folder writable. Windows Setup normally upgrades the current user's installation. The Windows binaries are unsigned and the macOS app is ad hoc signed without notarisation. See [installation](README.md#download-and-play) and [backups](docs/USER-DATA.md).
 
-* **Eight editable machines.** Start with Call Bell or Octave Keys, follow Signal Garden’s wiring, then explore tape loops in Night Platform and The Drum Line. The complete four-minute Canon in D runs on four synchronised readers and 180 cards.
-* **Synthesiser Rack.** Choose from 18 editable presets. Audition the keys and adjust the waveform, filter, envelope, vibrato, stereo position and echoes. Switches, sensors and ordinary logic work as musical inputs.
-* **MIDI to paper.** Drop a format 0 or 1 MIDI file on the title screen. Choose instruments for each part, check timing and paper requirements, then build a machine. Share the resulting `.p66bay` offline. It plays without the original MIDI.
-* **Your soundtrack.** Assign machines to five contexts. Mix background music, game effects and local instruments separately. Restore one room or all factory music without deleting saved boards.
+Existing saves, instruments and machines remain readable. Use **Save As** to keep an older copy. Racks using Clear, mute, solo or a reduced master require [format 6](docs/FORMAT.md#format-6--mixing-desk). Share the board to include its settings. No MIDI file, samples or online service are required for playback.
 
-[Illustrated Music Hall guide](https://github.com/aljoni/punchcard-66/blob/v1.7.0/docs/MUSIC.md) · [Controller guide](https://github.com/aljoni/punchcard-66/blob/v1.7.0/docs/CONTROLLER.md) · [Data and backups](https://github.com/aljoni/punchcard-66/blob/v1.7.0/docs/USER-DATA.md)
+The press accepts local Standard MIDI Files of type 0 or 1 with metrical timing. Quantisation, instrument substitution, pitch limits, fixed tape velocity and the 128-voice ceiling affect what you hear. Bends and some controllers are unsupported. Long first seeks can take time while the synthesiser reconstructs earlier notes and effects. Use music you have permission to adapt and share.
 
-### Install or upgrade
-
-Close the game and back up your data before replacing an installation. On Windows x86-64 run Setup for your account or extract the entire ZIP. On Apple Silicon extract the app and move it into place. On Linux choose the matching x86-64 or ARM64 Debian package or extract the portable archive and run `./punchcard66`. Keep `portable.flag` and `userdata` together when replacing a portable copy. Windows builds are unsigned. The Mac app has an ad hoc signature and no Apple notarisation. SmartScreen or Gatekeeper may prompt you.
-
-All 28 campaign bays remain available. Earlier saves and creations remain readable. New racks and Next or Cycle reader modes need v1.7.0. Local paper and signals rewind with the puzzle. The background soundtrack has its own clock. Progress never requires recognising a note by ear.
-
-### Limits and credits
-
-The importer quantises timing, approximates programmes and reports omissions such as pitch bends. Tape uses fixed velocity. Each instrument bank admits up to 128 gated notes plus 48 release tails.
-
-Johann Pachelbel, *Canon per 3 Violini e Basso*, [Mutopia-2015/09/02-2047](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047), maintained by Michael Fischer v. Mollard. Adapted for four electronic instruments with quantised timing and dynamics at 56.25 BPM. The edition and card adaptation remain available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), including commercial reuse with attribution. See [credits and changes](https://github.com/aljoni/punchcard-66/blob/v1.7.0/music/canon/README.md). The game retains the PUNCHCARD '66 Non-Commercial Licence 1.0, including Section 3A for monetised coverage.
+The Canon arrangement uses the [Mutopia edition and attribution](music/canon/README.md) under CC BY 4.0. The game's [licence](LICENSE) continues to allow monetised recordings and coverage under section 3A.

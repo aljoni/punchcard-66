@@ -8,6 +8,16 @@ The route generator in `tests/pilot.f90` starts each room at its regular spawn. 
 
 The resulting `build/demo.inc` stores runs of button states. The low bits encode direction plus one, jump and exchange. The remaining bits encode duration in ticks. The tests first play these records through H, check that observing them earns nothing, then check restoration of all thirty registers, the clock and the history pointer. A second pass feeds the recorded buttons into the ordinary player input handler and checks the score, transition and completion screen.
 
+## The Mixing Desk Update · v1.8.0
+
+The four local builds each passed 111,813 counted checks. This adds 32,413 mixer checks and 613 virtual controller checks (819 frames) to 78,787. Keep the 6,468 expanded comparisons, overlapping 705-check pad session and platform storage suites separate. The macOS and Windows binaries ran on Apple Silicon and in a Windows 11 x86-64 VM respectively. Debian ARM64 ran in a native-architecture container and Debian x86-64 under emulation. See the [M2 Max measurements](PERFORMANCE.md) for the separate `make studio-probe` and `make soundcheck` workloads.
+
+`make test-mixing` runs as part of `make test`. The [audio test](../tests/mixing.f90) uses a synthetic format 0 score with percussion, a held chord, a programme change and pitch bend, then a real format 1 score from the licensed Canon edition. It exercises filters, assignment, shifts, mouse gestures, time selection, stop, seek, loop reconstruction, master, reset, personal room persistence and board undo. A 144-gate chord tests overload and stereo peaks. These checks include sample comparisons between rehearsal and a reloaded board driven by its readers. The full grid of the imported Canon is 14,800 ticks at five ticks per column. The factory arrangement has its own timing.
+
+The additional `build/seat --mixing` route uses SDL virtual controls, the exchange keyboard, exclusion, rack edits, transport, character, solo, mute, master and construction. A real controller and a human listener are separate playtests. Check that the volume changes are comfortable on headphones and that it is easy to return to the whole arrangement after soloing a part.
+
+For interchange, run the test in a fresh build. Compare `console.p66bay` and `console.events` from the new build/mix.* directory. From another empty working directory run the receiving platform's `build/mixing` with the absolute path of the sender's board. It must reserialise identically and play through actual readers. Compare the resulting event trace byte for byte. Event equality concerns signals, attacks and active counts. Floating-point samples from different compilers can differ.
+
 ## The Music Hall Update · v1.7.0
 
 Run `make test test-storage test-pad-only test-social-preview` in a clean checkout. The Music Hall adds **756** music checks and **614** virtual-controller checks to the previous 77,417, giving **78,787 counted checks per platform**. The four local targets below returned the same totals and the same storage counts as in v1.6.0. As before, keep 6,468 expanded comparisons, 7,916 underlying input ticks, the overlapping pad-only route, archive tests, pressure tests and repeat runs separate.
