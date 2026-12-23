@@ -174,6 +174,8 @@ Alex's experience importing complex arrangements prompted a new question. Can a 
 
 The first rehearsal comparison stopped at the synthesiser. A playtest exposed a regular beat that continued with all the parts muted. On a five-tick reader clock the three-tick mechanical sound gate let one click through every fifteen ticks. Comparing the final packets read back from SDL also exposed the previous room's echo and the autosave chime. Reader FX now lets an operator choose the paper sounds separately, while the physical reader and rewind state stay the same.
 
+A second playtest raised a question about tempo. A fixed five-tick grid can put a note on either side of a beat without changing the average rate. The studio now checks 119 paper clocks against the tempo map. Increasing paper feed speed also increases the number of columns for the same passage. Timing accuracy takes priority in Automatic, with stock cost breaking ties. Economy explicitly opts into a different trade-off. The existing simulation still steps the readers.
+
 One design choice was to give **Hear One** and **Solo** different jobs. The former is a temporary listening aid. The latter is a decision about the arrangement and stays with the physical rack. That also makes a mixed machine portable without a MIDI file or separate mixer document. Existing instruments start in Vintage. The new character is an option for comparison. Listening preferences and physical gamepad ergonomics need human judgement.
 
 ### Capture the studio

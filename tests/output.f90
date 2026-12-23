@@ -10,7 +10,7 @@ program output_check
   type(c_ptr) stream
   integer(c_int16_t),target :: received(2,block_n)
   integer(2),allocatable :: heard(:,:,:)
-  integer compared,checks,j
+  integer compared,checks,j,clock_case
   character(:),allocatable :: settings
   call at_root(files,'synthetic')
   if(.not.make_dir(files%data))error stop 'test profile'
@@ -25,10 +25,12 @@ program output_check
   call load_music_settings
   call check(.not.reader_fx.and.all(levels==[62,90,86]),'legacy default')
   ! Include multiple column-80 exchanges and a real editor autosave.
-  call compare(.false.,.false.,0,2050)
-  call compare(.true., .true., 1,850)
-  call compare(.false.,.true., 2,2050)
-  call compare(.true., .false.,2,850)
+  do clock_case=1,2
+     call compare(.false.,.false.,0,2050)
+     call compare(.true., .true., 1,850)
+     call compare(.false.,.true., 2,2050)
+     call compare(.true., .false.,2,850)
+  enddo
   ! Opt in to the old mechanical effects while all musical strips stay muted.
   call action(sim_edit);call open_music;call action(2003);call action(2037)
   reader_fx=.false.;call load_music_settings
@@ -80,7 +82,9 @@ contains
     import_source=title
     call midi_file('../../music/canon/canon_per_3_violini_e_basso.mid')
     call check(view==smf_view.and.report_midi%lanes==4,'load Canon')
+    if(clock_case==1)call action(2123)
     if(tape)call action(2112)
+    call check(import_choices%period==merge(5,2,clock_case==1),'manual and automatic grid')
     if(clear)then
        call action(2205);call action(2229);call music_back
     endif

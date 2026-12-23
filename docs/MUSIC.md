@@ -102,11 +102,22 @@ Choose **Mixing Desk** in the studio, or **Music Hall → Mixer → Open Mixing 
 
 ### Read the machine bill
 
-![The card and wiring estimate for a four-part Canon](music/bill.png)
+![Automatic clock selection for a four-part Canon, with timing errors and the stock estimate](music/bill.png)
+
+Choose **Machine** before building. Start with **Automatic** and leave **Speed** at **100%** to keep the source tempo. The studio calculates the timing again when you change parts, filters, medium or speed. A faster feed uses more columns for the same passage. Both the preview and the board read those new holes.
+
+| Mode | How the studio chooses a clock |
+| --- | --- |
+| **Automatic** | Finds the most accurate feasible timing. If several grids sound the same in time, it takes the one using the least stock. |
+| **Economy** | Minimises stock, even if separate starts coincide or short gates stretch. Check the error figures and listen before committing. |
+| **Precision** | Uses the same accuracy priorities as Automatic. On a tie, picks the finest grid for later editing. |
+| **Manual** | Recalls your chosen period for this import. Starts at the original five ticks. The arrows beside **Ticks** switch to Manual and move one step from the displayed value. |
+
+**Grid** shows milliseconds per column. **Start error** estimates average and largest absolute shifts against the tempo map. **Release avg** measures the ends of the punched gates, before the instrument envelope. **Merged times** counts distinct start times sharing a column. The attacks still get separate contacts. **Stretched** counts gates lengthened to the one-column minimum. **Pad cols** are the extra columns on each reader's last card. Select **Details** for the original tempo, routing, dimensions and conversion warnings. Select **Timing** to return.
 
 **Ticks** sets the time per column. Smaller numbers give finer timing and use more paper. **Speed** changes the length in columns. **Cycle** repeats the whole machine. **Stop** ends the feed. Card scores fill complete cards, which can leave trailing silence. Tape loses velocity and may need extra readers for consecutive attacks. One tick is 1/60 second.
 
-If a steady beat sounds uneven, leave **Speed** at **100%** and try a different **Ticks** value on the **Machine** page. At 100 BPM a quarter note lasts 36 simulation ticks. Sixteenths fall every nine ticks, so a three-tick reader lands on every one. A five-tick reader has to move some attacks earlier or later. Simply picking the fastest reader can still miss the beat. Smaller settings usually need more stock.
+An accurate grid need not be the fastest grid. At 100 BPM a quarter note lasts 36 simulation ticks. Sixteenths fall every nine ticks, so a three-tick reader lands on every one. A five-tick reader has to move some attacks earlier or later.
 
 Preview and construction round each position on the same grid. Rounding one attack does not push all later attacks along. A repeated deck can still lose sync with the original because the cycle includes the blank end of the last card. Try **Tape** for a loop without whole-card padding. It still rounds to whole columns. To change the grid, re-import and build a separate copy. Turning a clock on a board that is already punched changes the speed of all its notes.
 
@@ -115,6 +126,8 @@ Preview and construction round each position on the same grid. Rounding one atta
 **Rounded** counts notes with an adjusted start or end. Every short note gets at least one column. **Clamped** counts pitches limited to 0–127 after shifting. End fixes include dangling notes and unmatched releases. Pitch bends, unrecognised controllers and system-exclusive data do not drive the machine. Volume and pan are sampled on attack. The sustain pedal extends pitched gates. Tempo changes are folded into the grid.
 
 **Build Machine** constructs the wiring and stock. Large jobs require a second press. From an existing board, paste the assembly into free space. From the title you get an editable Workbench. Save the result there. Build and cancellation discard the temporary MIDI data. Removing the original file has no effect.
+
+The studio compares periods from 2 to 120 ticks. At the fastest setting the machinery advances 30 columns per second. Notes closer together may still overlap on the grid. The stock allowance is shared across the readers. A grid that exceeds a resource limit is excluded. If none fit, reduce the selection. A Manual request that cannot fit reports an error and leaves the period alone.
 
 Standard MIDI 0 and 1 with positive PPQ are supported. Limits are 4 MiB, 128 tracks, 131,072 stored events, 32,768 notes, one hour, 256 reader lanes and an 11,000,000-byte column budget. Dense or very long works may need separate imports or a coarser grid. Format 2 and SMPTE time division are unsupported. See [the file reference](FORMAT.md) for interchange.
 

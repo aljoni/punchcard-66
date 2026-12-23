@@ -19,6 +19,7 @@
     here=max(at_tick,seek_tick)
     warning_key=0
     call compile_smf(draft_midi,import_choices,report_midi,columns=contact_sheet)
+    if(report_midi%issue=='')import_choices%period=report_midi%period
     if(take_only>0.and..not.any(report_midi%seat(:report_midi%lanes)==take_only))take_only=0
     end_tick=0
     if(report_midi%issue=='')end_tick=report_midi%width*import_choices%period

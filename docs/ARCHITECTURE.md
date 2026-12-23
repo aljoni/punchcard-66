@@ -135,7 +135,9 @@ At mount time the Workbench marks card and tape readers whose data outputs share
 
 The [MIDI compiler](../src/midi.f90) groups attacks by track, channel, programme and suggested voice. A first pass schedules non-overlapping reader lanes and reserves a low gate between tape notes. A second pass produces the holes once per lane. Construction packs them into stock. Rehearsal keeps the same columns in a temporary 16-bit matrix. Both paths use the same lane-to-rack conversion. Selection changes rebuild the matrix. A level or pan gesture changes only the rack settings and invalidates old audio cues.
 
-For metrical MIDI the parser integrates each delta using the tempo in effect over that interval. A tempo change applies to the following interval. Each event's cumulative time is rounded to milliseconds. At 100% speed the compiler chooses the nearest column to that absolute time at 60 simulation ticks per second. The attack error bound is half a column plus half a millisecond. A short gate can stretch to one column. A complete card stack rounds up to a multiple of 80 columns. Looping repeats any end padding, so loop phase can slip even when the attacks within a single pass have no cumulative timing error.
+For metrical MIDI the parser integrates each delta using the tempo in effect over that interval. A tempo change applies to the following interval. The parser keeps a 64-bit numerator in microseconds times PPQ, including pedal releases and the final rest. Automatic, Precision and Economy use the exact fraction. Manual preserves the previous millisecond rounding. At 100% speed the compiler chooses the nearest column at 60 simulation ticks per second. The attack error bound is half a column, plus up to half a millisecond in Manual. A short gate can stretch to one column. A complete card stack rounds up to a multiple of 80 columns. Looping repeats any end padding, so loop phase can slip even when the attacks within a single pass have no cumulative timing error.
+
+The planner sizes each candidate period from 2 to 120 ticks without materialising its paper. The nearest column is the rounded quotient of six times the time numerator by 1,000 times PPQ, speed percentage and period. One shared lane allocator groups notes by instrument and pan and reserves an extra low column on tape. It counts the actual reader stock and rejects out-of-budget grids. The rank first minimises peak demand beyond the voice limit. Economy considers stock next. The accuracy criteria in order are total and maximum absolute attack error, merged onset times, total and maximum gate-end error, and absolute cycle duration error when cycling. All ranking uses integers. For equal accuracy Automatic uses the least stock and Precision uses the shortest period. The winner alone needs a full contact matrix. The saved result contains a standard clock, wire nets, paper and instrument parameters. There is no saved timing policy or MIDI dependency.
 
 The [transport](../src/mix_transport.inc) indexes those columns at the reader clock period and calls the production contact decoder and stereo bus in lane order. This shortcut applies to the straight leads emitted by the importer. Hand-wired machines still run their full circuit. The timeline counts simulation ticks. Up to 48 evenly spaced snapshots plus one at the loop entrance retain voice phases, releases and both feedback buffers. A seek begins at the nearest usable state and runs the intervening blocks silently in batches of at most 128. Each batch checks for elapsed time after a block, yielding at roughly 5.6 ms. Timing affects the wait, never the destination sample. Allocation failure leaves a slower replay from the start. The cache is discarded on leaving the press.
 
@@ -178,10 +180,10 @@ All game implementation is Fortran. Run `make count` for physical lines, includi
 | Source category | Files | Lines |
 | --- | ---: | ---: |
 | Fixed-form game and includes | 7 | 1,102 |
-| Free-form game and includes, with bindings | 61 | 19,312 |
-| Fortran tests and route generator | 23 | 5,037 |
+| Free-form game and includes, with bindings | 61 | 19,504 |
+| Fortran tests and route generator | 23 | 5,161 |
 | Fortran artwork and capture tools | 10 | 949 |
-| **All Fortran** | **101** | **26,400** |
+| **All Fortran** | **101** | **26,716** |
 | Shell scripts | 10 | 780 |
 | Makefile | 1 | 266 |
 | PowerShell | 1 | 255 |

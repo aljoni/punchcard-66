@@ -92,6 +92,15 @@ program mixing
   call check_this(.not.allocated(contact_sheet).and..not.allocated(cue_bank),'cancel frees memory')
   call midi_file('../../music/canon/canon_per_3_violini_e_basso.mid')
   call check_this(report_midi%n==1956,'real score')
+  call check_this(import_choices%timing==clock_auto.and.import_choices%period==2,'automatic on import')
+  call action(2202);call paint_station
+  call point_mouse(140,117,1,1,1);call point_mouse(140,117,1,-1,1)
+  call check_this(import_choices%timing==clock_economy.and.report_midi%collapsed>0,'economy pointer')
+  call action(2124);call paint_station;call check_this(clock_details,'machine details')
+  call action(2122);call check_this(import_choices%period==2.and..not.clock_details,'precision')
+  call action(2123);call action(2109);call action(2120);call action(2123)
+  call check_this(import_choices%period==6,'manual clock recalled')
+  call action(2108);call check_this(end_tick==14800.and.import_choices%period==5,'manual compatibility')
   call action(2205);call action(2229);call action(2246);call action(2252);call action(2250);call action(2264)
   call music_back
   call compare_machine(1)
@@ -159,6 +168,48 @@ contains
     call compile_smf(trace,opt,result,columns=contacts)
     call check_this(result%issue==''.and.result%width==150.and.result%lanes==1,'tape has no card padding')
     call check_this(count(contacts/=0)==66.and.all(contacts(1,expected)/=0),'tape uses the same absolute grid')
+    opt%timing=clock_auto
+    call compile_smf(trace,opt,result,columns=contacts)
+    call check_this(result%n==66.and.result%period==2.and.result%issue=='','variable tempo automatic')
+    call check_this(result%worst_us<=16667.and.result%mean_us<10000,'tempo map error bound')
+    opt%timing=clock_economy
+    call compile_smf(trace,opt,result)
+    call check_this(result%bytes<150.and.result%worst_us>16667,'economy explicitly trades timing for stock')
+
+    ! Exact equal grids. Forty identical electrical pulses, 100 ms high
+    ! and 100 ms low, make a single 80-column card at six ticks per step.
+    pulses=bytes('00')//repeat(bytes('903c4060803c0060'),40)//bytes('ff2f00')
+    call parse_smf(bytes('4d546864000000060000000101e04d54726b0000')//achar(len(pulses)/256)//&
+         achar(mod(len(pulses),256))//pulses,trace,why)
+    call check_this(why==''.and.trace%n==40,'uniform edge train')
+    opt=choices_music(timing=clock_auto)
+    call compile_smf(trace,opt,result,columns=contacts)
+    call check_this(result%period==6.and.result%width==80.and.all(result%errors==0),'economical exact tie')
+    call check_this(all(contacts(1,1:80:2)/=0).and.all(contacts(1,2:80:2)==0),'alternating contacts')
+    opt%timing=clock_precision
+    call compile_smf(trace,opt,result,columns=contacts)
+    call check_this(result%period==2.and.result%width==240.and.all(result%errors==0),'finest exact tie')
+    call check_this(result%width*result%period==480.and.count(contacts/=0)==120,'more paper preserves duration')
+    opt%timing=clock_manual
+    call compile_smf(trace,opt,result)
+    call check_this(result%period==5.and.result%mean_us==20000.and.result%worst_us==33333,'manual five-tick error')
+    opt%timing=clock_auto;opt%speed=200;opt%strip=.true.
+    call compile_smf(trace,opt,result)
+    call check_this(result%period==3.and.result%width==80.and.result%mean_us==0,'recompute after speed and tape')
+
+    ! A long rest costs real paper. Size it without allocating a giant matrix.
+    trace%stop_time=3600000000_8*trace%ppq;trace%duration=3600000
+    trace%notes(:40)%rise=16000000;trace%notes(:40)%fall=32000000
+    trace%notes(:40)%at=33;trace%notes(:40)%stop=67
+    opt=choices_music(timing=clock_auto);trace%n=1
+    call compile_smf(trace,opt,result)
+    call check_this(result%period==2.and.result%width==108000.and.result%bytes==216000,'1350 cards for best timing')
+    trace%n=40;opt%speed=25;opt%timing=clock_precision
+    call compile_smf(trace,opt,result)
+    call check_this(result%limited>0.and.result%period==8.and.result%bytes==8640000,'best feasible grid')
+    opt%timing=clock_manual;opt%period=2
+    call compile_smf(trace,opt,result,columns=contacts)
+    call check_this(result%issue/=''.and..not.allocated(contacts),'over-budget manual request is not rescaled')
   end subroutine
   subroutine compare_machine(rounds)
     integer rounds,u,v

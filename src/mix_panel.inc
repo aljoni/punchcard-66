@@ -34,6 +34,9 @@
        call stamp(22,259,'SOUND OFF / CHECK MUSIC HALL MIXER AND LOCAL MACHINES',1,gold)
     else if(rehearsal%over>0)then
        call stamp(22,259,'VOICE LIMIT / DROP PARTS OR SHORTEN SUSTAIN',1,gold)
+    else if(studio_page/=3.and..not.rolling.and.take_only==0)then
+       call footer(trim(timing_name(import_choices%timing))//'   '//num(import_choices%period)//&
+            ' TICKS / COL    MACHINE FOR TIMING AND STOCK')
     else if(take_only>0)then
        call footer('PREVIEWING ONLY PART '//num(take_only)//' / HEAR ALL RETURNS TO THE MIX')
     else
@@ -133,10 +136,22 @@
            num(m%low)//'-'//num(m%high)//'   CH 10 USES DRUM GROUPS',1,mint)
     end associate
   end subroutine
+  function show_ms(us) result(t)
+    integer us,tenths
+    character(:),allocatable :: t
+    tenths=(us+50)/100
+    t=num(tenths/10)//'.'//num(mod(tenths,10))
+    if(us>0.and.tenths==0)t='<0.1'
+  end function
   subroutine machine_bill
     character(16) track,ch
     character(78) line
     integer n
+    character(68),parameter :: hint(4)=[character(68)::&
+         'BEST ATTACK AND RELEASE TIMES / SAVE STOCK WHEN TIED',&
+         'USE LEAST STOCK / CHECK THE ERRORS BEFORE YOU BUILD',&
+         'BEST TIMING / FINEST GRID WHEN TIED',&
+         'RECALL YOUR OWN TICKS SETTING / STARTS AT FIVE']
     associate(o=>import_choices,c=>report_midi,s=>draft_midi)
       track='ALL';ch='ALL'
       if(o%part>0)track=num(o%part)
@@ -144,25 +159,58 @@
       call adjustment(2100,18,68,151,'TRACK',trim(track))
       call adjustment(2102,175,68,154,'CHANNEL',trim(ch))
       call adjustment(2106,335,68,159,'SHIFT ALL',num(o%transpose))
-      call adjustment(2108,18,89,151,'TICKS',num(o%period))
+      call keycap(2108,18,89,22,'<',blue,'MANUAL / ONE FEWER TICK PER COLUMN',18)
+      call center(93,94,'TICKS '//num(o%period),1,milk)
+      call keycap(2109,147,89,22,'>',teal,'MANUAL / ONE MORE TICK PER COLUMN',18)
       call adjustment(2110,175,89,154,'SPEED',num(o%speed)//'%')
       call keycap(2112,335,89,76,merge('TAPE ','CARDS',o%strip),gold,'SELECT PAPER MEDIUM',18)
       call keycap(2114,415,89,79,merge('CYCLE','STOP ',o%cycle),blue,'AT THE END OF THE MACHINE',18)
-      call panel_box(18,110,476,73,steelc,ink,slate)
-      line=num(c%lanes)//' READERS + '//num(c%lanes)//' RACKS   '//num(c%cables)//' WIRES   '//&
-           num(c%breadth)//' X '//num(c%height)//' CELLS'
-      call stamp(25,117,line,1,mint)
-      line=num(c%width*c%lanes/80)//' CARDS'
-      if(o%strip)line=num(c%lanes)//' TAPES X '//num(c%width)//' COLUMNS'
-      line=trim(line)//'   '//num(c%bytes)//' BYTES STOCK   PEAK '//num(c%peak)//'/128'
-      call stamp(25,130,line,1,merge(orange,milk,c%peak>128))
-      line=num(c%n)//' NOTES   '//num(c%moved)//' ROUNDED   '//num(c%clamped)//' CLAMPED   '//num(s%repairs)//' END FIXES'
-      call stamp(25,143,line,1,paper)
-      line=num(s%bends)//' BENDS / '//num(s%missed)//' OTHER EVENTS IGNORED'
-      if(o%strip)line=trim(line)//' / FIXED VELOCITY'
-      call stamp(25,156,line,1,peach)
-      call stamp(25,169,'SOURCE '//num(s%tempo)//' BPM   '//num(s%ppq)//' PPQ   '//num(s%tempos)//&
-           ' TEMPO EVENTS   '//num(s%meter(1))//'/'//num(s%meter(2)),1,frost)
+      do n=1,4
+         call keycap(2119+n,18+(n-1)*96,110,93,timing_name(n),merge(mint,blue,o%timing==n),trim(hint(n)),18)
+      enddo
+      call keycap(2124,402,110,92,merge('TIMING ','DETAILS',clock_details),teal,'SWITCH BETWEEN TIMING AND MACHINE COSTS',18)
+      call panel_box(18,130,476,53,steelc,ink,slate)
+      if(c%issue/='')then
+         call stamp(25,139,'NO CONTACT SHEET',1,peach)
+         call stamp(25,154,c%issue,1,paper)
+         call stamp(25,168,'CHANGE THE TRACK FILTER OR RETURN TO PARTS',1,frost)
+         return
+      endif
+      if(clock_details)then
+         line=num(c%lanes)//' READERS + '//num(c%lanes)//' RACKS   '//num(c%cables)//' WIRES   '//&
+              num(c%breadth)//' X '//num(c%height)//' CELLS'
+         call stamp(25,135,line,1,mint)
+         line=num(c%n)//' NOTES   '//num(c%moved)//' ROUNDED   '//num(c%clamped)//' CLAMPED   '//num(s%repairs)//' END FIXES'
+         call stamp(25,147,line,1,paper)
+         line=num(s%bends)//' BENDS / '//num(s%missed)//' OTHER EVENTS IGNORED'
+         if(o%strip)line=trim(line)//' / FIXED VELOCITY'
+         call stamp(25,159,line,1,peach)
+         call stamp(25,171,'SOURCE '//num(s%tempo)//' BPM   '//num(s%ppq)//' PPQ   '//num(s%tempos)//&
+              ' TEMPO EVENTS   '//num(s%meter(1))//'/'//num(s%meter(2)),1,frost)
+         return
+      endif
+      call stamp(25,135,'GRID '//show_ms((o%period*1000000+30)/60)//' MS',1,mint)
+      call stamp(154,135,'START ERROR   AVG '//show_ms(c%mean_us)//' MS   MAX '//show_ms(c%worst_us)//' MS',1,paper)
+      line='RELEASE AVG '//show_ms(c%release_us)//' MS    '//num(c%collapsed)//' MERGED TIMES    '//num(c%stretched)//' STRETCHED'
+      call stamp(25,147,line,1,merge(peach,frost,c%collapsed+c%stretched>0))
+      line=num(c%width*c%lanes/80)//' CARDS   '//num(c%pad)//' PAD COLS'
+      if(o%strip)line=num(c%lanes)//' TAPES X '//num(c%width)//' COLS'
+      line=trim(line)//'    '//num(c%bytes)//' BYTES STOCK    PEAK '//num(c%peak)//'/128'
+      call stamp(25,159,line,1,merge(orange,milk,c%peak>128))
+      if(c%peak>128)then
+         line='OVER 128 VOICES / REDUCE PARTS TO AVOID LOST NOTES'
+      else if(c%limited>0)then
+         line=num(c%limited)//' GRIDS OVER 11 MB OR 256 READERS / TRY FEWER PARTS'
+      else if(o%timing==clock_economy.and.(c%worst_us>50000.or.c%stretched>0))then
+         line='COARSE TIMING / TRY AUTOMATIC TO KEEP THE RHYTHM'
+      else if(o%strip)then
+         line='TAPE USES FIXED VELOCITY AND A GAP BETWEEN NOTES'
+      else if(c%pad>0)then
+         line='WHOLE CARDS ADD '//show_ms(int((1000000_8*c%pad*o%period+30)/60))//' MS AT THE END'
+      else
+         line='ONE COLUMN MINIMUM PER NOTE / DETAILS FOR THE MACHINE BILL'
+      endif
+      call stamp(25,171,line,1,gold)
     end associate
   end subroutine
   subroutine tape_counter

@@ -18,7 +18,7 @@ Recover each bay's gold Key Card, rewire its platforms and reach the **OUT** doo
 
 ## The Mixing Desk Update · v1.8.0 in development
 
-**Hear the holes before you punch the cards.** Drop a local MIDI score on the title screen. Keep the bass line, bring in a violin and loop a few bars. Try another voice while the machine plays. The studio uses the same punched notes and synthesiser as the finished board.
+**Hear the holes before you punch the cards.** Drop a local MIDI score on the title screen. Keep the bass line, bring in a violin and loop a few bars. Try another voice while the machine plays. On the [Machine page](docs/MUSIC.md#read-the-machine-bill), Automatic chooses the most accurate reader timing and saves paper on a tie. Check the error and stock figures, then build the board. The studio uses the same punched notes and synthesiser as the finished board.
 
 | Choose the parts | Ride the faders |
 | --- | --- |

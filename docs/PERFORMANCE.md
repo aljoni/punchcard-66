@@ -15,7 +15,16 @@ Three-run medians on an M2 Max with GNU Fortran at `-O3`, while other builds wer
 
 A tick lasts 16.67 ms in real time. These costs exclude the display and SDL. The slowest sampled Clear block took 10.417 ms. The plateau reflects bounded voice allocation. At 256 simultaneous gated notes only the first 128 sound. Peak resident sizes across three runs were 21.2, 21.0 and 22.0 MiB respectively. Vintage also pays for live gain targets, meters and detecting instrument changes.
 
-`make studio-probe` measures the Canon on the default press grid. Median parsing and preparation took 0.37 ms. The contact sheet took 23,680 bytes and the 49 audio snapshots totalled 8,232,196 bytes. Peak process residency reached 17.9 MiB. The first silent Clear pass to tick 14,799 took 1.90 seconds. A jump back near the middle using populated cues took 10 ms. The probe runs batches back to back. The interactive studio yields between batches, so a long first seek can take appreciably longer.
+`make studio-probe` measured a median 5.85 ms for parsing the Canon and assessing 119 periods across three optimised Mac runs. Automatic selected two ticks per column and a 59,520-byte contact sheet. The probe then reinstated the original five-tick Manual grid for seek comparisons. That sheet took 23,680 bytes and the 49 audio snapshots totalled 8,232,196 bytes. Peak process residency reached 18.3 MiB. The first silent Clear pass to tick 14,799 took a median 1.88 seconds. A jump back near the middle using populated cues took 10 ms. The probe runs batches back to back. The interactive studio yields between batches, so a long first seek can take appreciably longer.
+
+Run `make build/studio-probe` and then `./build/studio-probe --stock` from the repository root for a synthetic stock test. It assigns 32,768 electrical pulses to 32 lanes over an hour and checks the actual paper byte count and a complete in-memory write, read and second write. It neither renders sound nor writes a player file.
+
+| Medium | Stock | Plan and punch | Serialise | Parse |
+| --- | ---: | ---: | ---: | ---: |
+| Cards | 43,200 cards | 41.2 ms | 134.7 ms | 166.9 ms |
+| Tape | 32 reels of 108,000 columns | 38.1 ms | 67.2 ms | 79.9 ms |
+
+These are medians from three optimised M2 Max runs of the synthetic workload. Both grids used two ticks. Peak process residency across both cases reached 83.2 MiB, including the comparison copies. These figures describe this sparse pulse pattern. Dense simultaneous notes and sustained releases impose different costs on the audio engine.
 
 For a sustained drawbar note at MIDI pitch 122 the probe measures the left channel at the folded frequency of the third partial over the final second. It fell from −50.5 dBFS in Vintage to −117.5 in Clear. This is a narrow test of high-frequency suppression. Other patches and pitches can still alias. A separate 144-gate overload produced a pre-output peak of 2.542 in Vintage and 0.880 in Clear. Both then go through the ordinary output curve. Listening preferences remain personal.
 

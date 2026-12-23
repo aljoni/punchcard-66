@@ -32,6 +32,9 @@ module bandstand
   character(64) :: hall_status=''
   type(transcription) :: draft_midi
   type(choices_music) :: import_choices
+  integer :: manual_period=5
+  logical :: clock_details=.false.
+  character(9),parameter :: timing_name(4)=[character(9)::'AUTOMATIC','ECONOMY','PRECISION','MANUAL']
   type(estimate) :: report_midi
   integer :: import_source=title,audition=0,audition_key=1,unpack_error=0
   type(chip) :: audition_chip,voice_edit

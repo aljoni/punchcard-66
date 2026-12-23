@@ -38,7 +38,8 @@
     if(issue/='')then
        draft_midi=transcription();call tell(issue);return
     endif
-    import_choices=choices_music();music_section=1
+    import_choices=choices_music(timing=clock_auto);music_section=1
+    clock_details=.false.;manual_period=5
     rolling=.false.;take_only=0;studio_page=1;mix_visible=.false.;at_tick=0;seek_tick=-1
     call update_press(.true.)
     warning_key=0;focus=0;nports=0
@@ -224,7 +225,8 @@
          case(3)
             o%transpose=max(-48,min(48,o%transpose+d))
          case(4)
-            o%period=max(2,min(60,o%period+d))
+            manual_period=max(2,min(clock_max,o%period+d))
+            o%period=manual_period;o%timing=clock_manual
          case(5)
             o%speed=max(25,min(300,o%speed+d*5))
          case(6)
@@ -234,6 +236,12 @@
          end select
        end associate
        if(id<2104.or.id>2105)call update_press(id>=2108)
+    case(2120:2123)
+       import_choices%timing=id-2119
+       if(import_choices%timing==clock_manual)import_choices%period=manual_period
+       clock_details=.false.;call update_press(.true.)
+    case(2124)
+       clock_details=.not.clock_details
     case(2117)
        music_chip=0;voice_edit=draft_midi%desk(music_section)%sound
        voice_edit%id=1;call set_knob(voice_edit,3,merge(3,2,import_choices%strip))
