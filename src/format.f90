@@ -77,13 +77,15 @@ contains
     character(:),allocatable :: data,buf
     character(128) line
     integer n,i,j,start_at,id,stat,cap
-    logical extended,sparse,full,paper,musical
+    logical extended,sparse,full,paper,musical,mixed
     full=.false.
     data=''
-    cap=512;paper=.false.;musical=.false.
+    cap=512;paper=.false.;musical=.false.;mixed=.false.
     do i=1,v%n
        associate(b=>v%bays(i)%plan)
          cap=cap+1024+3*max_ticks+56*b%n+76*b%wiring%n+34*b%wiring%m+80*note_count(b)
+         if(b%wiring%n>0)mixed=mixed.or.any(b%wiring%c(:b%wiring%n)%k==g_voice.and.&
+              b%wiring%c(:b%wiring%n)%initial>patch_mask)
          musical=musical.or.has_sound(b%wiring)
          paper=paper.or.has_paper(b%wiring).or.musical
          ! Old movies retain the original contact rule, even if added
@@ -104,7 +106,8 @@ contains
     n=0
     sparse=paper.or.any(v%bays(:v%n)%plan%wiring%wide)
     extended=extended.or.sparse
-    call put('P66 '//kind//merge(' 5 5',merge(' 4 4',merge(' 3 3',merge(' 2 2',' 1 1',extended),sparse),paper),musical))
+    call put('P66 '//kind//merge(' 6 6',merge(' 5 5',&
+        merge(' 4 4',merge(' 3 3',merge(' 2 2',' 1 1',extended),sparse),paper),musical),mixed))
     call put(num(v%n)//' '//num(merge(v%resume,1,kind=='LOCAL'))//' '//num(merge(1,0,v%collection)))
     if(v%collection) call put_caption(v%info)
     do i=1,v%n
@@ -220,7 +223,7 @@ contains
     logical local
     character(*) err
     integer pos,a(8),i,j,first,id,last
-    logical ok,extended,sparse,paper,musical
+    logical ok,extended,sparse,paper,musical,mixed
     integer batches,amount
     character(:),allocatable :: s
     character(5) kind
@@ -228,10 +231,11 @@ contains
     if(len(data)<20.or.len(data)>max_file) return
     ok=.true.; pos=1
     call take(24)
-    err='UNKNOWN FILE OR VERSION / NEED FORMAT 1 TO 5'
+    err='UNKNOWN FILE OR VERSION / NEED FORMAT 1 TO 6'
     if(.not.ok) return
     if(len(s)<4)return
-    musical=s(len(s)-3:)==' 5 5'
+    mixed=s(len(s)-3:)==' 6 6'
+    musical=mixed.or.s(len(s)-3:)==' 5 5'
     paper=musical.or.s(len(s)-3:)==' 4 4'
     sparse=paper.or.s(len(s)-3:)==' 3 3'
     extended=sparse.or.s(len(s)-3:)==' 2 2'
@@ -306,6 +310,7 @@ contains
               do j=1,r%n
                  call numbers(8,3,4)
                  if(.not.ok) return
+                 if(.not.mixed.and.a(2)==g_voice.and.a(8)>patch_mask)return
                  if(.not.musical.and.(a(2)==g_voice.or.(any(a(2)==[g_reader,g_tread]).and.a(7)>1)))return
                  r%c(j)=chip(a(1),a(2),a(3),a(4),a(5),a(6),a(7),a(8))
               enddo
@@ -412,7 +417,7 @@ contains
             if(k<lo.or.k>hi)return
             sgn=-1
          else
-            if(c<0.or.c>9.or.l>=8)return
+            if(c<0.or.c>9.or.l>=merge(9,8,mixed.and.k==8.and.n==8))return
             if(l>0.and.a(k)==0)return
             a(k)=a(k)*10+c;l=l+1
          endif

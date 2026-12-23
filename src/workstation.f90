@@ -8,6 +8,7 @@ module workstation
   character(10),parameter :: arrows(4)=[character(10)::'RIGHT','UP','LEFT','DOWN']
 contains
   include 'stock_screen.inc'
+  include 'mix_panel.inc'
   function short(s,n) result(t)
     character(*) s
     integer n

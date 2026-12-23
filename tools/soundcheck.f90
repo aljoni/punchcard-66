@@ -14,9 +14,15 @@ program soundcheck
   real out(2,block_n)
   character(:),allocatable :: raw
   character(80) why
-  logical good
+  logical good,clear_mix
+  character(24) bench_option
+  call get_command_argument(1,bench_option)
+  clear_mix=bench_option=="--clear"
   call system_clock(count_rate=rate)
   writing=.false.;call loadrm(1);call show_screen(title)
+  if(clear_mix)then
+     call open_music;call desk_enter;call action(2229);call music_back;call music_back
+  endif
   call music_tick(pcm,0);call system_clock(a)
   do i=1,3600
      call music_tick(pcm,0)
@@ -33,6 +39,7 @@ program soundcheck
            words(i)=code_for(36+mod(i+j*7,48),71,i)
         enddo
         call punch_line(stage,j,words,6,2,60,16,.true.,.false.,'STRINGS')
+        if(clear_mix)stage%wiring%c(j*3)%initial=ibset(stage%wiring%c(j*3)%initial,clear_bit)
      enddo
      anthology%bays(1)%plan=stage;raw=packed(anthology,'BAY')
      call system_clock(b);build_ms=duration(a,b)

@@ -133,4 +133,11 @@ if [[ ${1:-} == --with-tests ]]; then
     MSYS2_ARG_CONV_EXCL='*' "$nsis/makensis.exe" -NOCD -V2 -DTEST_INSTANCE -DVERSION=1.6.0 \
       '-DOUTPUT=build\upgrade160.exe' '-DPAYLOAD=build\old160\Punchcard66' packaging/windows/installer.nsi
   fi
+  if [[ -n ${PC66_V170_ZIP:-} ]]; then
+    echo "4ccf020463adc6bb9421532cdaac8c9b59457bc00a6a12d01f80918ed221953b  $PC66_V170_ZIP" | sha256sum -c -
+    mkdir build/old170
+    unzip -q "$PC66_V170_ZIP" -d build/old170
+    MSYS2_ARG_CONV_EXCL='*' "$nsis/makensis.exe" -NOCD -V2 -DTEST_INSTANCE -DVERSION=1.7.0 \
+      '-DOUTPUT=build\upgrade170.exe' '-DPAYLOAD=build\old170\Punchcard66' packaging/windows/installer.nsi
+  fi
 fi

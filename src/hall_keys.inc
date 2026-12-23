@@ -1,5 +1,10 @@
 ! SPDX-License-Identifier: LicenseRef-Punchcard66-NC-1.0
   subroutine music_back
+    if(drag_slider/=0.and.view==studio_mix.and.mix_visible)call commit_edit(.true.)
+    drag_slider=0
+    if(mix_visible)then
+       mix_visible=.false.;focus=0;nports=0;return
+    endif
     select case(view)
     case(music_hall)
        cue_pause=.false.;desk_solo=0;desk_mute=0;listen_choice=-1
@@ -9,13 +14,13 @@
        audition=0
        if(music_chip==0)then
           draft_midi%desk(music_section)%sound=voice_edit
-          call compile_smf(draft_midi,import_choices,report_midi)
+          cue_at(1:)=-1;warning_key=0
           call show_screen(smf_view)
        else
           call show_screen(workbench)
        endif
     case(smf_view)
-       draft_midi=transcription();call show_screen(import_source)
+       call close_press;call show_screen(import_source)
     end select
     focus=0;nports=0
   end subroutine
@@ -34,7 +39,8 @@
        draft_midi=transcription();call tell(issue);return
     endif
     import_choices=choices_music();music_section=1
-    call compile_smf(draft_midi,import_choices,report_midi)
+    rolling=.false.;take_only=0;studio_page=1;mix_visible=.false.;at_tick=0;seek_tick=-1
+    call update_press(.true.)
     warning_key=0;focus=0;nports=0
     call show_screen(smf_view)
   end subroutine
@@ -67,6 +73,10 @@
        hall_status='FACTORY RESTORED / PERSONAL COPY KEPT'
     case(2011)
        assignments=house;hall_status='ALL FACTORY ROOMS RESTORED / COPIES KEPT'
+    case(2249)
+       call assign_stage(score)
+       if(stage_number/=-1)return
+       mix_visible=.false.
     case(2012)
        call assign_stage(board)
        if(stage_number/=-1)return
@@ -75,8 +85,11 @@
     call start_score(venue,assignments(venue))
   end subroutine
   subroutine hall_action(id)
-    integer id,i,j,d,n,z,k,v,model,dec,root_key
+    integer id,i,j,d,n,k,v
     type(layout) new_plan
+    if(id>=2200)then
+       call console_key(id);return
+    endif
     if(id==go_back)then
        call music_back;return
     endif
@@ -184,10 +197,7 @@
        associate(p=>voice_edit)
          v=modulo(knob(p,j)+d,knob_top(j)+1)
          if(j==1)then
-            root_key=knob(p,2);dec=knob(p,3)
-            k=knob(p,8)
-            call set_patch(p,v+1,root_key,dec)
-            if(music_chip==0)call set_knob(p,8,k)
+            call recall_patch(p,v+1)
          else
             call set_knob(p,j,v)
          endif
@@ -221,7 +231,7 @@
             o%cycle=.not.o%cycle
          end select
        end associate
-       call compile_smf(draft_midi,import_choices,report_midi)
+       if(id<2104.or.id>2105)call update_press(id>=2108)
     case(2117)
        music_chip=0;voice_edit=draft_midi%desk(music_section)%sound
        voice_edit%id=1;call set_knob(voice_edit,3,merge(3,2,import_choices%strip))
@@ -240,7 +250,7 @@
        j=import_source
        if(j==music_hall)j=hall_from
        call music_copy(new_plan,j)
-       draft_midi=transcription()
+       if(view/=smf_view)call close_press
     end select
   end subroutine
   subroutine audition_note(j)
@@ -255,6 +265,12 @@
     logical accept
     if(hit(esc))then
        call music_back;return
+    endif
+    if(view==smf_view.and.hit(space))then
+       call console_key(2210);return
+    endif
+    if(view==smf_view.and.hit(74))then
+       call console_key(2212);return
     endif
     walk_offset=walk_offset-sign(min(3,abs(walk_offset)),walk_offset)
     if(view==music_hall.and.hall_page==4)then

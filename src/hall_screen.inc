@@ -2,7 +2,9 @@
   subroutine music_screen
     integer j,ids(5)
     character(12),parameter :: tabs(5)=[character(12)::'ON AIR','ROOMS','MIXER','WALK FLOOR','GUIDE']
-    if(view==studio_mix)then
+    if(mix_visible)then
+       call console_panel;return
+    else if(view==studio_mix)then
        call sound_panel;return
     else if(view==smf_view)then
        call compiler_panel;return
@@ -151,7 +153,7 @@
     character(17),parameter :: names(3)=[character(17)::'BACKGROUND MUSIC','GAME EFFECTS','LOCAL MACHINES']
     call keycap(2026,21,73,132,merge('SOUND ON ','SOUND OFF',mute==0),merge(mint,orange,mute==0),hgt=20)
     call keycap(2035,157,73,160,merge('MUSIC ON ','MUSIC OFF',levels(1)>0),teal,hgt=20)
-    call stamp(348,81,'STEREO   /   48 KHZ',1,paper)
+    call keycap(2205,321,73,170,'OPEN MIXING DESK',gold,'LIVE LEVELS FOR EACH INSTRUMENT',20)
     do i=1,3
        y=99+(i-1)*33
        call stamp(24,y+8,names(i),1,milk)
@@ -233,7 +235,11 @@
     call nameplate(synth_name)
     associate(p=>voice_edit)
       call stamp(22,47,voice_name(knob(p,1)+1),2,mint)
-      call stamp(253,51,'STEREO / 12 INPUTS / 48 KHZ',1,frost)
+      if(music_chip>0)then
+         call keycap(2205,335,44,155,'MIXING DESK',gold,'SET LEVELS FOR ALL RACKS ON THIS BOARD',20)
+      else
+         call stamp(253,51,'STEREO / 12 INPUTS / 48 KHZ',1,frost)
+      endif
       do i=1,16
          x=19+240*((i-1)/8);y=69+19*mod(i-1,8)
          v=knob(p,i);value=num(v)
@@ -265,48 +271,4 @@
     else
        call footer('AUDITION A CHROMATIC NOTE / RETURN TO THE BOARD TO WIRE IT')
     endif
-  end subroutine
-  subroutine compiler_panel
-    integer j,x,y,i,m
-    character(20) value(8)
-    character(12),parameter :: heading(8)=[character(12)::'TRACK','CHANNEL','EDIT PART','TRANSPOSE',&
-       'TICKS / STEP','SPEED %','PAPER','AT END']
-    call nameplate('MIDI TO PAPER')
-    associate(s=>draft_midi,o=>import_choices,c=>report_midi)
-      value(1:3)=[character(20)::'ALL','ALL','AUTO']
-      if(o%part>0)value(1)=num(o%part)//' '//s%names(o%part)
-      if(o%channel>0)value(2)=num(o%channel)//' PROG '//num(s%program(o%channel))
-      associate(m=>s%desk(music_section))
-        value(3)=num(music_section)//'/'//num(s%seats)//' '//voice_name(knob(m%sound,1)+1)
-        call stamp(22,239,'T'//num(m%track)//' '//short(s%names(m%track),12)//' CH'//num(m%channel)//&
-            ' P'//num(m%program)//'  SUGGEST '//voice_name(m%suggest),1,ice)
-      end associate
-      value(4)=num(o%transpose);value(5)=num(o%period);value(6)=num(o%speed)
-      value(7)=merge('TAPE ','CARDS',o%strip);value(8)=merge('CYCLE','STOP ',o%cycle)
-      call stamp(22,48,num(s%tracks)//' TRACKS    '//num(s%ppq)//' PPQ    '//num(s%tempo)//' BPM     '//&
-         num(s%meter(1))//'/'//num(s%meter(2))//'     '//num(s%duration/1000)//' SEC',1,mint)
-      do i=1,8
-         x=20+239*((i-1)/4);y=63+21*mod(i-1,4)
-         call stamp(x,y+5,heading(i),1,frost)
-         call keycap(2098+i*2,x+74,y,17,'<',teal,hgt=18)
-         call center(x+149,y+5,short(value(i),18),1,milk)
-         call keycap(2099+i*2,x+210,y,17,'>',blue,hgt=18)
-      enddo
-      call soft(20,149,471,59,slate)
-      if(c%issue/='')then
-         call stamp(28,162,c%issue,1,peach)
-      else
-         call stamp(28,157,num(c%n)//' NOTES   RANGE '//num(c%lo)//'-'//num(c%hi)//'    PEAK '//num(c%peak)//&
-              '    READERS '//num(c%lanes),1,milk)
-         call stamp(28,173,num(1+3*c%lanes)//' MACHINES   '//num(c%lanes*merge(10,14,o%strip))//' WIRES    '//&
-            num(c%lanes*merge(c%width,c%width/80,o%strip))//merge(' FRAMES',' CARDS ',o%strip),1,mint)
-         call stamp(28,189,'ROUNDED '//num(c%moved)//'   CLAMPED '//num(c%clamped)//'   END FIXES '//num(s%repairs),1,frost)
-      endif
-      call stamp(22,211,'OMIT '//num(s%bends)//' BENDS / '//num(s%missed)//' OTHER',1,peach)
-      call stamp(22,224,merge('TAPE / FIXED VOLUME','CARD / 8 DYNAMICS  ',o%strip),1,ice)
-      if(c%peak>voice_limit)call stamp(385,239,'VOICE LIMIT 128',1,orange)
-      call keycap(2117,185,211,107,'VOICE SETTINGS',mint,hgt=24)
-      call keycap(2116,314,210,177,merge('CONFIRM BUILD','BUILD MACHINE',warning_key>0),orange,hgt=27)
-    end associate
-    call footer('BUILD CREATES EDITABLE PAPER AND WIRES / BACK CANCELS')
   end subroutine

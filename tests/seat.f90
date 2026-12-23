@@ -52,6 +52,7 @@ program acceptance
   character(48),target::model='PC-66 / VIRTUAL OPERATOR'//c_null_char
   type(c_ptr) joy,second
   integer identity,guest,cases,serial,video,t,j,k,frame_no,u,previous_mask
+  integer(2) audition_pcm(2,block_n)
   integer(8) ns,start_ns
   character(80) opt
   logical proof,pad_only
@@ -67,7 +68,7 @@ program acceptance
   call at_root(files,'synthetic')
   if(.not.make_dir(files%data))error stop 'test directory'
   call studio_start;call loadrm(1)
-  if(opt=='--hall')then
+  if(opt=='--hall'.or.opt=='--mixing')then
      if(.not.make_dir(root))error stop
      if(.not.make_dir(join(root,'exchange')))error stop
      if(.not.store_text(join(root,'exchange/SCORE.MID'),&
@@ -84,6 +85,31 @@ program acceptance
   call expect(units(current_pad)%instance==identity,'selected virtual pad')
   call expect(.not.units(current_pad)%rumble,'unsupported rumble')
   call meter_seat('idle pad')
+  if(opt=='--mixing')then
+     call tap(11);call pick_id(2027);call type_chars('SCORE.MID');call tap(7)
+     call expect(view==smf_view,'MIDI keyboard')
+     call pick_id(2204);call expect(end_tick==0,'mute whole selection')
+     call pick_id(2203);call pick_id(2237)
+     call expect(.not.draft_midi%desk(4)%enabled,'exclude one')
+     call pick_id(2201);call pick_id(2225);call pick_id(2209)
+     call expect(draft_midi%desk(4)%offset==1,'pitch')
+     call pick_id(2202);call pick_id(2112);call pick_id(2112)
+     call pick_id(2210);call expect(rolling,'start')
+     call pick_id(2215);call pick_id(2214);call pick_id(2216);call pick_id(2217)
+     call expect(punch_loop.and.mark_out>mark_in,'loop')
+     call pick_id(2205);call pick_id(2229);call pick_id(2246)
+     call pick_id(2250);call pick_id(2252);call pick_id(2255);call pick_id(2264)
+     call expect(btest(draft_midi%desk(1)%sound%initial,solo_bit),'solo')
+     call expect(btest(draft_midi%desk(2)%sound%initial,mute_bit),'mute')
+     call tap(2);call expect(.not.mix_visible,'return to press')
+     call pick_id(2116)
+     call expect(view==workbench.and.board%wiring%n==10,'filtered board')
+     call expect(master_step(board%wiring%c(3))==30,'master recall')
+     ok=pad_DetachVirtualJoystick(identity);call pad_CloseJoystick(joy)
+     call station_end;call SDL_Quit
+     print '(a,i0,a,i0,a)','PASS console pad / ',cases,' checks / ',frame_no,' frames'
+     stop
+  endif
   if(opt=='--hall')then
      call tap(11);call expect(view==music_hall,'visit music hall')
      call pick_id(2033);call pick_id(2031);call expect(visitor==1,'walk')
@@ -309,6 +335,7 @@ contains
        end select
     enddo
     ns=ns+16666667;call station_tick(ns);call paint_station
+    if(opt=='--mixing')call music_tick(audition_pcm,0)
     frame_no=frame_no+1
     if(proof.and.mod(frame_no,2)==0)write(video)pic
   end subroutine

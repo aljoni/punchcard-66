@@ -60,6 +60,7 @@ module logic
   integer,parameter :: knob_top(16)=[instrument_count-1,127,3,9,15,15,31,31,15,15,15,15,31,31,31,31]
   integer,parameter :: knob_offset(16)=[9,0,7,14,18,22,0,5,10,14,18,22,0,5,10,15], &
        knob_width(16)=[5,7,2,4,4,4,5,5,4,4,4,4,5,5,5,5]
+  integer,parameter :: mute_bit=20,solo_bit=21,clear_bit=22,patch_mask=1048575
   type chip
      integer :: id=0,k=0,x=0,y=0,rot=0,arg=1,duty=1,initial=0
   end type
@@ -297,7 +298,7 @@ contains
     case(g_reader:g_tpunch)
        initial_limit=4*merge(80,max_roll,channels(p%k)==12)-1
     case(g_voice)
-       initial_limit=1048575
+       initial_limit=268435455
     case(g_bin:g_coil)
        initial_limit=3
     case(1:11,g_key)
@@ -341,7 +342,7 @@ contains
          if(p%arg<minimum(p%k).or.p%arg>maximum(p%k)) return
          if(p%initial<0.or.p%initial>initial_limit(p)) return
          if(p%k==g_voice)then
-            if(p%duty<1.or.p%duty>67108864.or.p%initial>1048575)return
+            if(p%duty<1.or.p%duty>67108864)return
             if(ibits(p%arg-1,9,5)>=instrument_count.or.ibits(p%arg-1,14,4)>9)return
          else if(p%k==g_reader.or.p%k==g_tread)then
             if(p%duty<1.or.p%duty>3)return

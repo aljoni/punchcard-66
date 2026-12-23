@@ -103,7 +103,8 @@ contains
        if(drag/=5)call restore(before)
        drag=0;bad_drop=.false.
     endif
-    pad_drag=.false.;capture=.false.;clash=0;armed=0;rescue=-1
+    if(drag_slider/=0.and.view==studio_mix.and.mix_visible)call commit_edit(.true.)
+    drag_slider=0;pad_drag=.false.;capture=.false.;clash=0;armed=0;rescue=-1
     if(.not.settings_open)call focus_pause
     call release_all;call buzz(0,0)
     if(current_pad>0)units(current_pad)%neutral=.false.

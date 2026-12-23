@@ -18,6 +18,7 @@ module studio_controls
 contains
   include 'stock_controls.inc'
   include 'hall_keys.inc'
+  include 'mix_keys.inc'
   logical function reset_allowed()
     reset_allowed=.not.paper_open.and.((view==running.and..not.watching.and.replay==0).or. &
          (view==workbench.and.live.and..not.atlas_open)).and..not.settings_open.and. &
@@ -173,7 +174,7 @@ contains
     typing=view==details
     if(.not.yes) return
     select case(q)
-    case(2010:2012)
+    case(2010:2012,2249)
        call confirm_music(q)
     case(delete_it)
        call erase_item
@@ -240,7 +241,7 @@ contains
        if(id==apply.or.id==cancel) call confirm(id==apply)
        return
     endif
-    if((id>=2000.and.id<=2117).or.(view>=music_hall.and.id==go_back))then
+    if((id>=2000.and.id<=2399).or.(view>=music_hall.and.id==go_back))then
        if(drag/=0.or.live)return
        call hall_action(id);editor_sound=9;return
     endif
@@ -672,6 +673,11 @@ contains
     integer x,y,button,edge,clicks,i,id
     if(dialog/=0) return
     mx=x; my=y; key_mode=.false.
+    if(edge<0.and.drag_slider/=0)then
+       if(mix_visible.or.view==smf_view)call slider_mouse(drag_slider)
+       if(view==studio_mix.and.mix_visible)call commit_edit(.true.)
+       drag_slider=0;return
+    endif
     if(paper_open)then
        call paper_pointer(button,edge);return
     endif
@@ -747,10 +753,17 @@ contains
        if(drag/=0.and.(pointing.or.drag==5)) call stroke_move
        if(pointing.or.drag/=0) return
     endif
+    if(drag_slider/=0.and.(mix_visible.or.view==smf_view))then
+       call slider_mouse(drag_slider);return
+    endif
     if(port_view/=view.or.edge/=1.or.button/=1) return
     do i=nports,1,-1
        if(.not.inside(ports(2,i),ports(3,i),ports(4,i),ports(5,i))) cycle
        id=ports(1,i)
+       if(id==2219.or.(id>=2350.and.id<=2354))then
+          if(view==studio_mix.and.mix_visible)call edit_begin
+          drag_slider=id;call slider_mouse(id);return
+       endif
        call action(id)
        return
     enddo

@@ -179,6 +179,12 @@ Check (-not (Test-Path (Join-Path $portable 'portable.flag'))) 'ZIP unexpectedly
     Registered '1.6.0' $true
     Smoke $target 'Released v1.6.0 payload' '--smoke-portable'
   }
+  $previous170 = Join-Path $root 'build\upgrade170.exe'
+  if (Test-Path -LiteralPath $previous170) {
+    RunSetup $previous170 '/S'
+    Registered '1.7.0' $true
+    Smoke $target 'Released v1.7.0 payload' '--smoke-portable'
+  }
   $marker = Join-Path $target 'unrelated-test.txt'
   $other = Join-Path $target 'Licenses\unrelated-test.txt'
   foreach ($item in @($marker,$other)) { [IO.File]::WriteAllText($item,'must survive') }

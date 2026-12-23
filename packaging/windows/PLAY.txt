@@ -1,4 +1,4 @@
-PUNCHCARD '66   /   WINDOWS x86-64   /   1.7.0
+PUNCHCARD '66   /   WINDOWS x86-64   /   1.8.0
 
 Open punchcard66.exe to start the game. Keep the DLL files beside it.
 The portable and installed versions share your progress and best times
@@ -73,3 +73,12 @@ stick button for 0.75 seconds to reset. In the editor use west for
 tools and View for commands. Press the right stick to wire and use
 the shoulders to choose pins. Controller transfers use decks/exchange
 inside the game's data folder. See docs/CONTROLLER.md in the source.
+
+MIDI IMPORT STUDIO / MIXING DESK
+
+Choose Music Hall and import a local .mid file or drop it on the title.
+In Parts, switch off unwanted rows. Press Play to hear the selected
+paper. Mark In and Out, then Loop to practise a section. Open Mixing
+Desk to balance instruments. Mute and Solo stay with the machine.
+Check Machine before Build. Save your work in Workbench. Music Hall's
+Mixer also opens the desk. Save Mix replaces your copy for that room.

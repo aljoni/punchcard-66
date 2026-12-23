@@ -9,6 +9,24 @@
     if(r%n>0)has_sound=any(r%c(:r%n)%k==g_voice.or.&
         ((r%c(:r%n)%k==g_reader.or.r%c(:r%n)%k==g_tread).and.r%c(:r%n)%duty>1))
   end function
+  ! Upper register bits travel with the rack, including clipboard and undo.
+  elemental integer function master_step(p)
+    type(chip),intent(in)::p
+    master_step=31-ibits(p%initial,23,5)
+  end function
+  subroutine set_master(p,v)
+    type(chip) p
+    integer v
+    call mvbits(31-max(0,min(31,v)),0,5,p%initial,23)
+  end subroutine
+  subroutine recall_patch(p,model)
+    type(chip) p
+    integer model,old,k,r,d
+    old=p%initial;k=knob(p,8);r=knob(p,2);d=knob(p,3)
+    call set_patch(p,model,r,d)
+    call set_knob(p,8,k)
+    p%initial=ior(p%initial,iand(old,not(patch_mask)))
+  end subroutine
   integer function knob(p,j)
     type(chip),intent(in)::p
     integer j,d

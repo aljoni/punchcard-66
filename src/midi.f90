@@ -11,6 +11,8 @@ module midi_press
   end type
   type part_voice
      integer :: track=0,channel=0,program=0,suggest=0,pan=16,previous=0
+     logical :: enabled=.true.
+     integer :: offset=0,hits=0,low=127,high=0
      type(chip) :: sound
   end type
   type strike_rec
@@ -31,9 +33,11 @@ module midi_press
   type,public :: estimate
      integer :: n=0,width=0,lanes=0,peak=0,lo=127,hi=0,moved=0,clamped=0
      integer :: seat(rows_max)=0,model(rows_max)=0,channel(rows_max)=0,pan(rows_max)=0
+     integer :: attacks(234)=0
+     integer :: devices=0,cables=0,breadth=0,height=0,bytes=0
      character(60) :: issue=''
   end type
-  public :: parse_smf,compile_smf
+  public :: parse_smf,compile_smf,lane_chip
 contains
   ! Stable order at equal timestamps is original track, then byte order.
   subroutine sort_events(ev,n,ok)
@@ -218,6 +222,9 @@ contains
                  call set_knob(m%sound,8,m%pan)
                end associate
             endif
+            associate(m=>s%desk(chair_no))
+              m%hits=m%hits+1;m%low=min(m%low,a);m%high=max(m%high,a)
+            end associate
             s%notes(j)=strike_rec(ms,0,a,b*vol(ch)/127,e%track,ch,tone,0,pan(ch),chair_no)
             if(start(a,ch)>0)then
                s%notes(tail(a,ch))%link=j
@@ -295,11 +302,25 @@ contains
       ok=.false.
     end function
   end subroutine
-  subroutine compile_smf(s,opt,c,result_bay)
+  function lane_chip(s,opt,c,j) result(p)
+    type(transcription),intent(in)::s
+    type(choices_music),intent(in)::opt
+    type(estimate),intent(in)::c
+    integer j
+    type(chip) p
+    associate(m=>s%desk(c%seat(j)))
+      p=m%sound;p%id=3*j;p%k=g_voice
+      call set_knob(p,3,merge(3,2,opt%strip))
+      call set_knob(p,8,knob(p,8)+c%pan(j)-m%pan)
+    end associate
+  end function
+  subroutine compile_smf(s,opt,c,result_bay,columns)
     type(transcription),intent(in)::s
     type(choices_music) opt
     type(estimate),intent(out)::c
     type(layout),optional,intent(out)::result_bay
+    integer(2),allocatable,optional,intent(out)::columns(:,:)
+    type(chip) voice
     integer finish(rows_max),source_lane(rows_max),i,j,k,a,b,key,stat,model,lane,row,prev_bit
     integer,allocatable::punches(:),next(:),onset(:),off(:)
     real(8) scale
@@ -320,11 +341,11 @@ contains
        associate(d=>s%notes(i))
          if(opt%part>0.and.d%part/=opt%part)cycle
          if(opt%channel>0.and.d%channel/=opt%channel)cycle
-         if(d%vel==0)cycle
+         if(d%vel==0.or..not.s%desk(d%seat)%enabled)cycle
          model=knob(s%desk(d%seat)%sound,1)+1
          a=nint(d%at*scale)+1;b=max(a+1,nint(d%stop*scale)+1)
          if(abs(a-1-d%at*scale)>.001.or.abs(b-1-d%stop*scale)>.001)c%moved=c%moved+1
-         key=d%key+opt%transpose
+         key=d%key+opt%transpose+s%desk(d%seat)%offset
          if(key<0.or.key>127)c%clamped=c%clamped+1
          c%lo=min(c%lo,d%key);c%hi=max(c%hi,d%key)
          do j=1,c%lanes
@@ -345,33 +366,50 @@ contains
     if(c%n==0)then
        c%issue='NO SOUNDING NOTES IN THIS SELECTION';return
     endif
-    c%width=max(c%width,nint(s%duration*scale))
+    ! Preserve trailing rests for a complete score. Excluded parts must not
+    ! force long runs of blank paper onto a short selection.
+    if(c%n==s%n)c%width=max(c%width,nint(s%duration*scale))
     if(.not.opt%strip)c%width=80*((c%width+79)/80)
+    c%devices=1+3*c%lanes;c%cables=merge(10,14,opt%strip)*c%lanes
+    c%breadth=20+21*min(3,(c%lanes-1)/4)
+    c%height=1+min(3,mod(c%lanes-1,16))*3+14*((c%lanes-1)/16)
+    c%bytes=c%width*c%lanes*merge(1,2,opt%strip)
     if(c%width>merge(max_roll,80*max_pile,opt%strip).or.&
        int(c%width,8)*c%lanes*merge(1,2,opt%strip)>11000000)then
        c%issue='PAPER BUDGET / CHOOSE A TRACK OR COARSER GRID';return
     endif
-    if(.not.present(result_bay))return
+    if(.not.present(result_bay).and..not.present(columns))return
     allocate(punches(c%width),stat=stat)
     if(stat/=0)then
        c%issue='NOT ENOUGH MEMORY FOR PAPER';return
     endif
-    call score_start(result_bay,'MIDI WORKS',opt%period,c%lanes)
+    if(present(columns))then
+       allocate(columns(c%lanes,c%width),stat=stat)
+       if(stat/=0)then
+          c%issue='NOT ENOUGH MEMORY FOR THE PREVIEW';return
+       endif
+    endif
+    if(present(result_bay))call score_start(result_bay,'MIDI WORKS',opt%period,c%lanes)
     do j=1,c%lanes
        punches=0;i=source_lane(j);prev_bit=0
        do while(i/=0)
-          key=min(127,max(0,s%notes(i)%key+opt%transpose))
+          key=min(127,max(0,s%notes(i)%key+opt%transpose+s%desk(c%seat(j))%offset))
+          k=1+(onset(i)-1)*234/c%width
+          c%attacks(k)=c%attacks(k)+1
           punches(onset(i):off(i)-1)=code_for(key,s%notes(i)%vel,prev_bit)
           prev_bit=1-prev_bit;i=next(i)
        enddo
+       if(opt%strip)punches=iand(punches,255)
+       if(present(columns))columns(j,:)=int(punches,2)
+       if(.not.present(result_bay))cycle
        desc='T'//num(s%desk(c%seat(j))%track)//' CH'//num(c%channel(j))//' '//voice_name(c%model(j))
        call punch_line(result_bay,j,punches,c%model(j),merge(3,2,opt%strip),60,c%pan(j),opt%cycle,opt%strip,desc)
-       associate(p=>result_bay%wiring%c(result_bay%wiring%n-1),m=>s%desk(c%seat(j)))
-         p%arg=m%sound%arg;p%duty=m%sound%duty;p%initial=m%sound%initial
-         call set_knob(p,3,merge(3,2,opt%strip))
-         call set_knob(p,8,knob(p,8)+c%pan(j)-m%pan)
+       voice=lane_chip(s,opt,c,j)
+       associate(p=>result_bay%wiring%c(result_bay%wiring%n-1))
+         p%arg=voice%arg;p%duty=voice%duty;p%initial=voice%initial
        end associate
     enddo
+    if(.not.present(result_bay))return
     if(.not.safe_layout(result_bay))c%issue='MACHINE EXCEEDS LOCAL BUDGET'
   end subroutine
 end module

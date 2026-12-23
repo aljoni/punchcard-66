@@ -34,7 +34,15 @@ module bandstand
   type(estimate) :: report_midi
   integer :: import_source=title,audition=0,audition_key=1,unpack_error=0
   type(chip) :: audition_chip,voice_edit
+  type(console_bus),save :: rehearsal
+  type(console_bus),allocatable,save :: cue_bank(:)
+  integer(2),allocatable,save :: contact_sheet(:,:)
+  integer,allocatable :: mix_racks(:)
+  integer :: cue_at(0:49)=-1,at_tick=0,end_tick=0,seek_tick=-1,mark_in=0,mark_out=0,take_only=0
+  integer :: studio_page=1,first_strip=1,drag_slider=0
+  logical :: rolling=.false.,punch_loop=.false.,mix_visible=.false.
 contains
+  include 'mix_transport.inc'
   logical function is_midi(path)
     character(*) path
     character(5) last
@@ -196,13 +204,15 @@ contains
     iv=current_venue()
     m=assignments(iv)
     if(view==music_hall.and.listen_choice>=0)m=listen_choice
-    powered=(levels(1)>0.and.mute==0.or.view==music_hall).and.view/=studio_mix
+    powered=(levels(1)>0.and.mute==0.or.view==music_hall).and.view/=studio_mix.and.view/=smf_view
     if(view==workbench.and.live.and.(allocated(wiring_map%instruments).or.wiring_map%buzzers))powered=.false.
     if(powered)then
        if(stage_number/=iv.or.house_choice/=m)call start_score(iv,m)
     endif
     powered=powered.and..not.cue_pause.and.ensemble%n>0
-    if(powered)then
+    if(view==smf_view)then
+       call preview_tick(backing)
+    else if(powered)then
        call enter_bus
        call orchestra(score_bus,backing,.true.,desk_solo,desk_mute)
        if(wiring_map%buzzers.and.desk_solo==0)then
@@ -222,6 +232,7 @@ contains
     endif
     call render_bus(preview_bus,solo_preview)
     target=levels*.01
+    if(view==smf_view)target(1)=target(3)
     if(view==paused.or.view==running.and.live_bus%active>0)target(1)=target(1)*.38
     if(mute/=0)target=0
     activity=0
