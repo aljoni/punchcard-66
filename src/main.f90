@@ -22,7 +22,7 @@ program punchcard
   type(monitor_card) :: chosen_screen
   integer :: shown_w=0,shown_h=0,prev_view=-1,last_camera(2)=0,old_tick=0,old_zoom=0,prev_room=0
   logical :: was_live=.false.,was_atlas=.false.,was_movie=.false.
-  integer :: key,pending,frames,queued,packets,steps
+  integer :: key,pending,frames,packets,steps
   character(40) :: arg
 
   call get_command_argument(1,arg)
@@ -172,11 +172,7 @@ program punchcard
         ! an audio device, visiting the hall advances the very same clock.
         call music_tick(samples,sound)
         if(c_associated(stream))then
-           queued=SDL_GetAudioStreamQueued(stream)
-           if(queued>=0.and.queued<12800)then
-              ok=SDL_PutAudioStreamData(stream,c_loc(samples),3200)
-              if(ok)packets=packets+1
-           endif
+           if(queue_stereo(stream,samples))packets=packets+1
         endif
         due=due+step
         steps=steps+1

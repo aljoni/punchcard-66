@@ -86,7 +86,10 @@ program acceptance
   call expect(.not.units(current_pad)%rumble,'unsupported rumble')
   call meter_seat('idle pad')
   if(opt=='--mixing')then
-     call tap(11);call pick_id(2027);call type_chars('SCORE.MID');call tap(7)
+     call tap(11);call pick_id(2003)
+     call pick_id(2037);call expect(reader_fx,'mechanical reader sound')
+     call pick_id(2037);call expect(.not.reader_fx,'quiet reader sound')
+     call pick_id(2001);call pick_id(2027);call type_chars('SCORE.MID');call tap(7)
      call expect(view==smf_view,'MIDI keyboard')
      call pick_id(2204);call expect(end_tick==0,'mute whole selection')
      call pick_id(2203);call pick_id(2237)

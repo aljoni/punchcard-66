@@ -171,7 +171,9 @@
           call box(40+7*j,199+13*i,5,8,merge(merge(mint,orange,j<36),slate,44*activity(i)>=j))
        enddo
     enddo
-    call stamp(378,217,num(score_bus%active+live_bus%active)//' ACTIVE NOTES',1,peach)
+    call stamp(202,198,'ACTIVE NOTES '//num(score_bus%active+live_bus%active),1,peach)
+    call keycap(2037,364,210,127,merge('READER FX ON ','READER FX OFF',reader_fx),merge(gold,blue,reader_fx),&
+         'MECHANICAL SOUNDS FROM READERS WIRED TO WORKBENCH INSTRUMENTS',23)
   end subroutine
   subroutine walk_panel
     integer i,j,k,x,u,t,n

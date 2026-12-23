@@ -45,7 +45,7 @@ clean:
 
 # Compile a single bounds-checked engine for all diagnostic executables.
 # Keep its module files separate from the optimised and pilot builds.
-CHECKS = check world reset paper landings interchange designer logic parity optics seat music mixing
+CHECKS = check world reset paper landings interchange designer logic parity optics seat music mixing output
 build/checked/.ready: Makefile $(GAME) src/sdl3.f90 $(INC) build/demo.inc
 	mkdir -p build/checked
 	cd build/checked && $(FC) $(DEBUG) -cpp $(PLATFORM) -I../../src -I.. -c $(addprefix ../../,$(GAME) src/sdl3.f90)
@@ -63,8 +63,9 @@ build/cut-canon: tools/canon.f90 build/checked/.ready
 test-canon: build/cut-canon
 	./build/cut-canon
 .PHONY: test-music test-mixing
-test-mixing: build/mixing build/seat
+test-mixing: build/mixing build/seat build/output
 	@d=$$(mktemp -d build/mix.XXXXXX) && cd "$$d" && ../mixing
+	@d=$$(mktemp -d build/output.XXXXXX) && cd "$$d" && ../output
 	@d=$$(mktemp -d build/mix-pad.XXXXXX) && cd "$$d" && ../seat --mixing
 test-music: build/music build/seat
 	@d=$$(mktemp -d build/hall.XXXXXX) && cd "$$d" && ../seat --hall

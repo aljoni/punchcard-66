@@ -186,6 +186,8 @@
        hall_page=5
     case(2036)
        hall_page=6
+    case(2037)
+       reader_fx=.not.reader_fx;call keep_music
     case(2035)
        levels(1)=merge(0,65,levels(1)>0);call keep_music
     case(2040:2071)

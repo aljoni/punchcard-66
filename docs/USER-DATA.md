@@ -104,7 +104,7 @@ If a directory cannot be created, a write fails or the filesystem lacks the requ
 
 The Hall writes only when you change a persistent choice. Its files live under `decks/` in the current data directory, including `userdata/decks/` in portable mode.
 
-* `music.cfg` stores five programme selections and three volume levels. The 28 bytes are the prefix `H17 ` and eight three-digit decimal fields with no newline. Selections 1–8 refer to factory boards. Zero uses the corresponding personal file. Levels are 0–100. Invalid records restore defaults. The master mute flag remains in the original settings file.
+* `music.cfg` stores five programme selections and three volume levels. With Reader FX off (the default), the original 28-byte record uses the prefix `H17 ` and eight three-digit decimal fields with no newline. With Reader FX on, `H18 ` precedes the same fields and a final `1` makes 29 bytes. Turn it off to write a v1.7-readable record again. This preference travels with the profile and stays out of shared machines. Selections 1–8 refer to factory boards. Zero uses the corresponding personal file. Levels are 0–100. Invalid records restore defaults. The master mute flag remains in the original settings file.
 * `hall-1.p66bay` through `hall-5.p66bay` hold copies for Title, Campaign, Logic Works, Paper Programming and Workbench. Replacing a room preserves its previous file with a .bak suffix. Factory restore changes the selection and leaves these files in place. A bad room falls back to the matching factory machine.
 * Save a named master with Save As. The room copy is independent. Export the board to take it elsewhere. Controller imports use `decks/exchange/`. MIDI is read during conversion and its path and bytes are absent from the saved board.
 

@@ -78,6 +78,10 @@ module logic
   type gridmap
      integer,allocatable :: net(:),a(:),b(:)
      logical :: buzzers=.false.
+     ! Audio routing metadata only. The CPU noise register and rewind tape
+     ! still record the same last mechanical event in every listening mode.
+     logical,allocatable :: music_head(:)
+     integer :: other_clack=0
      integer :: motor(2)=0,bank=4
      integer,allocatable :: stations(:),chute(:,:),instruments(:)
   end type
@@ -772,6 +776,28 @@ contains
     if(stat/=0) then
        memory_error=.true.; call unplug; return
     endif
+    ! Mark the reader data nets feeding a rack, including passive junctions.
+    ! The new voltage table is scratch until power_on. Do this once per mount.
+    if(r%bench.and.allocated(temp%instruments).and.allocated(temp%stations))then
+       allocate(temp%music_head(n),stat=stat)
+       if(stat/=0)then
+          memory_error=.true.;call unplug;return
+       endif
+       temp%music_head=.false.;volts=0
+       do i=1,size(temp%instruments)
+          h=2*temp%bank*(temp%instruments(i)-1)
+          do w=1,12
+             volts(temp%net(h+w))=1
+          enddo
+       enddo
+       do i=1,n
+          if(r%c(i)%k/=g_reader.and.r%c(i)%k/=g_tread)cycle
+          h=(2*i-1)*temp%bank
+          temp%music_head(i)=any(volts(temp%net(h+1:h+channels(r%c(i)%k)))/=0)
+       enddo
+       volts=0
+    endif
+    call move_alloc(temp%music_head,wiring_map%music_head)
     wiring_map%buzzers=temp%buzzers
     wiring_map%bank=temp%bank
     call move_alloc(temp%instruments,wiring_map%instruments)
@@ -816,7 +842,7 @@ contains
   subroutine clock_board(exchange)
     integer exchange,i,j,a,b,c,d,u,t,k,z
     logical trigger,weight
-    clack=0
+    clack=0;wiring_map%other_clack=0
     if(allocated(wiring_map%stations))call run_paper
     do i=1,rack%n
        associate(p=>rack%c(i))

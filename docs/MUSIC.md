@@ -14,7 +14,7 @@ Press **H** at the title or choose **Music Hall**. The title music keeps playing
 
 | Follow a clock to its reader | Listen to the mix |
 | --- | --- |
-| ![Unit 06 between a clock, reader, instrument and two signal lamps](music/walk.png) | ![Four sounding voices with independent faders](music/meters.png) |
+| ![Unit 06 between a clock, reader, instrument and two signal lamps](music/walk.png) | ![Stereo meters and the Reader FX switch below the three volume controls](music/meters.png) |
 
 Use a mouse, Tab and Shift+Tab, arrow keys and Enter, or the [controller](CONTROLLER.md). With default bindings, **RB** enters the Hall from the title. D-pad moves focus, south selects, east goes back and the triggers cycle through controls. From Workbench use the panel controls to reach Music Hall or Sound. The controller filename keyboard reads from `decks/exchange` in your data folder. Include the extension. In live gameplay **H** still shows a solution.
 
@@ -84,7 +84,9 @@ Choose **Import MIDI** in the Hall. In Deck Designer, open the Hall from the cir
 
 Set **In**, move forward, set **Out** and turn on **Loop**. Out is the first tick omitted. Turn Loop off before seeking outside the marked passage. **Stop** returns to the beginning of the active region and cancels the single-part preview. **Hear One** restarts with only the selected part, ignoring mute and solo. **Hear All** returns to the mix. Neither the marked loop nor Hear One is punched into the machine.
 
-A first jump far into a score can take time. **Seek** shows the position reached while the engine silently reconstructs the notes, releases and echoes. Try a shorter passage while arranging. The studio uses the local instruments volume. Check the Mixer if the meters move but you hear silence.
+A first jump far into a score can take time. **Seek** shows the position reached while the engine silently reconstructs the notes, releases and echoes. Try a shorter passage while arranging. The studio and the built machine both use **Local Machines**. Check the Mixer if the meters move but you hear silence.
+
+When you press **F5** in Workbench, the readers still step and exchange cards, even with every part muted. By default you hear the instruments without those feed clicks. If you enjoy the mechanical rhythm, turn on **Music Hall → Mixer → Reader FX**. This is a personal listening choice. Sharing the board leaves it up to the next operator. The switch affects card and tape readers wired to instruments. Other machinery, jams and normal gameplay keep their effects.
 
 ### Balance the mix
 

@@ -316,9 +316,13 @@
        if(.not.ok)bits(i)=ibset(bits(i),29)
     end select
     if(ok)then
+       ! Retain a concurrent ordinary head even if a musical head ran last.
+       if(allocated(wiring_map%music_head))then
+          if(.not.wiring_map%music_head(i))wiring_map%other_clack=clack
+       endif
        call mvbits(int(pos-1,8),0,20,bits(i),32)
        bits(i)=ibclr(ibclr(bits(i),29),30)
        return
     endif
-90  bits(i)=ibset(bits(i),30);clack=20
+90  bits(i)=ibset(bits(i),30);clack=20;wiring_map%other_clack=clack
   end subroutine

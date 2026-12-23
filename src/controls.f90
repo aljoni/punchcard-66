@@ -243,7 +243,9 @@ contains
     endif
     if((id>=2000.and.id<=2399).or.(view>=music_hall.and.id==go_back))then
        if(drag/=0.or.live)return
-       call hall_action(id);editor_sound=9;return
+       call hall_action(id);editor_sound=9
+       if(view==smf_view.and.rolling.and.any(id==[2210,2212,2218]))editor_sound=0
+       return
     endif
     if(view==workbench.and.id>=1700.and.id<1730)then
        call cancel_reset
@@ -586,6 +588,7 @@ contains
              live=.false.; latched=0; if(allocated(manual)) manual=0; layer=2
           else
              call run_panel
+             if(performing())editor_sound=0
           endif
           return
        endif

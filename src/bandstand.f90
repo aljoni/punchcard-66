@@ -18,6 +18,7 @@ module bandstand
   integer :: listen_choice=-1
   integer :: hall_from=title,hall_page=1,warning_key=0,music_section=0,music_chip=0
   integer :: aux_epoch=0,hall_time=0,stamp_epoch=0,keep_slot,keep_clack,keep_words,keep_slots
+  logical :: reader_fx=.false.
   logical :: old_flags(4),cue_pause=.false.,seat_in_hall=.false.
   type(layout),save :: score
   type(patch),target,save :: ensemble
@@ -86,17 +87,24 @@ contains
   subroutine load_music_settings
     character(:),allocatable::s
     integer i,k(8)
-    assignments=house;levels=[67,90,86]
+    assignments=house;levels=[67,90,86];reader_fx=.false.
     if(.not.allocated(root))return
     if(len(root)==0)return
     s=load_text(join(root,'music.cfg'),48)
-    if(len(s)/=28)return
-    if(s(:4)/='H17 '.or.verify(s(5:),'0123456789')/=0)return
+    select case(len(s))
+    case(28)
+       if(s(:4)/='H17 ')return
+    case(29)
+       if(s(:4)/='H18 '.or.s(29:29)/='1')return
+    case default
+       return
+    end select
+    if(verify(s(5:28),'0123456789')/=0)return
     do i=1,8
        read(s(3*i+2:3*i+4),'(i3)')k(i)
     enddo
     if(any(k(:5)>room_count).or.any(k(6:)>100))return
-    assignments=k(:5);levels=k(6:)
+    assignments=k(:5);levels=k(6:);reader_fx=len(s)==29
   end subroutine
   logical function can_store_music()
     can_store_music=.false.
@@ -105,10 +113,13 @@ contains
     can_store_music=make_dir(root)
   end function
   subroutine keep_music
-    character(28) s
+    character(29) s
     write(s,'(a,8i3.3)')'H17 ',assignments,levels
+    if(reader_fx)then
+       s(:4)='H18 ';s(29:29)='1'
+    endif
     if(can_store_music())then
-       if(store_text(join(root,'music.cfg'),s,.true.))return
+       if(store_text(join(root,'music.cfg'),trim(s),.true.))return
     endif
     hall_status='READ ONLY / SETTINGS LAST THIS SESSION'
   end subroutine
@@ -187,15 +198,19 @@ contains
        if(official.and.custom.or.view==works_menu)current_venue=merge(4,3,paper_series)
     endif
   end function
+  logical function performing()
+    performing=view==workbench.and.live.and.allocated(wiring_map%instruments)
+  end function
   subroutine music_tick(pcm,pending)
     integer(2) pcm(2,block_n),effects(block_n)
-    integer pending,i,j,iv,m
+    integer pending,i,j,iv,m,volume_index
     real backing(2,block_n),source(2,block_n),solo_preview(2,block_n),sample(2),target(3)
     integer(2) legacy(block_n)
     logical foreground,powered
     call synth(effects,block_n,pending,mute,merge(1,0,view==paused))
     foreground=(view==running.and..not.freeze.and.dead==0.and.rewinding==0).or.&
         (view==workbench.and.live.and..not.halt)
+    if(performing().and.live_bus%epoch/=rack_epoch)call empty_bus(live_bus)
     call orchestra(live_bus,source,foreground)
     if(foreground.and.wiring_map%buzzers.and.mute==0)then
        legacy=0;call mix_tones(legacy)
@@ -212,6 +227,7 @@ contains
     powered=powered.and..not.cue_pause.and.ensemble%n>0
     if(view==smf_view)then
        call preview_tick(backing)
+       source=0.
     else if(powered)then
        call enter_bus
        call orchestra(score_bus,backing,.true.,desk_solo,desk_mute)
@@ -224,6 +240,9 @@ contains
        call leave_bus
     else
        call orchestra(score_bus,backing,.false.)
+       ! Keep the room's release clock advancing off air. Its echo must
+       ! never accompany a freshly started performance, even a muted one.
+       if(performing())backing=0.
     endif
     preview_bus%v%met=.false.;preview_bus%active=0;preview_bus%over=0
     if(audition>0.and.view==studio_mix)then
@@ -232,13 +251,14 @@ contains
     endif
     call render_bus(preview_bus,solo_preview)
     target=levels*.01
-    if(view==smf_view)target(1)=target(3)
+    if(view==smf_view.or.performing())solo_preview=0.
+    volume_index=merge(3,1,view==smf_view)
     if(view==paused.or.view==running.and.live_bus%active>0)target(1)=target(1)*.38
     if(mute/=0)target=0
     activity=0
     do i=1,block_n
        gains=gains+max(-.002,min(.002,target-gains))
-       sample=backing(:,i)*gains(1)+(source(:,i)+solo_preview(:,i))*gains(3)+effects(i)/21000.*gains(2)
+       sample=backing(:,i)*gains(volume_index)+(source(:,i)+solo_preview(:,i))*gains(3)+effects(i)/21000.*gains(2)
        sample=sample/(1.+abs(sample)*.62)
        sample=max(-.98,min(.98,sample))
        pcm(:,i)=int(31000.*sample,2)

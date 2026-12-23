@@ -202,6 +202,17 @@ module sdl3
        logical(c_bool) :: value
        type(c_ptr), value :: arg0
      end function
+     function SDL_CreateAudioStream(src,dst) result(value) bind(c,name="SDL_CreateAudioStream")
+       import
+       type(c_ptr),value :: src,dst
+       type(c_ptr) :: value
+     end function
+     function SDL_GetAudioStreamData(stream,buf,n) result(value) bind(c,name="SDL_GetAudioStreamData")
+       import
+       type(c_ptr),value :: stream,buf
+       integer(c_int),value :: n
+       integer(c_int) :: value
+     end function
      function SDL_GetAudioStreamQueued(arg0) result(value) bind(c,name="SDL_GetAudioStreamQueued")
        import
        integer(c_int) :: value
@@ -234,4 +245,16 @@ module sdl3
        import
      end subroutine
   end interface
+contains
+  ! The diagnostic loopback uses exactly the same format and queue limit
+  ! as the device stream. Neither callback timing nor a device is needed.
+  logical function queue_stereo(stream,pcm)
+    type(c_ptr),intent(in) :: stream
+    integer(c_int16_t),target,contiguous,intent(in) :: pcm(:,:)
+    integer(c_int) queued,bytes
+    bytes=size(pcm,kind=c_int)*int(c_sizeof(0_c_int16_t),c_int)
+    queued=SDL_GetAudioStreamQueued(stream)
+    queue_stereo=.false.
+    if(queued>=0.and.queued<4*bytes)queue_stereo=SDL_PutAudioStreamData(stream,c_loc(pcm),bytes)
+  end function
 end module

@@ -129,6 +129,8 @@ The mixer services effects, local machines, one room and a short audition bus. E
 
 The press emits ordinary devices, links, paper and labels. A transient note table is discarded on build or cancel. The packaged application needs neither a MIDI file nor a file lookup for its factory music. [Encoding and controls](MUSIC.md) and [numeric fields](FORMAT.md#format-5--music-hall) document the boundary.
 
+At mount time the Workbench marks card and tape readers whose data outputs share a net with instrument inputs. Passive junctions count. The circuit still records the mechanical event and the same state for rewind. The presentation layer can substitute a concurrent ordinary head or fault when Reader FX is off. Room release buffers advance silently during a performance and successful autosaves keep writing without a chime. Both Studio and Workbench take the same ramped local volume before limiting. The [SDL loopback test](../tests/output.f90) checks the final stereo stream.
+
 ### Rehearsing before construction
 
 The [MIDI compiler](../src/midi.f90) groups attacks by track, channel, programme and suggested voice. A first pass schedules non-overlapping reader lanes and reserves a low gate between tape notes. A second pass produces the holes once per lane. Construction packs them into stock. Rehearsal keeps the same columns in a temporary 16-bit matrix. Both paths use the same lane-to-rack conversion. Selection changes rebuild the matrix. A level or pan gesture changes only the rack settings and invalidates old audio cues.
@@ -174,12 +176,12 @@ All game implementation is Fortran. Run `make count` for physical lines, includi
 | Source category | Files | Lines |
 | --- | ---: | ---: |
 | Fixed-form game and includes | 7 | 1,102 |
-| Free-form game and includes, with bindings | 61 | 19,232 |
-| Fortran tests and route generator | 22 | 4,848 |
+| Free-form game and includes, with bindings | 61 | 19,312 |
+| Fortran tests and route generator | 23 | 5,002 |
 | Fortran artwork and capture tools | 10 | 949 |
-| **All Fortran** | **100** | **26,131** |
+| **All Fortran** | **101** | **26,365** |
 | Shell scripts | 10 | 780 |
-| Makefile | 1 | 265 |
+| Makefile | 1 | 266 |
 | PowerShell | 1 | 255 |
 | NSIS | 1 | 235 |
 | Windows resources | 1 | 36 |

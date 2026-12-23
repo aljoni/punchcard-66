@@ -124,6 +124,7 @@ contains
        since_save=since_save+1
        if(since_save>=1800) then
           accept=save_job(.false.,.true.)
+          if(accept.and.performing())editor_sound=0
           since_save=0
        endif
     endif
@@ -332,6 +333,9 @@ contains
     do j=1,merge(1,runs(lab_speed),single)
        if(latched>0) manual(latched)=1
        call advance(m,s); m=iand(m,7)
+       ! Filter only the automatic feed on a live musical board. Manual
+       ! stock operations and game effects use their own routes.
+       if(s>0.and.s==clack.and.allocated(wiring_map%music_head).and..not.reader_fx)s=wiring_map%other_clack
        if(s>0) sound=s
     enddo
     single=.false.

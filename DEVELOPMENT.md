@@ -172,6 +172,8 @@ The capture tool writes signed 16-bit little-endian stereo at 48 kHz, 512 × 288
 
 Alex's experience importing complex arrangements prompted a new question. Can a player hear exactly what the readers will play before committing hundreds of cards? Codex implemented the studio, transport, desk, second synthesis character and tests in Fortran. The existing press already knew how to allocate harmony across several readers. It now sends the same contact words to a temporary rehearsal sheet or to real stock. A test builds a machine, exports it, opens it again and compares both stereo channels at every tick with the rehearsal. The test covers both the low gate between tape notes and a card's extra strike bit.
 
+The first rehearsal comparison stopped at the synthesiser. A playtest exposed a regular beat that continued with all the parts muted. On a five-tick reader clock the three-tick mechanical sound gate let one click through every fifteen ticks. Comparing the final packets read back from SDL also exposed the previous room's echo and the autosave chime. Reader FX now lets an operator choose the paper sounds separately, while the physical reader and rewind state stay the same.
+
 One design choice was to give **Hear One** and **Solo** different jobs. The former is a temporary listening aid. The latter is a decision about the arrangement and stays with the physical rack. That also makes a mixed machine portable without a MIDI file or separate mixer document. Existing instruments start in Vintage. The new character is an option for comparison. Listening preferences and physical gamepad ergonomics need human judgement.
 
 ### Capture the studio
