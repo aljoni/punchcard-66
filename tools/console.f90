@@ -12,6 +12,29 @@ program desk_capture
   if(.not.make_dir(files%data))error stop
   call studio_start;call loadrm(1);call show_screen(title)
   mute=0;clock60=0
+  if(arg=='--hall')then
+     call open_music
+     call output(film_unit,'session.video');call output(track_log,'session.pcm')
+     do t=1,1180
+        if(t==127)call action(2003)
+        if(t==216)call action(2205)
+        if(t==332)call point_mouse(52,135,1,1,1)
+        if(t>332.and.t<422)call point_mouse(52,135-abs(45-abs(377-t))/3,0,0,0)
+        if(t==422)call point_mouse(52,135,1,-1,1)
+        if(t==493)call action(2229)
+        if(t==618)call action(2207)
+        if(t==734.or.t==923)call action(2255)
+        if(t==1000)call action(2206)
+        clock60=t;call music_tick(pcm,0)
+        write(track_log)pcm
+        if(mod(t,2)==0)then
+           call paint_station;write(film_unit)pic
+        endif
+        if(t==820)call photo('flute')
+     enddo
+     close(film_unit);close(track_log)
+     stop
+  endif
   if(arg=='--compare')then
      call open_music
      do j=1,2

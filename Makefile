@@ -253,6 +253,12 @@ build/soundcheck: $(GAME) $(INC) tools/soundcheck.f90 build/demo.inc
 	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/sound-modules -Ibuild -Jbuild/sound-modules $(GAME) tools/soundcheck.f90 -o $@ $(SDL_LIBS)
 soundcheck: build/soundcheck
 	./build/soundcheck
+.PHONY: studio-probe
+build/studio-probe: $(GAME) $(INC) tests/studio_probe.f90 build/demo.inc
+	mkdir -p build/studio-modules
+	$(FC) $(FFLAGS) -cpp $(PLATFORM) -Isrc -Ibuild/studio-modules -Ibuild -Jbuild/studio-modules $(GAME) tests/studio_probe.f90 -o $@ $(SDL_LIBS)
+studio-probe: build/studio-probe
+	./build/studio-probe
 build/console: tools/console.f90 build/checked/.ready
 	$(FC) $(DEBUG) -cpp $(PLATFORM) -Isrc -Ibuild/checked -Ibuild -Jbuild/checked $< build/checked/*.o -o $@ $(SDL_LIBS)
 build/concert: tools/concert.f90 build/checked/.ready
