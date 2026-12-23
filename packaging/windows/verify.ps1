@@ -40,10 +40,17 @@ function Smoke($path, $label, $option = '--smoke') {
   $si.EnvironmentVariables['SDL_VIDEO_DRIVER'] = 'dummy'
   $si.EnvironmentVariables['SDL_RENDER_DRIVER'] = 'software'
   $si.EnvironmentVariables['SDL_AUDIO_DRIVER'] = 'dummy'
+  # The 101-tick Music Hall route can finish in under two seconds.
+  # Capture a complete live snapshot before the process exits.
+  $bundled = @(Get-ChildItem -LiteralPath $path -Filter '*.dll')
   $p = [Diagnostics.Process]::Start($si)
-  Start-Sleep -Milliseconds 1900
   $modules = @()
-  if (-not $p.HasExited) { $modules = @((Get-Process -Id $p.Id).Modules | ForEach-Object { $_.FileName }) }
+  for ($attempt = 0; $attempt -lt 40; $attempt++) {
+    if ($p.WaitForExit(50)) { break }
+    $p.Refresh()
+    $modules = @($p.Modules | ForEach-Object { $_.FileName })
+    if (-not ($bundled | Where-Object { $modules -notcontains $_.FullName })) { break }
+  }
   Check ($p.WaitForExit(45000)) "Launch timed out in $path"
   $out = $p.StandardOutput.ReadToEnd().Trim()
   $err = $p.StandardError.ReadToEnd()
@@ -53,7 +60,7 @@ function Smoke($path, $label, $option = '--smoke') {
   if ($option -eq '--logic-smoke') { $expectedOutput = '(?s)PASS scaled Workbench.*PASS paper desk.*ticks 256.*audio packets [1-9]' }
   if ($option -eq '--designer-smoke') { $expectedOutput = '(?s)PASS designer window.*ticks 181.*audio packets [1-9]' }
   Check (($p.ExitCode -eq 0) -and ($out -match $expectedOutput)) "Game failed in $path. $out $err"
-  foreach ($dll in Get-ChildItem -LiteralPath $path -Filter '*.dll') {
+  foreach ($dll in $bundled) {
     Check ($modules -contains $dll.FullName) "Runtime module missing from $path - $($dll.Name)"
   }
   Check (-not ($modules -match '\\msys64\\')) 'A development DLL was loaded'
